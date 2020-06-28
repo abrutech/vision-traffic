@@ -5,7 +5,7 @@
 3. To get timing by manually entering lane flows:  
 ```
 cd vision_traffic_tracker_timer
-./timing_from_flow.py
+./timing_from_flows.py
 ```
 3. To get timing by tracking and counting vehicles in videos:  
 ```
