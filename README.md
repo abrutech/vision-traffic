@@ -1,3 +1,17 @@
+## Demo
+
+1. Download the CNN weights from [here](https://uniofmora-my.sharepoint.com/:v:/g/personal/150001c_uom_lk/EWQ4IcrIpaBOuSSqAkXDt-kBTRysqTC4AbGaOCymOkAvKg?e=ajJoBS) into *cnn/yolov2_weights_sept.h5*
+2. Download a sample video (Bambalapitiya marine drive - unseen test data) from [here](https://uniofmora-my.sharepoint.com/:f:/g/personal/150001c_uom_lk/EsqreN7tAMlDtu3J5U1k2ucBPz2aCCZEEwK5ssLFKhK1aA?e=Ec09Mm) into *data/video_input/*.
+3. To get timing by manually entering lane flows:  
+```
+cd vision_traffic_tracker_timer
+./timing_from_flow.py
+```
+3. To get timing by tracking and counting vehicles in videos:  
+```
+cd vision_traffic_tracker_timer
+./timing_from_phase_videos.py
+```
 ## Submodules
 
 #### Video Streamers
@@ -22,6 +36,4 @@ Calculates green times based on weighted flows, using our delta algorithm.
 
 ## Git-ignored files and directories
 
-- *cnn/yolov2_weights_sept.h5* : weights file for CNN. Download from:
-- *data/video_input/* : contain sample inputs for testing. Download from: 
-- *data/log/* : contains log files
+See *.gitignore*. Only .py, .c, .md and .gitignore files are tracked. CNN weights and sample videos are part of the repo.
