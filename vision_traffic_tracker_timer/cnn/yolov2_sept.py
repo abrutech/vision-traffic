@@ -38,38 +38,27 @@ tf.compat.v1.logging.set_verbosity(tf.compat.v1.logging.ERROR)
 class CNN:
     def __init__(
         self,
-        weights_path='cnn/yolov2_weights_sept.h5',  # 'yolo-simuli-traffic-3c.h5',
-        # ['car', 'motorcycle', 'truck'],
-        labels=['motorbike', 'three-wheeler', 'car', 'truck'],
-        image_size=(384, 384),
-        grid_size=(12, 12),
-        box=5,
-
-        obj_threshold=0.3,
-        nms_threshold=0.3,
-        anchors=[0.57273, 0.677385, 1.87446, 2.06253, 3.33843,
-                 5.47434, 7.88282, 3.52778, 9.77052, 9.16828],
-
-        NO_OBJECT_SCALE=1.0,
-        OBJECT_SCALE=5.0,
-        COORD_SCALE=1.0,
-        CLASS_SCALE=1.0,
-
+        WEIGHTS_PATH,
+        LABELS,
+        IMAGE_H,
+        IMAGE_W,
+        OBJ_THRESHOLD,
+        NMS_THRESHOLD,
+        ANCHORS
     ):
-        self.WEIGHTS_PATH = weights_path
-        self.IMAGE_H = image_size[0]
-        self.IMAGE_W = image_size[1]
-        self.GRID_H = grid_size[0]
-        self.GRID_W = grid_size[1]
-        self.BOX = box
-        self.LABELS = labels
-        self.CLASS = len(labels)
+        self.WEIGHTS_PATH = WEIGHTS_PATH
+        self.IMAGE_H = IMAGE_H
+        self.IMAGE_W = IMAGE_W
+        self.GRID_H = self.IMAGE_H // 32
+        self.GRID_W = self.IMAGE_W // 32
+        self.NUM_ANCHORS = len(ANCHORS) // 2
+        self.LABELS = LABELS
+        self.NUM_CLASSES = len(LABELS)
 
-        self.CLASS_WEIGHTS = np.ones(self.CLASS, dtype='float32')
-        self.OBJ_THRESHOLD = 0.3  # 0.5
-        self.NMS_THRESHOLD = 0.3  # 0.45
-        self.ANCHORS = [0.57273, 0.677385, 1.87446, 2.06253,
-                        3.33843, 5.47434, 7.88282, 3.52778, 9.77052, 9.16828]
+        self.CLASS_WEIGHTS = np.ones(self.NUM_CLASSES, dtype='float32')
+        self.OBJ_THRESHOLD = OBJ_THRESHOLD  # 0.5
+        self.NMS_THRESHOLD = NMS_THRESHOLD  # 0.45
+        self.ANCHORS = ANCHORS
         self.TRUE_BOX_BUFFER = 50
 
         self.Yolo_3C_model = None
@@ -227,10 +216,10 @@ class CNN:
         x = LeakyReLU(alpha=0.1)(x)
 
         # Layer 23
-        x = Conv2D(self.BOX * (4 + 1 + self.CLASS), (1, 1),
+        x = Conv2D(self.NUM_ANCHORS * (4 + 1 + self.NUM_CLASSES), (1, 1),
                    strides=(1, 1), padding='same', name='conv_23')(x)
         output = Reshape(
-            (self.GRID_H, self.GRID_W, self.BOX, 4 + 1 + self.CLASS))(x)
+            (self.GRID_H, self.GRID_W, self.NUM_ANCHORS, 4 + 1 + self.NUM_CLASSES))(x)
 
         # small hack to allow true_boxes to be registered when Keras build the model
         # for more information: https://github.com/fchollet/keras/issues/2790
@@ -256,7 +245,7 @@ class CNN:
                               obj_threshold=self.OBJ_THRESHOLD,
                               nms_threshold=self.NMS_THRESHOLD,
                               anchors=self.ANCHORS,
-                              nb_class=self.CLASS)
+                              nb_class=self.NUM_CLASSES)
         return boxes
 
     def show_on_image(self, image):

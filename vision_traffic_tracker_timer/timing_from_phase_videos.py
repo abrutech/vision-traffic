@@ -30,7 +30,14 @@ logging.getLogger('tensorflow').setLevel(logging.FATAL)
 def timing_from_phase_videos(config):
 
     streamer = Multiple_Video_Streamer(config=config)
-    sensor = Weighted_Flow_Sensor(cnn=CNN(),
+    sensor = Weighted_Flow_Sensor(cnn=CNN(WEIGHTS_PATH=config.WEIGHTS_PATH,
+                                          LABELS=config.LABELS,
+                                          IMAGE_H=config.H_NN_INPUT,
+                                          IMAGE_W=config.W_NN_INPUT,
+                                          OBJ_THRESHOLD=config.OBJ_THRESHOLD,
+                                          NMS_THRESHOLD=config.NMS_THRESHOLD,
+                                          ANCHORS=config.ANCHORS),
+
                                   tracker=IOU_Tracker(),
                                   config=config)
     timer = Timer(config=config)

@@ -1,5 +1,5 @@
 '''
-Creates a configuration object which is then imported and passed to all functions. 
+Creates a configuration object which is then imported and passed to all functions.
 Config object can be modified by the user (manually or via GUI)
 '''
 
@@ -30,15 +30,10 @@ class Config():
 
         self.DIRECTORY_PATH = 'data/video_input/'
         self.LOG_PATH = 'data/log/'
-        self.FILENAMES = ['n.MOV']
+        self.FILENAMES = ['e_c_2.MOV']
         self.PROCESSING_FPS = 10
-        self.H_NN_INPUT = 256
-        self.W_NN_INPUT = 384
         self.H_SHOW = 480
         self.W_SHOW = 853
-
-        self.LABELS = ['motorbike', 'three-wheeler', 'car', 'truck']
-        self.PCU = [1, 1, 1, 1]
 
         self.COLOR_LANES = (0, 255, 0)
         self.COLOR_REGIONS = (0, 0, 255)
@@ -63,7 +58,7 @@ class Config():
         self.SPEED_FACTOR_X = 1
         self.SPEED_FACTOR_Y = 1.5
 
-        self.ALLOCATION = 'iterative'
+        self.PCU = [1, 1, 1, 1]
         self.AVG_CYCLES = 1
         self.NUM_PHASES = 4
         self.PHASE_GREENS_STATIC = (17, 12, 17, 7)
@@ -71,6 +66,15 @@ class Config():
         self.GREEN_MIN = 7
         self.GREEN_DELTA = 50  # 20
         self.MIN_TOTAL_MEASURE = 5  # vehicles per minute
+
+        self.WEIGHTS_PATH = 'cnn/yolov2_weights_oct.h5'
+        self.LABELS = ['motorbike', 'three-wheeler', 'car', 'truck']
+        self.W_NN_INPUT = 384
+        self.H_NN_INPUT = 384
+        self.OBJ_THRESHOLD = 0.3
+        self.NMS_THRESHOLD = 0.3
+        self.ANCHORS = [0.57273, 0.677385, 1.87446, 2.06253,
+                        3.33843, 5.47434, 7.88282, 3.52778, 9.77052, 9.16828]
 
         self.TRAFFIC = {
             'n': {
