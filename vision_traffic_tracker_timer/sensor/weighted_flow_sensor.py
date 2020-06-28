@@ -40,14 +40,17 @@ class Weighted_Flow_Sensor:
             x_center = (track.bbox_last.xmax + track.bbox_last.xmin)/2
 
             for lane in config.TRAFFIC[way_n].values():
+
+                weight = config.PCU[track.label_i]*lane.priority
+
                 if lane.name == 'l':
                     if track.bbox_last.xmax > config.X_MAX_END_RATIO:
-                        lane.cycle_measure += 1
+                        lane.cycle_measure += 1 * weight
                         # print('lane', 'l')
                         break
                 else:
                     if lane.x_limits[0] <= x_center <= lane.x_limits[1]:
-                        lane.cycle_measure += 1
+                        lane.cycle_measure += 1 * weight
                         # print('lane', lane.name)
                         break
 

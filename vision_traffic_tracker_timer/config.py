@@ -38,6 +38,8 @@ class Config():
         self.W_SHOW = 853
 
         self.LABELS = ['motorbike', 'three-wheeler', 'car', 'truck']
+        self.PCU = [1, 1, 1, 1]
+
         self.COLOR_LANES = (0, 255, 0)
         self.COLOR_REGIONS = (0, 0, 255)
         self.COLOR_BBOX = (0, 255, 0)
@@ -74,18 +76,21 @@ class Config():
             'n': {
                 'r': Lane(name='r',
                           phase=0,
+                          priority=1,
                           x_limits=(11/384, 121/384),
                           line_limits=(Line((11, 383), (160, 0)),
                                        Line((121, 383), (168, 0))
                                        )),
                 'c': Lane(name='c',
                           phase=0,
+                          priority=1,
                           x_limits=(121/384, 297/384),
                           line_limits=(Line((121, 383), (160, 0)),
                                        Line((383, 297), (168, 0))
                                        )),
                 'l': Lane(name='l',
                           phase=-1,
+                          priority=1,
                           x_limits=(297/384, 383/384),
                           line_limits=(Line((297, 383), (160, 0)),
                                        Line((383, 226), (168, 0))
@@ -94,18 +99,21 @@ class Config():
             'e': {
                 'r': Lane(name='r',
                           phase=3,
+                          priority=1,
                           x_limits=(69/384, 167/384),
                           line_limits=(Line((64, 383), (154, 0)),
                                        Line((167, 383), (154, 0))
                                        )),
                 'c': Lane(name='c',
                           phase=2,
+                          priority=1,
                           x_limits=(167/384, 291/384),
                           line_limits=(Line((167, 383), (154, 0)),
                                        Line((291, 383), (164, 0))
                                        )),
                 'l': Lane(name='l',
                           phase=-1,
+                          priority=1,
                           x_limits=(291/384, 383/384),
                           line_limits=(Line((291, 383), (154, 0)),
                                        Line((383, 315), (164, 0))
@@ -114,18 +122,21 @@ class Config():
             's': {
                 'r': Lane(name='r',
                           phase=1,
+                          priority=1,
                           x_limits=(58/384, 150/384),
                           line_limits=(Line((58, 383), (187, 0)),
                                        Line((150, 383), (187, 0))
                                        )),
                 'c': Lane(name='c',
                           phase=1,
+                          priority=1,
                           x_limits=(150/384, 338/384),
                           line_limits=(Line((150, 383), (187, 0)),
                                        Line((338, 383), (187, 0))
                                        )),
                 'l': Lane(name='l',
                           phase=-1,
+                          priority=1,
                           x_limits=(338/384, 383/384),
                           line_limits=(Line((333, 383), (187, 0)),
                                        Line((383, 220), (187, 0))
@@ -134,18 +145,21 @@ class Config():
             'w': {
                 'r': Lane(name='r',
                           phase=3,
+                          priority=1,
                           x_limits=(83/384, 176/384),
                           line_limits=(Line((83, 383), (187, 0)),
                                        Line((176, 383), (187, 0))
                                        )),
                 'c': Lane(name='c',
                           phase=2,
+                          priority=1,
                           x_limits=(176/384, 268/384),
                           line_limits=(Line((176, 383), (187, 0)),
                                        Line((268, 383), (187, 0))
                                        )),
                 'l': Lane(name='l',
                           phase=-1,
+                          priority=1,
                           x_limits=(268/384, 383/384),
                           line_limits=(Line((268, 383), (187, 0)),
                                        Line((383, 324), (187, 0))
@@ -196,9 +210,10 @@ class Lane:
     - add_to_temp:  Updates cycle_measure of this lane IF bbox belongs here
     '''
 
-    def __init__(self, name, phase, x_limits=None, line_limits=None):
+    def __init__(self, name, phase, priority=1, x_limits=None, line_limits=None):
         self.name = name
         self.phase = phase
+        self.priority = priority
         self.x_limits = min(x_limits), max(x_limits)
         self.line_limits = line_limits
         self.measure = self.cycle_measure = 0
