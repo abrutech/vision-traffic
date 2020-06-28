@@ -1,0 +1,12 @@
+*
+
+# only track .py, .md, .c, .cpp
+
+!*.gitignore
+!*.py
+!*.c
+!*.cpp
+
+# in subfolders also
+
+!*/

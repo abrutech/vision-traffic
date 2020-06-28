@@ -1,0 +1,94 @@
+#!/usr/bin/env python
+'''
+Given a set of videos (path and filenames specified in config), prints timing
+'''
+
+import os
+import logging
+import cv2
+import numpy as np
+
+from cnn.yolov2_sept import CNN
+from config import config
+from video_streamers.video_streamers import Single_Video_Streamer, Multiple_Video_Streamer
+from tracker.iou_tracker import IOU_Tracker
+from timer.delta_timer import Timer
+from sensor.weighted_flow_sensor import Weighted_Flow_Sensor
+
+__author__ = "Abarajithan G"
+__copyright__ = "Copyright 2019, Final Year Project"
+__credits__ = ["Abarajithan G", "Chinthana Wimalasuriya"]
+__version__ = "1.0.0"
+__maintainer__ = "Abarajthan G"
+__email__ = "abarajithan07@gmail.com"
+__status__ = "Research"
+
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
+logging.getLogger('tensorflow').setLevel(logging.FATAL)
+
+
+def timing_from_phase_videos(config):
+
+    streamer = Multiple_Video_Streamer(config=config)
+    sensor = Weighted_Flow_Sensor(cnn=CNN(),
+                                  tracker=IOU_Tracker(),
+                                  config=config)
+    timer = Timer(config=config)
+
+    if config.SAVE_TRACKING_VIDEO:
+        out = cv2.VideoWriter(config.LOG_PATH + 'out.avi',
+                              cv2.VideoWriter_fourcc('M', 'J', 'P', 'G'),
+                              10,  # FPS
+                              (config.W_SHOW, config.W_SHOW)  # Size
+                              )
+    if config.SAVE_TRACKING_FRAMES:
+        save_count = 0
+
+    while True:
+        frame = streamer.get_frame(config=config)
+        way_n = streamer.current_single_streamer.way_n
+
+        if frame is not None:  # Valid frame
+            frame = sensor.after_frame(frame=frame,
+                                       num_frames=streamer.current_single_streamer.num_frames,
+                                       way_n=way_n,
+                                       config=config)
+
+            if config.SAVE_TRACKING_FRAMES:
+                cv2.imwrite(config.LOG_PATH + 'debug_frames/' +
+                            str(save_count)+'.jpg', frame)
+                save_count += 1
+            if config.SAVE_TRACKING_VIDEO:
+                out.write(frame)
+
+            cv2.imshow('Tracking', frame)
+            cv2.waitKey(25)
+
+        else:   # Video done
+            if not streamer.is_last_video(config):  # This video done
+
+                sensor.after_video()
+
+                print('Video: ', streamer.current_single_streamer.filename)
+                for lane_n, lane in config.TRAFFIC[way_n].items():
+                    print(lane_n, lane.cycle_measure)
+
+                streamer.next_video(config=config)
+                continue
+
+            else:  # All videos done
+                sensor.after_cycle(config)
+                timer.calculate_times(config=config,
+                                      sensor=sensor)
+
+                print('phase measures: ', sensor.phase_measures)
+                print('timings: ', timer.phase_greens_dynamic)
+
+                print("All Videos Done")
+                streamer.reset()
+                cv2.destroyAllWindows()
+                break
+
+
+if __name__ == '__main__':
+    timing_from_phase_videos(config=config)
