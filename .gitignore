@@ -6,6 +6,7 @@
 !*.py
 !*.c
 !*.cpp
+!*.md
 
 # in subfolders also
 
