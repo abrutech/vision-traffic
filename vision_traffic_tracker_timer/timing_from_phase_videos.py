@@ -8,7 +8,7 @@ import logging
 import cv2
 import numpy as np
 
-from cnn.yolov2_sept import CNN
+from cnn.yolov2 import CNN
 from config import config
 from video_streamers.video_streamers import Single_Video_Streamer, Multiple_Video_Streamer
 from tracker.iou_tracker import IOU_Tracker
