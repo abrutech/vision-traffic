@@ -41,18 +41,8 @@ class Weighted_Flow_Sensor:
 
             for lane in config.TRAFFIC[way_n].values():
 
-                weight = config.PCU[track.label_i]*lane.priority
-
-                if lane.name == 'l':
-                    if track.bbox_last.xmax > config.X_MAX_END_RATIO:
-                        lane.cycle_measure += 1 * weight
-                        # print('lane', 'l')
-                        break
-                else:
-                    if lane.x_limits[0] <= x_center <= lane.x_limits[1]:
-                        lane.cycle_measure += 1 * weight
-                        # print('lane', lane.name)
-                        break
+                if lane.is_leaving_via(xmax=track.bbox_last.xmax, x_center=x_center, config=config):
+                    lane.cycle_measure += config.PCU[track.label_i]
 
         self.tracker.tracks_leaving = []
 

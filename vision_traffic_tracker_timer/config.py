@@ -30,7 +30,7 @@ class Config():
 
         self.DIRECTORY_PATH = 'data/video_input/'
         self.LOG_PATH = 'data/log/'
-        self.FILENAMES = ['e_c_2.MOV']
+        self.FILENAMES = ['n.MOV']
         self.PROCESSING_FPS = 10
         self.H_SHOW = 480
         self.W_SHOW = 853
@@ -80,21 +80,21 @@ class Config():
             'n': {
                 'r': Lane(name='r',
                           phase=0,
-                          priority=1,
+                          adjustment=1,
                           x_limits=(11/384, 121/384),
                           line_limits=(Line((11, 383), (160, 0)),
                                        Line((121, 383), (168, 0))
                                        )),
                 'c': Lane(name='c',
                           phase=0,
-                          priority=1,
+                          adjustment=1,
                           x_limits=(121/384, 297/384),
                           line_limits=(Line((121, 383), (160, 0)),
                                        Line((383, 297), (168, 0))
                                        )),
                 'l': Lane(name='l',
                           phase=-1,
-                          priority=1,
+                          adjustment=1,
                           x_limits=(297/384, 383/384),
                           line_limits=(Line((297, 383), (160, 0)),
                                        Line((383, 226), (168, 0))
@@ -103,21 +103,21 @@ class Config():
             'e': {
                 'r': Lane(name='r',
                           phase=3,
-                          priority=1,
+                          adjustment=1,
                           x_limits=(69/384, 167/384),
                           line_limits=(Line((64, 383), (154, 0)),
                                        Line((167, 383), (154, 0))
                                        )),
                 'c': Lane(name='c',
                           phase=2,
-                          priority=1,
+                          adjustment=1,
                           x_limits=(167/384, 291/384),
                           line_limits=(Line((167, 383), (154, 0)),
                                        Line((291, 383), (164, 0))
                                        )),
                 'l': Lane(name='l',
                           phase=-1,
-                          priority=1,
+                          adjustment=1,
                           x_limits=(291/384, 383/384),
                           line_limits=(Line((291, 383), (154, 0)),
                                        Line((383, 315), (164, 0))
@@ -126,21 +126,21 @@ class Config():
             's': {
                 'r': Lane(name='r',
                           phase=1,
-                          priority=1,
+                          adjustment=1,
                           x_limits=(58/384, 150/384),
                           line_limits=(Line((58, 383), (187, 0)),
                                        Line((150, 383), (187, 0))
                                        )),
                 'c': Lane(name='c',
                           phase=1,
-                          priority=1,
+                          adjustment=1,
                           x_limits=(150/384, 338/384),
                           line_limits=(Line((150, 383), (187, 0)),
                                        Line((338, 383), (187, 0))
                                        )),
                 'l': Lane(name='l',
                           phase=-1,
-                          priority=1,
+                          adjustment=1,
                           x_limits=(338/384, 383/384),
                           line_limits=(Line((333, 383), (187, 0)),
                                        Line((383, 220), (187, 0))
@@ -149,21 +149,21 @@ class Config():
             'w': {
                 'r': Lane(name='r',
                           phase=3,
-                          priority=1,
+                          adjustment=1,
                           x_limits=(83/384, 176/384),
                           line_limits=(Line((83, 383), (187, 0)),
                                        Line((176, 383), (187, 0))
                                        )),
                 'c': Lane(name='c',
                           phase=2,
-                          priority=1,
+                          adjustment=1,
                           x_limits=(176/384, 268/384),
                           line_limits=(Line((176, 383), (187, 0)),
                                        Line((268, 383), (187, 0))
                                        )),
                 'l': Lane(name='l',
                           phase=-1,
-                          priority=1,
+                          adjustment=1,
                           x_limits=(268/384, 383/384),
                           line_limits=(Line((268, 383), (187, 0)),
                                        Line((383, 324), (187, 0))
@@ -214,13 +214,23 @@ class Lane:
     - add_to_temp:  Updates cycle_measure of this lane IF bbox belongs here
     '''
 
-    def __init__(self, name, phase, priority=1, x_limits=None, line_limits=None):
+    def __init__(self, name, phase, adjustment=1, x_limits=None, line_limits=None):
         self.name = name
         self.phase = phase
-        self.priority = priority
+        self.adjustment = adjustment
         self.x_limits = min(x_limits), max(x_limits)
         self.line_limits = line_limits
         self.measure = self.cycle_measure = 0
+
+    def is_leaving_via(self, xmax, x_center, config):
+        if self.name == 'l':
+            if xmax > config.X_MAX_END_RATIO:
+                # print('lane', 'l')
+                return True
+        else:
+            if self.x_limits[0] <= x_center <= self.x_limits[1]:
+                return True
+                # print('lane', lane.name)
 
 
 # --------------------------------------------------------
