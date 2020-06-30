@@ -76,98 +76,71 @@ class Config():
         self.ANCHORS = [0.57273, 0.677385, 1.87446, 2.06253,
                         3.33843, 5.47434, 7.88282, 3.52778, 9.77052, 9.16828]
 
-        self.TRAFFIC = {
+        self.LANES = {
             'n': {
                 'r': Lane(name='r',
                           phase=0,
                           adjustment=1,
-                          x_limits=(11/384, 121/384),
-                          line_limits=(Line((11, 383), (160, 0)),
-                                       Line((121, 383), (168, 0))
-                                       )),
+                          x_limits=(11/384, 121/384)),
+
                 'c': Lane(name='c',
                           phase=0,
                           adjustment=1,
-                          x_limits=(121/384, 297/384),
-                          line_limits=(Line((121, 383), (160, 0)),
-                                       Line((383, 297), (168, 0))
-                                       )),
+                          x_limits=(121/384, 297/384)),
+
                 'l': Lane(name='l',
                           phase=-1,
                           adjustment=1,
-                          x_limits=(297/384, 383/384),
-                          line_limits=(Line((297, 383), (160, 0)),
-                                       Line((383, 226), (168, 0))
-                                       ))
+                          x_limits=(297/384, 383/384)),
+
             },
             'e': {
                 'r': Lane(name='r',
                           phase=3,
                           adjustment=1,
-                          x_limits=(69/384, 167/384),
-                          line_limits=(Line((64, 383), (154, 0)),
-                                       Line((167, 383), (154, 0))
-                                       )),
+                          x_limits=(69/384, 167/384)),
+
                 'c': Lane(name='c',
                           phase=2,
                           adjustment=1,
-                          x_limits=(167/384, 291/384),
-                          line_limits=(Line((167, 383), (154, 0)),
-                                       Line((291, 383), (164, 0))
-                                       )),
+                          x_limits=(167/384, 291/384)),
+
                 'l': Lane(name='l',
                           phase=-1,
                           adjustment=1,
-                          x_limits=(291/384, 383/384),
-                          line_limits=(Line((291, 383), (154, 0)),
-                                       Line((383, 315), (164, 0))
-                                       ))
+                          x_limits=(291/384, 383/384))
             },
             's': {
                 'r': Lane(name='r',
                           phase=1,
                           adjustment=1,
-                          x_limits=(58/384, 150/384),
-                          line_limits=(Line((58, 383), (187, 0)),
-                                       Line((150, 383), (187, 0))
-                                       )),
+                          x_limits=(58/384, 150/384)),
+
                 'c': Lane(name='c',
                           phase=1,
                           adjustment=1,
-                          x_limits=(150/384, 338/384),
-                          line_limits=(Line((150, 383), (187, 0)),
-                                       Line((338, 383), (187, 0))
-                                       )),
+                          x_limits=(150/384, 338/384)),
+
                 'l': Lane(name='l',
                           phase=-1,
                           adjustment=1,
-                          x_limits=(338/384, 383/384),
-                          line_limits=(Line((333, 383), (187, 0)),
-                                       Line((383, 220), (187, 0))
-                                       ))
+                          x_limits=(338/384, 383/384))
             },
             'w': {
                 'r': Lane(name='r',
                           phase=3,
                           adjustment=1,
-                          x_limits=(83/384, 176/384),
-                          line_limits=(Line((83, 383), (187, 0)),
-                                       Line((176, 383), (187, 0))
-                                       )),
+                          x_limits=(83/384, 176/384)),
+
                 'c': Lane(name='c',
                           phase=2,
                           adjustment=1,
-                          x_limits=(176/384, 268/384),
-                          line_limits=(Line((176, 383), (187, 0)),
-                                       Line((268, 383), (187, 0))
-                                       )),
+                          x_limits=(176/384, 268/384)),
+
                 'l': Lane(name='l',
                           phase=-1,
                           adjustment=1,
-                          x_limits=(268/384, 383/384),
-                          line_limits=(Line((268, 383), (187, 0)),
-                                       Line((383, 324), (187, 0))
-                                       ))
+                          x_limits=(268/384, 383/384))
             }
         }
 

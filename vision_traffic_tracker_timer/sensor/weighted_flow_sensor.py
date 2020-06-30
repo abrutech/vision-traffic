@@ -39,7 +39,7 @@ class Weighted_Flow_Sensor:
         for track in self.tracker.tracks_leaving:
             x_center = (track.bbox_last.xmax + track.bbox_last.xmin)/2
 
-            for lane in config.TRAFFIC[way_n].values():
+            for lane in config.LANES[way_n].values():
 
                 if lane.is_leaving_via(xmax=track.bbox_last.xmax, x_center=x_center, config=config):
                     lane.cycle_measure += config.PCU[track.label_i]
@@ -48,7 +48,7 @@ class Weighted_Flow_Sensor:
 
     def update_measures(self, config):
         self.num_cycles += 1
-        for way in config.TRAFFIC.values():
+        for way in config.LANES.values():
             for lane in way.values():
                 '''
                 Moving average:
@@ -65,9 +65,9 @@ class Weighted_Flow_Sensor:
 
     def update_phase_measures(self, config):
         self.phase_measures = [0]*config.NUM_PHASES
-        for way_n in config.TRAFFIC.keys():
-            for lane_n in config.TRAFFIC[way_n].keys():
-                lane = config.TRAFFIC[way_n][lane_n]
+        for way_n in config.LANES.keys():
+            for lane_n in config.LANES[way_n].keys():
+                lane = config.LANES[way_n][lane_n]
                 phase = lane.phase
 
                 if phase != -1:

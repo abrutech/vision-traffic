@@ -77,7 +77,7 @@ def timing_from_phase_videos(config):
                 sensor.after_video()
 
                 print('Video: ', streamer.current_single_streamer.filename)
-                for lane_n, lane in config.TRAFFIC[way_n].items():
+                for lane_n, lane in config.LANES[way_n].items():
                     print(lane_n, lane.cycle_measure)
 
                 streamer.next_video(config=config)

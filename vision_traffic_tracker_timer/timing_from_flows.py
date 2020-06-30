@@ -40,7 +40,7 @@ def timing_from_flows(config):
         i = 0
         for way_n in ('n', 'e', 's', 'w'):
             for lane_n in ('l', 'c', 'r'):
-                config.TRAFFIC[way_n][lane_n].cycle_measure = flow[i]
+                config.LANES[way_n][lane_n].cycle_measure = flow[i]
                 i += 1
         sensor.after_cycle(config=config)
         timing_maker.calculate_times(config=config,

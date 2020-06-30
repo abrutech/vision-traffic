@@ -192,7 +192,7 @@ class IOU_Tracker:
                           config.COLOR_REGIONS,
                           config.LINE_THICKNESS)
         if config.SHOW_LANES:
-            for lane in config.TRAFFIC[way_n].values():
+            for lane in config.LANES[way_n].values():
                 cv2.line(frame,
                          (int(config.W_SHOW * lane.x_limits[0]), 0),
                          (int(config.W_SHOW *
