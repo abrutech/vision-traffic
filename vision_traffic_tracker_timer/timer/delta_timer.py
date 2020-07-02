@@ -23,11 +23,11 @@ class Timer:
 
         self.sum_excess = 0
 
-    def calculate_times(self, config, sensor):
+    def calculate_times(self, config):
 
         N = config.NUM_PHASES
-        total_green = sum(config.PHASE_GREENS_STATIC)
-        total_measure = sum(sensor.phase_measures)
+        total_green = sum([phase.GREEN_STATIC for phase in config.PHASES])
+        total_measure = sum([phase.smooth_measure for phase in config.PHASES])
 
         if not total_measure:
             self.phase_greens_dynamic = list(
@@ -36,11 +36,11 @@ class Timer:
 
         assert (N * config.GREEN_MIN) < total_green < (N * config.GREEN_MAX)
 
-        for i in range(N):
-            ratio = sensor.phase_measures[i] / total_measure
+        for i, phase in enumerate(config.PHASES):
+            phase.cycle_ratio = phase.smooth_measure / total_measure
 
-            green = config.PHASE_GREENS_STATIC[i] - \
-                config.GREEN_DELTA/N + ratio * config.GREEN_DELTA
+            green = phase.GREEN_STATIC - \
+                config.GREEN_DELTA/N + phase.cycle_ratio * config.GREEN_DELTA
 
             self.assign_green(i=i, green=round(green), config=config)
 
@@ -83,5 +83,5 @@ if __name__ == '__main__':
 
     tm = Timer(config)
 
-    tm.calculate_times(config, sensor=ts)
+    tm.calculate_times(config)
     print(tm.phase_greens_dynamic, sum(tm.phase_greens_dynamic))

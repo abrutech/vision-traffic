@@ -85,10 +85,8 @@ def timing_from_phase_videos(config):
 
             else:  # All videos done
                 sensor.after_cycle(config)
-                timer.calculate_times(config=config,
-                                      sensor=sensor)
+                timer.calculate_times(config=config)
 
-                print('phase measures: ', sensor.phase_measures)
                 print('timings: ', timer.phase_greens_dynamic)
 
                 print("All Videos Done")

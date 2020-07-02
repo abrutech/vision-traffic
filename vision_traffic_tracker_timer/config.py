@@ -83,10 +83,15 @@ class Config():
                           adjustment=1,
                           x_limits=(11/384, 121/384)),
 
-                'c': Lane(name='c',
-                          phase=0,
-                          adjustment=1,
-                          x_limits=(121/384, 297/384)),
+                'u1': Lane(name='c',
+                           phase=0,
+                           adjustment=1,
+                           x_limits=(121/384, 209/384)),
+
+                'u2': Lane(name='c',
+                           phase=0,
+                           adjustment=1,
+                           x_limits=(209/384, 297/384)),
 
                 'l': Lane(name='l',
                           phase=-1,
@@ -100,7 +105,7 @@ class Config():
                           adjustment=1,
                           x_limits=(69/384, 167/384)),
 
-                'c': Lane(name='c',
+                'u': Lane(name='u',
                           phase=2,
                           adjustment=1,
                           x_limits=(167/384, 291/384)),
@@ -116,10 +121,15 @@ class Config():
                           adjustment=1,
                           x_limits=(58/384, 150/384)),
 
-                'c': Lane(name='c',
-                          phase=1,
-                          adjustment=1,
-                          x_limits=(150/384, 338/384)),
+                'u1': Lane(name='u1',
+                           phase=1,
+                           adjustment=1,
+                           x_limits=(150/384, 244/384)),
+
+                'u2': Lane(name='u2',
+                           phase=1,
+                           adjustment=1,
+                           x_limits=(244/384, 338/384)),
 
                 'l': Lane(name='l',
                           phase=-1,
@@ -132,7 +142,7 @@ class Config():
                           adjustment=1,
                           x_limits=(83/384, 176/384)),
 
-                'c': Lane(name='c',
+                'u': Lane(name='u',
                           phase=2,
                           adjustment=1,
                           x_limits=(176/384, 268/384)),
@@ -144,6 +154,51 @@ class Config():
             }
         }
 
+        self.PHASES = [
+            Phase(
+                LANE_GROUPS=[
+                    Lane_Group(LANES=[self.LANES['s']['u1']],
+                               FACTORS=[1]),
+                    Lane_Group(LANES=[self.LANES['s']['u2']],
+                               FACTORS=[1]),
+                    Lane_Group(LANES=[self.LANES['s']['r']],
+                               FACTORS=[1])
+                ],
+                GREEN_STATIC=17),
+
+            Phase(
+                LANE_GROUPS=[
+                    Lane_Group(LANES=[self.LANES['n']['u1']],
+                               FACTORS=[1]),
+                    Lane_Group(LANES=[self.LANES['n']['u2']],
+                               FACTORS=[1]),
+                    Lane_Group(LANES=[self.LANES['n']['r']],
+                               FACTORS=[1])
+                ],
+                GREEN_STATIC=12),
+
+            Phase(
+                LANE_GROUPS=[
+                    Lane_Group(LANES=[self.LANES['w']['u']],
+                               FACTORS=[1]),
+                    Lane_Group(LANES=[self.LANES['e']['u']],
+                               FACTORS=[1]),
+                ],
+                GREEN_STATIC=17),
+
+            Phase(
+                LANE_GROUPS=[
+                    Lane_Group(LANES=[self.LANES['w']['r']],
+                               FACTORS=[1]),
+                    Lane_Group(LANES=[self.LANES['e']['r']],
+                               FACTORS=[1]),
+                ],
+                GREEN_STATIC=7),
+        ]
+
+       # TODO : Opposing flows - Through Equivalent Volume
+
+        self.num_cycles = 0
         self.set_param()
 
     def set_param(self):
@@ -187,13 +242,12 @@ class Lane:
     - add_to_temp:  Updates cycle_measure of this lane IF bbox belongs here
     '''
 
-    def __init__(self, name, phase, adjustment=1, x_limits=None, line_limits=None):
+    def __init__(self, name, phase, adjustment=1, x_limits=None):
         self.name = name
         self.phase = phase
         self.adjustment = adjustment
         self.x_limits = min(x_limits), max(x_limits)
-        self.line_limits = line_limits
-        self.measure = self.cycle_measure = 0
+        self.cycle_measure = 0
 
     def is_leaving_via(self, xmax, x_center, config):
         if self.name == 'l':
@@ -204,6 +258,54 @@ class Lane:
             if self.x_limits[0] <= x_center <= self.x_limits[1]:
                 return True
                 # print('lane', lane.name)
+
+
+class Lane_Group:
+    def __init__(self, LANES, FACTORS):
+        self.LANES = LANES
+        self.FACTORS = FACTORS
+        self.cycle_measure = 0
+
+        assert len(LANES) == len(FACTORS)
+
+    def get_cycle_measure(self):
+        '''
+        Eg:
+        Flow of a lane group = "u1 + u2 + 0.5 * r"
+        u1, u2, r are already weighted by the lane adjustments
+        '''
+        self.cycle_measure = 0
+
+        for i, lane in enumerate(self.LANES):
+            self.cycle_measure += lane.cycle_measure * self.FACTORS[i]
+
+        return self.cycle_measure
+
+
+class Phase:
+    def __init__(self, LANE_GROUPS, GREEN_STATIC):
+        self.LANE_GROUPS = LANE_GROUPS
+        self.GREEN_STATIC = GREEN_STATIC
+        self.cycle_measure = 0
+        self.cycle_ratio = 0
+        self.smooth_measure = 0
+        self.dynamic_green = 0
+
+    def get_critical_measure(self):
+        '''
+        Critical flow is max flow among cycles
+        '''
+        self.cycle_measure = max([group.get_cycle_measure()
+                                  for group in self.LANE_GROUPS])
+        return self.cycle_measure
+
+    def get_smooth_measure(self, config):
+        config.num_cycles += 1
+        '''
+        Moving average across cycles
+        '''
+        self.smooth_measure += (self.cycle_measure - self.smooth_measure) / \
+            min(config.num_cycles, config.AVG_CYCLES)
 
 
 # --------------------------------------------------------
