@@ -74,6 +74,11 @@ class Weighted_Flow_Sensor:
     #                 self.phase_measures[phase] += lane.measure
 
     def after_frame(self, frame, way_n, num_frames, config):
+        '''
+        Gamma correction
+        '''
+        frame = 255 * (frame/255)**(1/config.GAMMA)
+        frame = frame.astype(np.uint8)
 
         bboxes = self.frame_to_bboxes(frame=frame, config=config)
 

@@ -67,6 +67,7 @@ class Config():
         self.GREEN_DELTA = 50  # 20
         self.MIN_TOTAL_MEASURE = 5  # vehicles per minute
 
+        self.GAMMA = 2.2
         self.WEIGHTS_PATH = 'cnn/yolov2_weights_oct.h5'
         self.LABELS = ['motorbike', 'three-wheeler', 'car', 'truck']
         self.W_NN_INPUT = 384
