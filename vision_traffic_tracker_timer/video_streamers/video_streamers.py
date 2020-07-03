@@ -49,6 +49,7 @@ class Multiple_Video_Streamer:
 
         self.video_i = 0
         self.current_single_streamer = None
+        self.video_writer = None
 
         self.next_video(config=config)
 
@@ -61,6 +62,18 @@ class Multiple_Video_Streamer:
         self.video_i += 1
         print(
             f"Starting new video: {file_path}. Frame count is {self.current_single_streamer.num_frames}")
+
+        if config.SAVE_TRACKING_VIDEO:
+            if self.video_writer is not None:
+                self.video_writer.release()
+            self.video_writer = cv2.VideoWriter(config.LOG_PATH + 'out_' + self.filename + '.avi',
+                                                cv2.VideoWriter_fourcc(
+                                                    *'XVID'),
+                                                # FPS
+                                                float(config.PROCESSING_FPS),
+                                                # Size
+                                                (config.W_SHOW, config.H_SHOW)
+                                                )
 
         return 0
 

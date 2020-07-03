@@ -42,12 +42,6 @@ def timing_from_phase_videos(config):
                                   config=config)
     timer = Timer(config=config)
 
-    if config.SAVE_TRACKING_VIDEO:
-        out = cv2.VideoWriter(config.LOG_PATH + 'out.avi',
-                              cv2.VideoWriter_fourcc('M', 'J', 'P', 'G'),
-                              10,  # FPS
-                              (config.W_SHOW, config.W_SHOW)  # Size
-                              )
     if config.SAVE_TRACKING_FRAMES:
         save_count = 0
 
@@ -66,10 +60,11 @@ def timing_from_phase_videos(config):
                             str(save_count)+'.jpg', frame)
                 save_count += 1
             if config.SAVE_TRACKING_VIDEO:
-                out.write(frame)
-
-            cv2.imshow('Tracking', frame)
-            cv2.waitKey(25)
+                print(frame.dtype)
+                streamer.video_writer.write(frame)
+            if config.SHOW_TRACKING:
+                cv2.imshow('Tracking', frame)
+                cv2.waitKey(25)
 
         else:   # Video done
             if not streamer.is_last_video(config):  # This video done

@@ -46,33 +46,6 @@ class Weighted_Flow_Sensor:
 
         self.tracker.tracks_leaving = []
 
-    # def update_measures(self, config):
-    #     self.num_cycles += 1
-    #     for way in config.LANES.values():
-    #         for lane in way.values():
-    #             '''
-    #             Moving average:
-    #             average = average + (value - average) / min(counter, FACTOR)
-
-    #             FACTOR = 1 ---> only this sample (cycle)
-    #             As FACTOR increases, avg is sensitive to the older values
-
-    #             stackoverflow.com/questions/12636613
-    #             '''
-    #             lane.measure += (lane.cycle_measure - lane.measure) / \
-    #                 min(self.num_cycles, config.AVG_CYCLES)
-    #             lane.cycle_measure = 0
-
-    # def update_phase_measures(self, config):
-    #     self.phase_measures = [0]*config.NUM_PHASES
-    #     for way_n in config.LANES.keys():
-    #         for lane_n in config.LANES[way_n].keys():
-    #             lane = config.LANES[way_n][lane_n]
-    #             phase = lane.phase
-
-    #             if phase != -1:
-    #                 self.phase_measures[phase] += lane.measure
-
     def after_frame(self, frame, way_n, num_frames, config):
         '''
         Gamma correction
@@ -96,9 +69,10 @@ class Weighted_Flow_Sensor:
         self.tracker.associate(bboxes=bboxes,
                                way_n=way_n,
                                config=config)
-        frame = self.tracker.draw_tracking(frame, way_n, bboxes,
-                                           LABELS=self.cnn.LABELS,
-                                           config=config)  # self.cnn.LABELS
+        if config.SHOW_TRACKING:
+            frame = self.tracker.draw_tracking(frame, way_n, bboxes,
+                                               LABELS=self.cnn.LABELS,
+                                               config=config)  # self.cnn.LABELS
         self.update_lane_measures(way_n=way_n, config=config)
 
         return frame
