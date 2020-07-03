@@ -18,8 +18,8 @@ __status__ = "Research"
 
 class Timer:
     def __init__(self, config):
-        self.phase_greens_dynamic = list(
-            config.PHASE_GREENS_STATIC)  # intially set to static
+        self.phase_greens_dynamic = [
+            phase.GREEN_STATIC for phase in config.PHASES]  # intially set to static
 
         self.sum_excess = 0
 
@@ -33,8 +33,6 @@ class Timer:
             self.phase_greens_dynamic = list(
                 config.PHASE_GREENS_STATIC)
             return
-
-        assert (N * config.GREEN_MIN) < total_green < (N * config.GREEN_MAX)
 
         for i, phase in enumerate(config.PHASES):
             phase.cycle_ratio = phase.smooth_measure / total_measure

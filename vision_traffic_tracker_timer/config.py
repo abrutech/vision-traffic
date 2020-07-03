@@ -17,7 +17,8 @@ class Config():
     def __init__(self):
         self.DEBUG = True
         self.PRINT_DEBUG_LOG = True
-        self.SAVE_TRACKING_VIDEO = False
+        self.SHOW_TRACKING = True
+        self.SAVE_TRACKING_VIDEO = True
         self.SAVE_TRACKING_FRAMES = False
 
         self.SHOW_TRACK = True
@@ -30,10 +31,11 @@ class Config():
 
         self.DIRECTORY_PATH = 'data/video_input/'
         self.LOG_PATH = 'data/log/'
-        self.FILENAMES = ['n.MOV']
+        self.FILENAMES = ['e_c_2.MOV', 'e_c.MOV', 'e_l_2.MOV',
+                          'e_l.MOV', 'n.MOV', 's.MOV', 'w_c.MOV', 'w_l.MOV']
         self.PROCESSING_FPS = 10
         self.H_SHOW = 480
-        self.W_SHOW = 853
+        self.W_SHOW = 640
 
         self.COLOR_LANES = (0, 255, 0)
         self.COLOR_REGIONS = (0, 0, 255)
@@ -46,7 +48,7 @@ class Config():
         self.LINE_THICKNESS = 1
 
         self.Y_MIN_RATIO = 1/3
-        self.Y_MAX_START_RATIO = 12/16
+        self.Y_MAX_START_RATIO = 15/16
         self.X_MAX_START_RATIO = 14/16
         self.Y_MAX_END_RATIO = 31/32
         self.X_MAX_END_RATIO = 31/32
@@ -60,8 +62,6 @@ class Config():
 
         self.PCU = [1, 1, 1, 1]
         self.AVG_CYCLES = 1
-        self.NUM_PHASES = 4
-        self.PHASE_GREENS_STATIC = (17, 12, 17, 7)
         self.GREEN_MAX = 27
         self.GREEN_MIN = 7
         self.GREEN_DELTA = 50  # 20
@@ -72,7 +72,7 @@ class Config():
         self.LABELS = ['motorbike', 'three-wheeler', 'car', 'truck']
         self.W_NN_INPUT = 384
         self.H_NN_INPUT = 384
-        self.OBJ_THRESHOLD = 0.3
+        self.OBJ_THRESHOLD = 0.2
         self.NMS_THRESHOLD = 0.3
         self.ANCHORS = [0.57273, 0.677385, 1.87446, 2.06253,
                         3.33843, 5.47434, 7.88282, 3.52778, 9.77052, 9.16828]
@@ -203,7 +203,12 @@ class Config():
         self.set_param()
 
     def set_param(self):
-        self.GREEN_TOTAL = sum(self.PHASE_GREENS_STATIC)
+        self.NUM_PHASES = len(self.PHASES)
+        self.GREEN_TOTAL = sum([phase.GREEN_STATIC for phase in self.PHASES])
+
+        assert self.GREEN_MIN < (
+            self.GREEN_TOTAL / self.NUM_PHASES) < self.GREEN_MAX
+
         self.Y_MIN = int(self.H_SHOW * self.Y_MIN_RATIO)
         self.Y_MAX_START = int(self.H_SHOW * self.Y_MAX_START_RATIO)
         self.X_MAX_START = int(self.W_SHOW * self.X_MAX_START_RATIO)
