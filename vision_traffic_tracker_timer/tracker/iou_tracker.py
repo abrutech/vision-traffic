@@ -252,14 +252,21 @@ class IOU_Tracker:
         for track in self.tracks_leaving:
 
             if len(track.archive):
+                '''
+                GHOST BOXES (White)
+                '''
+                text = f"{LABELS[track.label_i]} {track.confidence:.2f}"
 
                 if track.left_count > 0:
                     draw_bbox(frame,
                               bbox=track.archive[-1],
                               color=(255, 255, 255),
-                              thickness=config.LINE_THICKNESS*2)
+                              thickness=config.LINE_THICKNESS*2,
+                              text=text)
                     continue
-
+                '''
+                LEAVING TRACKS
+                '''
                 if config.SHOW_TRACK:
                     for i in range(len(track.archive)):
                         if i != len(track.archive)-1:
@@ -273,13 +280,11 @@ class IOU_Tracker:
                                      config.LINE_THICKNESS*2)
 
                 if config.SHOW_BBOX_LEAVING:
-
-                    text = f"{LABELS[track.label_i]} {track.confidence:.2f}"
-
                     draw_bbox(frame,
                               bbox=track.archive[-1],
                               color=config.COLOR_BBOX_COUNTED,
-                              thickness=config.LINE_THICKNESS*2)
+                              thickness=config.LINE_THICKNESS*2,
+                              text=text)
 
         for track in self.tracks:
             if len(track.archive):

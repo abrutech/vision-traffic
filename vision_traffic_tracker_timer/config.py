@@ -24,7 +24,7 @@ class Config():
         self.DEBUG_FROM_FRAMES = True
         self.FRAME_STREAM_PREFIX = 'data/log/extract_frames/debug_'
         self.FRAME_STREAM_POSTFIX = '.jpg'
-        self.FRAME_STREAM_i = 1899
+        self.FRAME_STREAM_i = 1
         self.FRAME_STREAM_SAVE_PREFIX = 'data/log/extract_frames/tracked_'
 
         self.SHOW_TRACK = True
@@ -62,9 +62,9 @@ class Config():
         self.START_TRACK_THRESHOLD = 0.3
         self.REMOVE_AFTER_FRAMES = 5
         self.MISSED_BBOX_ENLARGE_FACTOR = 1.5
-        self.SPEED_FACTOR = 1.5
         self.SPEED_FACTOR_X = 1
         self.SPEED_FACTOR_Y = 1.5
+        self.GHOST_BOX_DURATIONS = [3, 3, 4, 15]
 
         self.PCU = [1, 1, 1, 1]
         self.AVG_CYCLES = 1
@@ -83,7 +83,6 @@ class Config():
         self.ANCHORS = [0.57273, 0.677385, 1.87446, 2.06253,
                         3.33843, 5.47434, 7.88282, 3.52778, 9.77052, 9.16828]
 
-        self.GHOST_BOX_DURATIONS = [3, 3, 4, 15]
 
         self.LANES = {
             'n': {
