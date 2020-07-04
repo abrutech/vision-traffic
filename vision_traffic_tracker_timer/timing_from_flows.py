@@ -25,27 +25,33 @@ def timing_from_flows(config):
     timing_maker = Timer(config)
 
     print('Enter flow in each lane in the format:')
-    print('Flow: nl, nc, nr - el, ec, er - sl, sc, sr - wl, wc, wr')
+    text = 'Flow: '
+    num_vals_expected = 0
+    for way_n in config.LANES.keys():
+        for lane_n in config.LANES[way_n].keys():
+            text += way_n + lane_n + ', '
+            num_vals_expected += 1
+        text += '-'
+
+    print(text)
 
     while True:
         flow = input('Flow: ')
-        flow = flow.replace(' ', '').replace('-', ',')
+        flow = flow.replace(' ', '').replace('-', '')
         flow = flow.split(',')
         flow = [float(f) for f in flow]
 
-        if len(flow) != 12:
+        if len(flow) != num_vals_expected:
             print('12 values not given')
             continue
 
         i = 0
-        for way_n in ('n', 'e', 's', 'w'):
-            for lane_n in ('l', 'c', 'r'):
+        for way_n in config.LANES.keys():
+            for lane_n in config.LANES[way_n].keys():
                 config.LANES[way_n][lane_n].cycle_measure = flow[i]
                 i += 1
         sensor.after_cycle(config=config)
-        timing_maker.calculate_times(config=config,
-                                     sensor=sensor)
-        print('phase measures: ', sensor.phase_measures)
+        timing_maker.calculate_times(config=config)
         print('timings: ', timing_maker.phase_greens_dynamic)
 
         pass

@@ -20,9 +20,6 @@ class Weighted_Flow_Sensor:
                  tracker,
                  config
                  ):
-        self.phase_measures = [0] * config.NUM_PHASES
-        self.way_measures = {}       # IOT
-
         self.cnn = cnn
         self.tracker = tracker
         self.num_cycles = 0
@@ -37,14 +34,25 @@ class Weighted_Flow_Sensor:
 
     def update_lane_measures(self, way_n, config):
         for track in self.tracker.tracks_leaving:
+
+            '''
+            Hold ghost tracks to prevent double counting
+            '''
+            track.left_count += 1
+
+            if track.left_count > config.GHOST_BOX_DURATIONS[track.label_i]:
+                print("Label:    ", config.LABELS[track.label_i])
+                self.tracker.tracks_leaving.remove(track)
+                continue
+            elif track.left_count > 0:
+                continue
+
             x_center = (track.bbox_last.xmax + track.bbox_last.xmin)/2
 
             for lane in config.LANES[way_n].values():
 
                 if lane.is_leaving_via(xmax=track.bbox_last.xmax, x_center=x_center, config=config):
                     lane.cycle_measure += config.PCU[track.label_i]
-
-        self.tracker.tracks_leaving = []
 
     def after_frame(self, frame, way_n, num_frames, config):
         '''
@@ -88,9 +96,8 @@ class Weighted_Flow_Sensor:
     def after_cycle(self, config):
         self.update_measures(config=config)
 
-        for i, phase in enumerate(config.PHASES):
-            print(i, phase.cycle_measure)
-            print(i, phase.smooth_measure)
+        print('measures: ', [p.cycle_measure for p in config.PHASES])
+        print('smooth measures: ', [p.smooth_measure for p in config.PHASES])
 
         for way_n in config.LANES.keys():
             for lane_n in config.LANES[way_n].keys():
