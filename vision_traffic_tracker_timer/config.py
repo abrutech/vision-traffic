@@ -18,8 +18,8 @@ class Config():
         self.DEBUG = True
         self.PRINT_DEBUG_LOG = True
         self.SHOW_TRACKING = True
-        self.SAVE_TRACKING_VIDEO = True
-        self.SAVE_TRACKING_FRAMES = False
+        self.SAVE_TRACKING_VIDEO = False
+        self.SAVE_TRACKING_FRAMES = True
 
         self.SHOW_TRACK = True
         self.SHOW_BBOX = True
@@ -76,6 +76,8 @@ class Config():
         self.NMS_THRESHOLD = 0.3
         self.ANCHORS = [0.57273, 0.677385, 1.87446, 2.06253,
                         3.33843, 5.47434, 7.88282, 3.52778, 9.77052, 9.16828]
+
+        self.GHOST_BOX_DURATIONS = [3, 3, 4, 15]
 
         self.LANES = {
             'n': {

@@ -36,6 +36,7 @@ class Track:
         self.bbox_predicted.ymin += self.delta_y
 
         self.miss_count = 0
+        self.left_count = 0
 
         self.cum_confidences = bbox.c * bbox.classes  # Numpy array
         self.confidence = bbox.c * bbox.score
@@ -137,6 +138,20 @@ class IOU_Tracker:
                 vehicle_leaving = bbox.ymax > config.Y_MAX_END_RATIO or bbox.xmax > config.X_MAX_END_RATIO
                 bboxes.remove(bbox)
 
+                '''
+                Prevent Double counting
+                '''
+                is_double = False
+                for left_track in self.tracks_leaving:
+                    print("IOU----------------------> ",
+                          IOU_Tracker.bbox_iou(track.bbox_last, left_track.bbox_last))
+                    if IOU_Tracker.bbox_iou(track.bbox_last, left_track.bbox_last) > 0.5:
+                        is_double = True
+
+                if is_double:
+                    self.tracks.remove(track)
+                    continue
+
                 if vehicle_leaving:
                     self.tracks_leaving += [track]
                     self.tracks.remove(track)
@@ -237,6 +252,13 @@ class IOU_Tracker:
         for track in self.tracks_leaving:
 
             if len(track.archive):
+
+                if track.left_count > 0:
+                    draw_bbox(frame,
+                              bbox=track.archive[-1],
+                              color=(255, 255, 255),
+                              thickness=config.LINE_THICKNESS*2)
+                    continue
 
                 if config.SHOW_TRACK:
                     for i in range(len(track.archive)):

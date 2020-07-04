@@ -30,8 +30,8 @@ class Timer:
         total_measure = sum([phase.smooth_measure for phase in config.PHASES])
 
         if not total_measure:
-            self.phase_greens_dynamic = list(
-                config.PHASE_GREENS_STATIC)
+            self.phase_greens_dynamic = [
+                phase.GREEN_STATIC for phase in config.PHASES]
             return
 
         for i, phase in enumerate(config.PHASES):

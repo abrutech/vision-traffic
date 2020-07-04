@@ -56,11 +56,10 @@ def timing_from_phase_videos(config):
                                        config=config)
 
             if config.SAVE_TRACKING_FRAMES:
-                cv2.imwrite(config.LOG_PATH + 'debug_frames/' +
+                cv2.imwrite(config.LOG_PATH + 'debug_frames/' + streamer.filename +
                             str(save_count)+'.jpg', frame)
                 save_count += 1
             if config.SAVE_TRACKING_VIDEO:
-                print(frame.dtype)
                 streamer.video_writer.write(frame)
             if config.SHOW_TRACKING:
                 cv2.imshow('Tracking', frame)
