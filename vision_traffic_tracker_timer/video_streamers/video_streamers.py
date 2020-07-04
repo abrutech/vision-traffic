@@ -1,9 +1,11 @@
+#!/usr/bin/env python
 '''
 Read a set of / single video and supply frame by frame.
 '''
 
 import os
 import cv2
+import sys
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2019, Final Year Project"
@@ -86,3 +88,59 @@ class Multiple_Video_Streamer:
     def is_last_video(self, config):
         print(self.video_i, config.FILENAMES)
         return self.video_i == len(config.FILENAMES)
+
+class Frame_Streamer():
+    def __init__(self, prefix, i, postfix):
+        self.prefix = prefix
+        self.postfix = postfix
+        self.i = i
+    
+    def get_frame(self):
+        path = self.prefix+str(self.i)+self.postfix
+        print(path)
+        frame = cv2.imread(path)
+
+        return frame
+
+
+
+def extract_frames(video_path, save_path, FPS_FACTOR):
+    if not os.path.isfile(video_path):
+        print(video_path, ' does not exist')
+        return
+    if not os.path.isdir(save_path):
+        print(save_path, ' does not exist')
+        return
+
+    print(video_path, save_path)
+
+    video = cv2.VideoCapture(video_path)
+    frame_i = 0
+    save_i = 0
+
+    while True:
+        _, frame = video.read()
+        frame_i += 1
+
+        if frame_i % FPS_FACTOR != 0:
+            continue
+        if frame is None:
+            break
+        save_i += 1
+        filename = save_path+'debug_'+str(save_i)+'.jpg'
+        print(filename)
+        cv2.imwrite(filename, frame)
+        cv2.imshow('Tracking', frame)
+        cv2.waitKey(25)
+
+
+if __name__ == '__main__':
+    try:
+        _, video_path, save_path, FPS_FACTOR = sys.argv
+    except:
+        print('using default paths')
+        video_path = '../data/video_input/e_c.MOV'
+        save_path = '../data/log/extract_frames/'
+        FPS_FACTOR = 3
+
+    extract_frames(video_path, save_path, FPS_FACTOR)
