@@ -65,7 +65,7 @@ class Config():
         self.SPEED_FACTOR_Y = 1.5
         self.GHOST_BOX_DURATIONS = [3, 3, 4, 15]
 
-        self.PCU = [1, 1, 1, 1]
+        self.PCU = [0.6, 0.9, 1.1, 2.3]
         self.AVG_CYCLES = 1
         self.GREEN_MAX = 27
         self.GREEN_MIN = 7
@@ -327,7 +327,7 @@ class Phase:
               result in (A) sending more vehicles and (B) forming a snake.
               In next cycle (A) gets even more time.
             * Hence (1) is divergent.
-            
+
             * (2) would allocate equal ratios to (A) and (B) if flows are equal.
             * If a phase (C) gets more time and does not send propotionally more 
               vehicles, its time would get reduced. 
