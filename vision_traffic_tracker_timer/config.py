@@ -18,22 +18,21 @@ class Config():
         self.DEBUG = True
         self.PRINT_DEBUG_LOG = True
         self.SHOW_TRACKING = True
-        self.SAVE_TRACKING_VIDEO = False
-        self.SAVE_TRACKING_FRAMES = True
+        self.SAVE_TRACKING_VIDEO = True
+        self.SAVE_TRACKING_FRAMES = False
 
-        self.DEBUG_FROM_FRAMES = True
         self.FRAME_STREAM_PREFIX = 'data/log/extract_frames/debug_'
         self.FRAME_STREAM_POSTFIX = '.jpg'
         self.FRAME_STREAM_i = 1
         self.FRAME_STREAM_SAVE_PREFIX = 'data/log/extract_frames/tracked_'
 
-        self.SHOW_TRACK = True
-        self.SHOW_BBOX = True
-        self.SHOW_BBOX_PREV = True
-        self.SHOW_BBOX_PREDICTED = True
+        self.SHOW_TRACK = False
+        self.SHOW_BBOX = False
+        self.SHOW_BBOX_PREV = False
+        self.SHOW_BBOX_PREDICTED = False
         self.SHOW_BBOX_LEAVING = True
-        self.SHOW_REGIONS = True
-        self.SHOW_LANES = True
+        self.SHOW_REGIONS = False
+        self.SHOW_LANES = False
 
         self.DIRECTORY_PATH = 'data/video_input/'
         self.LOG_PATH = 'data/log/'
@@ -82,7 +81,6 @@ class Config():
         self.NMS_THRESHOLD = 0.3
         self.ANCHORS = [0.57273, 0.677385, 1.87446, 2.06253,
                         3.33843, 5.47434, 7.88282, 3.52778, 9.77052, 9.16828]
-
 
         self.LANES = {
             'n': {
@@ -302,14 +300,41 @@ class Phase:
         self.cycle_measure = 0
         self.cycle_ratio = 0
         self.smooth_measure = 0
-        self.dynamic_green = 0
+        self.green_dynamic = GREEN_STATIC
 
     def get_critical_measure(self):
         '''
         Critical flow is max flow among cycles
         '''
+        # Get PCU weighted critical count
         self.cycle_measure = max([group.get_cycle_measure()
                                   for group in self.LANE_GROUPS])
+        '''
+        Get criical flow. Two possible ways:
+
+        1. Divide counts by cycle time (or not divide at all). 
+            * Corresponds to hourly volumes through the lanes.
+        2. Divide counts by last green time.
+            * Corresponds to actual dynamic flows through the lanes.
+
+        Pros & Cons:
+            * (1) is as in webster's method. Suitable for static timing
+              because phase timing doesn't change throughout the day.
+            * But when dynamically done in a scenario where two phases (A,B) 
+              are equally congested, phase (A) that got highest time in
+              last cycle would have allowed more vehicles. 
+            * Then (1) would allocate more time to (A), which would
+              result in (A) sending more vehicles and (B) forming a snake.
+              In next cycle (A) gets even more time.
+            * Hence (1) is divergent.
+            
+            * (2) would allocate equal ratios to (A) and (B) if flows are equal.
+            * If a phase (C) gets more time and does not send propotionally more 
+              vehicles, its time would get reduced. 
+            * (2) gives error correction, but oscillations are possible.
+        '''
+        self.cycle_measure /= self.green_dynamic
+
         return self.cycle_measure
 
     def get_smooth_measure(self, config):

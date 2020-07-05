@@ -52,7 +52,7 @@ def timing_from_flows(config):
                 i += 1
         sensor.after_cycle(config=config)
         timing_maker.calculate_times(config=config)
-        print('timings: ', timing_maker.phase_greens_dynamic)
+        print('timings: ', [phase.green_dynamic for phase in config.PHASES])
 
         pass
 
