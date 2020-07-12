@@ -251,6 +251,6 @@ class CNN:
     def show_on_image(self, image):
         boxes = self.predict(image)
         image = draw_boxes(image, boxes, labels=self.LABELS)
-        cv2.imwrite('detected.png', image)
+        cv2.imwrite('../data/log/detected.png', image)
         plt.imshow(image[:, :, ::-1])
         plt.show()
