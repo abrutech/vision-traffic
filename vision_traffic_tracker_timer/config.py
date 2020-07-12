@@ -21,10 +21,10 @@ class Config():
         self.SAVE_TRACKING_VIDEO = True
         self.SAVE_TRACKING_FRAMES = False
 
-        self.FRAME_STREAM_PREFIX = 'data/log/extract_frames/debug_'
+        self.FRAME_STREAM_PREFIX = 'data/frames_input/debug_'
         self.FRAME_STREAM_POSTFIX = '.jpg'
         self.FRAME_STREAM_i = 1
-        self.FRAME_STREAM_SAVE_PREFIX = 'data/log/extract_frames/tracked_'
+        self.FRAME_STREAM_SAVE_PREFIX = 'data/log/tracked_frames/'
 
         self.SHOW_TRACK = False
         self.SHOW_BBOX = False
