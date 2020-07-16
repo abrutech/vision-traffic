@@ -13,11 +13,11 @@ class BoundBox:
         self.xmax = xmax
         self.ymax = ymax
 
-        self.c = c
-        self.classes = classes
+        self.c = c                  # Confidence that its a vehicle
+        self.classes = classes      # [confidences for each class]; sum = 1
 
-        self.label = -1
-        self.score = -1
+        self.label = -1             # argmax(self.classes); number
+        self.score = -1             # max(self.classes)
 
     def get_label(self):
         if self.label == -1:

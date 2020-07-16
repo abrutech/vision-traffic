@@ -4,6 +4,7 @@ Counts vehicles, weights flows, finds phase flows, takes moving average
 
 import cv2
 import numpy as np
+import copy
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2019, Final Year Project"
@@ -58,10 +59,11 @@ class Weighted_Flow_Sensor:
         '''
         Gamma correction
         '''
-        frame = 255 * (frame/255)**(1/config.GAMMA)
-        frame = frame.astype(np.uint8)
+        frame_gamma = copy.deepcopy(frame)
+        frame_gamma = 255 * (frame_gamma/255)**(1/config.GAMMA)
+        frame_gamma = frame_gamma.astype(np.uint8)
 
-        bboxes = self.frame_to_bboxes(frame=frame, config=config)
+        bboxes = self.frame_to_bboxes(frame=frame_gamma, config=config)
 
         # '''
         # Enlarge motorbikes

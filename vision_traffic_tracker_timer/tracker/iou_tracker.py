@@ -257,34 +257,35 @@ class IOU_Tracker:
                 '''
                 text = f"{LABELS[track.label_i]} {track.confidence:.2f}"
 
-                if track.left_count > 0:
-                    draw_bbox(frame,
-                              bbox=track.archive[-1],
-                              color=(255, 255, 255),
-                              thickness=config.LINE_THICKNESS*2,
-                              text=text)
-                    continue
+                if config.SHOW_BBOX_GHOST:
+                    if track.left_count > 0:
+                        draw_bbox(frame,
+                                  bbox=track.archive[-1],
+                                  color=(255, 255, 255),
+                                  thickness=config.LINE_THICKNESS*2,
+                                  text=text)
+                        continue
                 '''
                 LEAVING TRACKS
                 '''
-                if config.SHOW_TRACK:
-                    for i in range(len(track.archive)):
-                        if i != len(track.archive)-1:
-                            c1 = get_b_center(track.archive[i],
-                                              config=config)
-                            c2 = get_b_center(track.archive[i+1],
-                                              config=config)
-                            cv2.line(frame,
-                                     c1, c2,
-                                     config.COLOR_BBOX_COUNTED,
-                                     config.LINE_THICKNESS*2)
-
                 if config.SHOW_BBOX_LEAVING:
                     draw_bbox(frame,
                               bbox=track.archive[-1],
                               color=config.COLOR_BBOX_COUNTED,
                               thickness=config.LINE_THICKNESS*2,
                               text=text)
+
+                    if config.SHOW_TRACK:
+                        for i in range(len(track.archive)):
+                            if i != len(track.archive)-1:
+                                c1 = get_b_center(track.archive[i],
+                                                  config=config)
+                                c2 = get_b_center(track.archive[i+1],
+                                                  config=config)
+                                cv2.line(frame,
+                                         c1, c2,
+                                         config.COLOR_BBOX_COUNTED,
+                                         config.LINE_THICKNESS*2)
 
         for track in self.tracks:
             if len(track.archive):

@@ -26,11 +26,12 @@ class Config():
         self.FRAME_STREAM_i = 1
         self.FRAME_STREAM_SAVE_PREFIX = 'data/log/tracked_frames/'
 
-        self.SHOW_TRACK = False
+        self.SHOW_TRACK = True
         self.SHOW_BBOX = False
         self.SHOW_BBOX_PREV = False
         self.SHOW_BBOX_PREDICTED = False
         self.SHOW_BBOX_LEAVING = True
+        self.SHOW_BBOX_GHOST = False
         self.SHOW_REGIONS = False
         self.SHOW_LANES = False
 
