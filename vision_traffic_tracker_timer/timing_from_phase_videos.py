@@ -82,7 +82,8 @@ def timing_from_phase_videos(config):
                 sensor.after_cycle(config)
                 timer.calculate_times(config=config)
 
-                print('timings: ', timer.phase_greens_dynamic)
+                print('timings: ', [
+                      phase.green_dynamic for phase in config.PHASES])
 
                 print("All Videos Done")
                 streamer.reset()

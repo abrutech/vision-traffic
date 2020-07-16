@@ -25,36 +25,6 @@ class Weighted_Flow_Sensor:
         self.tracker = tracker
         self.num_cycles = 0
 
-    def frame_to_bboxes(self, frame, config):
-
-        if frame is None:
-            return 'Empty frame'
-
-        frame = cv2.resize(frame, (config.W_NN_INPUT, config.H_NN_INPUT))
-        return self.cnn.predict(image=frame)
-
-    def update_lane_measures(self, way_n, config):
-        for track in self.tracker.tracks_leaving:
-
-            '''
-            Hold ghost tracks to prevent double counting
-            '''
-            track.left_count += 1
-
-            if track.left_count > config.GHOST_BOX_DURATIONS[track.label_i]:
-                print("Label:    ", config.LABELS[track.label_i])
-                self.tracker.tracks_leaving.remove(track)
-                continue
-            elif track.left_count > 0:
-                continue
-
-            x_center = (track.bbox_last.xmax + track.bbox_last.xmin)/2
-
-            for lane in config.LANES[way_n].values():
-
-                if lane.is_leaving_via(xmax=track.bbox_last.xmax, x_center=x_center, config=config):
-                    lane.cycle_measure += config.PCU[track.label_i]
-
     def after_frame(self, frame, way_n, num_frames, config):
         '''
         Gamma correction
@@ -87,13 +57,35 @@ class Weighted_Flow_Sensor:
 
         return frame
 
-    def update_measures(self, config):
-        for phase in config.PHASES:
-            phase.get_critical_measure()
-            phase.get_smooth_measure(config=config)
+    def frame_to_bboxes(self, frame, config):
 
-    def after_video(self):
-        self.tracker.reset()
+        if frame is None:
+            return 'Empty frame'
+
+        frame = cv2.resize(frame, (config.W_NN_INPUT, config.H_NN_INPUT))
+        return self.cnn.predict(image=frame)
+
+    def update_lane_measures(self, way_n, config):
+        for track in self.tracker.tracks_leaving:
+
+            '''
+            Hold ghost tracks to prevent double counting
+            '''
+            track.left_count += 1
+
+            if track.left_count > config.GHOST_BOX_DURATIONS[track.label_i]:
+                print("Label:    ", config.LABELS[track.label_i])
+                self.tracker.tracks_leaving.remove(track)
+                continue
+            elif track.left_count > 0:
+                continue
+
+            x_center = (track.bbox_last.xmax + track.bbox_last.xmin)/2
+
+            for lane in config.LANES[way_n].values():
+
+                if lane.is_leaving_via(xmax=track.bbox_last.xmax, x_center=x_center, config=config):
+                    lane.cycle_measure += config.PCU[track.label_i]
 
     def after_cycle(self, config):
         self.update_measures(config=config)
@@ -104,3 +96,11 @@ class Weighted_Flow_Sensor:
         for way_n in config.LANES.keys():
             for lane_n in config.LANES[way_n].keys():
                 print(way_n, lane_n, config.LANES[way_n][lane_n].cycle_measure)
+
+    def update_measures(self, config):
+        for phase in config.PHASES:
+            phase.get_critical_measure()
+            phase.get_smooth_measure(config=config)
+
+    def after_video(self):
+        self.tracker.reset()
