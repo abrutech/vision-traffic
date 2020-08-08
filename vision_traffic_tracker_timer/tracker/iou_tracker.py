@@ -87,7 +87,7 @@ class IOU_Tracker:
         self.tracks = []
         self.tracks_leaving = []
 
-    def associate(self, bboxes, way_n, config):
+    def associate(self, bboxes, config):
         '''
         Deepcopy to keep the original boxes intact for drawing
         '''
@@ -189,8 +189,9 @@ class IOU_Tracker:
     def reset(self):
         self.tracks = []
 
-    def draw_tracking(self, frame, way_n,
+    def draw_tracking(self, frame,
                       bboxes,
+                      lanes,
                       config,
                       LABELS=None):
         frame = cv2.resize(frame, (config.W_SHOW, config.H_SHOW))
@@ -207,7 +208,7 @@ class IOU_Tracker:
                           config.COLOR_REGIONS,
                           config.LINE_THICKNESS)
         if config.SHOW_LANES:
-            for lane in config.LANES[way_n].values():
+            for lane in lanes:
                 cv2.line(frame,
                          (int(config.W_SHOW * lane.x_limits[0]), 0),
                          (int(config.W_SHOW *

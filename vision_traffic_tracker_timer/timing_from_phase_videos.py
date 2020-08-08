@@ -15,6 +15,9 @@ from tracker.iou_tracker import IOU_Tracker
 from timer.delta_timer import Timer
 from sensor.weighted_flow_sensor import Weighted_Flow_Sensor
 
+if config.MQTT_PUBLISH:
+    from communication.mqtt_thingspeak import MQTT_Client
+
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2019, Final Year Project"
 __credits__ = ["Abarajithan G", "Chinthana Wimalasuriya"]
@@ -28,6 +31,9 @@ logging.getLogger('tensorflow').setLevel(logging.FATAL)
 
 
 def timing_from_phase_videos(config):
+
+    if config.MQTT_PUBLISH:
+        mqtt_client= MQTT_Client()
 
     streamer = Multiple_Video_Streamer(config=config)
 
@@ -61,7 +67,7 @@ def timing_from_phase_videos(config):
                             str(save_count)+'.jpg', frame)
                 save_count += 1
             if config.SAVE_TRACKING_VIDEO:
-                streamer.video_writer.write(frame)
+                streamer.current_single_streamer.video_writer.write(frame)
             if config.SHOW_TRACKING:
                 cv2.imshow('Tracking', frame)
                 cv2.waitKey(25)
@@ -81,6 +87,15 @@ def timing_from_phase_videos(config):
             else:  # All videos done
                 sensor.after_cycle(config)
                 timer.calculate_times(config=config)
+
+                # m = sense_control.way_measures
+                # data_list = [m['n'], m['e'], m['s'], m['w'], sum(m.values())]
+                # mqtt_client.publish(data_list)
+                if config.MQTT_PUBLISH:
+                    data = [phase.cycle_critical_pcu for phase in config.PHASES]
+                    data += [sum(data)]
+                    print("DATA--------------------------->", data)
+                    mqtt_client.publish(data)
 
                 print('timings: ', [
                       phase.green_dynamic for phase in config.PHASES])

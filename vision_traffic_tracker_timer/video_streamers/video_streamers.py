@@ -30,6 +30,7 @@ class Single_Video_Streamer:
         self.frame_i = -1
         self.VIDEO_FPS = self.video.get(cv2.CAP_PROP_FPS)
         self.FPS_FACTOR = int(self.VIDEO_FPS/config.PROCESSING_FPS)
+        self.video_writer = None
 
         self.way_n = None
         for way_n in ('n', 'e', 'w', 's'):
@@ -66,16 +67,16 @@ class Multiple_Video_Streamer:
             f"Starting new video: {file_path}. Frame count is {self.current_single_streamer.num_frames}")
 
         if config.SAVE_TRACKING_VIDEO:
-            if self.video_writer is not None:
-                self.video_writer.release()
-            self.video_writer = cv2.VideoWriter(config.LOG_PATH + 'out_' + self.filename + '.avi',
-                                                cv2.VideoWriter_fourcc(
-                                                    *'XVID'),
-                                                # FPS
-                                                float(config.PROCESSING_FPS),
-                                                # Size
-                                                (config.W_SHOW, config.H_SHOW)
-                                                )
+            if self.current_single_streamer.video_writer is not None:
+                self.current_single_streamer.video_writer.release()
+            self.current_single_streamer.video_writer = cv2.VideoWriter(config.LOG_PATH + 'out_' + self.filename + '.avi',
+                                                                        cv2.VideoWriter_fourcc(
+                                                                            *'XVID'),
+                                                                        # FPS
+                                                                        float(config.PROCESSING_FPS),
+                                                                        # Size
+                                                                        (config.W_SHOW, config.H_SHOW)
+                                                                        )
 
         return 0
 

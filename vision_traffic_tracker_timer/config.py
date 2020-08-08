@@ -27,17 +27,19 @@ class Config():
         self.FRAME_STREAM_SAVE_PREFIX = 'data/log/tracked_frames/'
 
         self.SHOW_TRACK = True
-        self.SHOW_BBOX = False
+        self.SHOW_BBOX = True
         self.SHOW_BBOX_PREV = False
         self.SHOW_BBOX_PREDICTED = False
         self.SHOW_BBOX_LEAVING = True
         self.SHOW_BBOX_GHOST = False
-        self.SHOW_REGIONS = False
-        self.SHOW_LANES = False
+        self.SHOW_REGIONS = True
+        self.SHOW_LANES = True
+
+        self.MQTT_PUBLISH = True
 
         self.DIRECTORY_PATH = 'data/video_input/'
         self.LOG_PATH = 'data/log/'
-        self.FILENAMES = ['e_c_2.MOV', 'e_c.MOV', 'e_l_2.MOV',
+        self.FILENAMES = ['w_c.MOV', 'e_c_2.MOV', 'e_c.MOV', 'e_l_2.MOV',
                           'e_l.MOV', 'n.MOV', 's.MOV', 'w_c.MOV', 'w_l.MOV']
         self.PROCESSING_FPS = 10
         self.H_SHOW = 480
@@ -203,7 +205,7 @@ class Config():
                 GREEN_STATIC=7),
         ]
 
-       # TODO : Opposing flows - Through Equivalent Volume
+        # TODO : Opposing flows - Through Equivalent Volume
 
         self.num_cycles = 0
         self.set_param()
@@ -254,12 +256,13 @@ class Lane:
     - add_to_temp:  Updates cycle_measure of this lane IF bbox belongs here
     '''
 
-    def __init__(self, name, phase, adjustment=1, x_limits=None):
+    def __init__(self, name, phase=-1, adjustment=1, x_limits=None, counts=None):
         self.name = name
         self.phase = phase
         self.adjustment = adjustment
         self.x_limits = min(x_limits), max(x_limits)
         self.cycle_measure = 0
+        self.counts = counts
 
     def is_leaving_via(self, xmax, x_center, config):
         if self.name == 'l':
@@ -298,6 +301,7 @@ class Phase:
     def __init__(self, LANE_GROUPS, GREEN_STATIC):
         self.LANE_GROUPS = LANE_GROUPS
         self.GREEN_STATIC = GREEN_STATIC
+        self.cycle_critical_pcu = 0
         self.cycle_measure = 0
         self.cycle_ratio = 0
         self.smooth_measure = 0
@@ -308,8 +312,8 @@ class Phase:
         Critical flow is max flow among cycles
         '''
         # Get PCU weighted critical count
-        self.cycle_measure = max([group.get_cycle_measure()
-                                  for group in self.LANE_GROUPS])
+        self.cycle_critical_pcu = max([group.get_cycle_measure()
+                                        for group in self.LANE_GROUPS])
         '''
         Get criical flow. Two possible ways:
 
@@ -334,7 +338,7 @@ class Phase:
               vehicles, its time would get reduced. 
             * (2) gives error correction, but oscillations are possible.
         '''
-        self.cycle_measure /= self.green_dynamic
+        self.cycle_measure = self.cycle_critical_pcu / self.green_dynamic
 
         return self.cycle_measure
 

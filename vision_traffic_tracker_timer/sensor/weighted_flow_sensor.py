@@ -47,11 +47,11 @@ class Weighted_Flow_Sensor:
         #         bbox.xmin = x - w/2
 
         self.tracker.associate(bboxes=bboxes,
-                               way_n=way_n,
                                config=config)
         if config.SHOW_TRACKING:
-            frame = self.tracker.draw_tracking(frame, way_n, bboxes,
+            frame = self.tracker.draw_tracking(frame, bboxes,
                                                LABELS=self.cnn.LABELS,
+                                               lanes = config.LANES[way_n].values(),
                                                config=config)  # self.cnn.LABELS
         self.update_lane_measures(way_n=way_n, config=config)
 
@@ -71,21 +71,20 @@ class Weighted_Flow_Sensor:
             '''
             Hold ghost tracks to prevent double counting
             '''
-            track.left_count += 1
 
             if track.left_count > config.GHOST_BOX_DURATIONS[track.label_i]:
                 print("Label:    ", config.LABELS[track.label_i])
                 self.tracker.tracks_leaving.remove(track)
                 continue
-            elif track.left_count > 0:
-                continue
 
-            x_center = (track.bbox_last.xmax + track.bbox_last.xmin)/2
+            elif track.left_count == 0:
+                x_center = (track.bbox_last.xmax + track.bbox_last.xmin)/2
 
-            for lane in config.LANES[way_n].values():
+                for lane in config.LANES[way_n].values():
+                    if lane.is_leaving_via(xmax=track.bbox_last.xmax, x_center=x_center, config=config):
+                        lane.cycle_measure += config.PCU[track.label_i]
 
-                if lane.is_leaving_via(xmax=track.bbox_last.xmax, x_center=x_center, config=config):
-                    lane.cycle_measure += config.PCU[track.label_i]
+            track.left_count += 1
 
     def after_cycle(self, config):
         self.update_measures(config=config)
