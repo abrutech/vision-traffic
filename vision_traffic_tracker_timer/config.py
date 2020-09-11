@@ -256,13 +256,14 @@ class Lane:
     - add_to_temp:  Updates cycle_measure of this lane IF bbox belongs here
     '''
 
-    def __init__(self, name, phase=-1, adjustment=1, x_limits=None, counts=None):
+    def __init__(self, name, phase=-1, adjustment=1, x_limits=None, counts=None, type_counts=[]):
         self.name = name
         self.phase = phase
         self.adjustment = adjustment
         self.x_limits = min(x_limits), max(x_limits)
         self.cycle_measure = 0
         self.counts = counts
+        self.type_counts = type_counts
 
     def is_leaving_via(self, xmax, x_center, config):
         if self.name == 'l':
@@ -313,7 +314,7 @@ class Phase:
         '''
         # Get PCU weighted critical count
         self.cycle_critical_pcu = max([group.get_cycle_measure()
-                                        for group in self.LANE_GROUPS])
+                                       for group in self.LANE_GROUPS])
         '''
         Get criical flow. Two possible ways:
 

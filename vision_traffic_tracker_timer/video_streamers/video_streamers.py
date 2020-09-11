@@ -6,6 +6,7 @@ Read a set of / single video and supply frame by frame.
 import os
 import cv2
 import sys
+from config import Lane
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2019, Final Year Project"
@@ -23,12 +24,17 @@ class Single_Video_Streamer:
 
     def __init__(self, file_path, config):
         self.FILE_PATH = file_path
+        self.LANES = []
 
         self.filename = os.path.basename(self.FILE_PATH)
         self.video = cv2.VideoCapture(self.FILE_PATH)
+
         self.num_frames = self.video.get(cv2.CAP_PROP_FRAME_COUNT)
-        self.frame_i = -1
         self.VIDEO_FPS = self.video.get(cv2.CAP_PROP_FPS)
+        self.WIDTH = self.video.get(cv2.CAP_PROP_FRAME_WIDTH)
+        self.HEIGHT = self.video.get(cv2.CAP_PROP_FRAME_HEIGHT)
+
+        self.frame_i = -1
         self.FPS_FACTOR = int(self.VIDEO_FPS/config.PROCESSING_FPS)
         self.video_writer = None
 
@@ -48,34 +54,35 @@ class Single_Video_Streamer:
 
 
 class Multiple_Video_Streamer:
-    def __init__(self, config):
+    def __init__(self, lane_config_path, config):
 
         self.video_i = 0
         self.current_single_streamer = None
         self.video_writer = None
 
+        self.streamers = []
+        self.set_streamers(lane_config_path=lane_config_path, config=config)
+
         self.next_video(config=config)
 
     def next_video(self, config):
-        self.filename = config.FILENAMES[self.video_i]
-        file_path = config.DIRECTORY_PATH + self.filename
-
-        self.current_single_streamer = Single_Video_Streamer(file_path=file_path,
-                                                             config=config)
+        self.current_single_streamer = self.streamers[self.video_i]
         self.video_i += 1
         print(
-            f"Starting new video: {file_path}. Frame count is {self.current_single_streamer.num_frames}")
+            f"Starting new video: {self.current_single_streamer.filename}. Frame count is {self.current_single_streamer.num_frames}")
 
         if config.SAVE_TRACKING_VIDEO:
             if self.current_single_streamer.video_writer is not None:
                 self.current_single_streamer.video_writer.release()
-            self.current_single_streamer.video_writer = cv2.VideoWriter(config.LOG_PATH + 'out_' + self.filename + '.avi',
+            self.current_single_streamer.video_writer = cv2.VideoWriter(config.LOG_PATH + 'out_' + self.current_single_streamer.filename + '.avi',
                                                                         cv2.VideoWriter_fourcc(
                                                                             *'XVID'),
                                                                         # FPS
-                                                                        float(config.PROCESSING_FPS),
+                                                                        float(
+                                                                            config.PROCESSING_FPS),
                                                                         # Size
-                                                                        (config.W_SHOW, config.H_SHOW)
+                                                                        (config.W_SHOW,
+                                                                         config.H_SHOW)
                                                                         )
 
         return 0
@@ -90,19 +97,57 @@ class Multiple_Video_Streamer:
         print(self.video_i, config.FILENAMES)
         return self.video_i == len(config.FILENAMES)
 
-class Frame_Streamer():
+    def set_streamers(self, lane_config_path, config):
+
+        def get_limits(string, W, H):
+            full_lims = string.split('-')
+            return float(full_lims[0])/W, float(full_lims[1])/W
+
+        with open(lane_config_path, 'r') as f:
+            while True:
+                line = f.readline()
+                if not line:
+                    break
+
+                line = line.replace(' ', '').replace('\n', '')
+                if len(line) == 0 or line[0] == '#':
+                    continue
+
+                params = line.split(',')
+
+                file_path = params.pop(0)
+                single_streamer = Single_Video_Streamer(file_path=file_path,
+                                                        config=config)
+
+                W = single_streamer.WIDTH
+                H = single_streamer.HEIGHT
+
+                print(params)
+                LANES = []
+                for param in params:
+                    name, str_limits = param.split(':')
+                    limits = get_limits(string=str_limits, W=W, H=H)
+                    lane = Lane(name=name, x_limits=limits,
+                                type_counts=len(config.LABELS) * [0])
+                    LANES += [lane]
+
+                single_streamer.LANES = LANES
+
+                self.streamers += [single_streamer]
+
+
+class Frame_Streamer:
     def __init__(self, prefix, i, postfix):
         self.prefix = prefix
         self.postfix = postfix
         self.i = i
-    
+
     def get_frame(self):
         path = self.prefix+str(self.i)+self.postfix
         print(path)
         frame = cv2.imread(path)
 
         return frame
-
 
 
 def extract_frames(video_path, save_path, FPS_FACTOR):

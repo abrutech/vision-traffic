@@ -1,0 +1,204 @@
+#!/usr/bin/env python
+'''
+Given a directory of videos, save analytics to CSV file
+'''
+
+import os
+import sys
+from glob import glob
+from pprint import pprint
+import logging
+import cv2
+import numpy as np
+import copy
+import csv
+import datetime
+
+from cnn.yolov2 import CNN
+from config import config
+from video_streamers.video_streamers import Single_Video_Streamer, Multiple_Video_Streamer, Frame_Streamer
+from tracker.iou_tracker import IOU_Tracker
+from timer.delta_timer import Timer
+from sensor.weighted_flow_sensor import Weighted_Flow_Sensor
+from config import Lane
+
+__author__ = "Abarajithan G"
+__copyright__ = "Copyright 2019, Final Year Project"
+__credits__ = ["Abarajithan G", "Chinthana Wimalasuriya"]
+__version__ = "1.0.0"
+__maintainer__ = "Abarajthan G"
+__email__ = "abarajithan07@gmail.com"
+__status__ = "Research"
+
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
+logging.getLogger('tensorflow').setLevel(logging.FATAL)
+
+
+class Vehicle_Counter:
+    def __init__(self,
+                 cnn,
+                 tracker,
+                 streamer,
+                 config
+                 ):
+        self.cnn = cnn
+        self.tracker = tracker
+        self.num_cycles = 0
+        self.streamer = streamer
+        self.prev_seconds = 0
+
+    def after_frame(self, frame, num_frames, lanes, csv_writer, config):
+        '''
+        Gamma correction
+        '''
+        frame_gamma = copy.deepcopy(frame)
+        frame_gamma = 255 * (frame_gamma/255)**(1/config.GAMMA)
+        frame_gamma = frame_gamma.astype(np.uint8)
+
+        bboxes = self.frame_to_bboxes(frame=frame_gamma, config=config)
+
+        self.tracker.associate(bboxes=bboxes,
+                               config=config)
+        if config.SHOW_TRACKING:
+            frame = self.tracker.draw_tracking(frame, bboxes,
+                                               LABELS=self.cnn.LABELS,
+                                               lanes=lanes,
+                                               config=config)  # self.cnn.LABELS
+        self.update_lane_measures(lanes=lanes,
+                                  csv_writer=csv_writer,
+                                  config=config)
+
+        return frame
+
+    def frame_to_bboxes(self, frame, config):
+
+        if frame is None:
+            return 'Empty frame'
+
+        frame = cv2.resize(frame, (config.W_NN_INPUT, config.H_NN_INPUT))
+        return self.cnn.predict(image=frame)
+
+    def update_lane_measures(self, lanes, csv_writer, config):
+        for track in self.tracker.tracks_leaving:
+
+            '''
+            Hold ghost tracks to prevent double counting
+            '''
+
+            if track.left_count > config.GHOST_BOX_DURATIONS[track.label_i]:
+                print("Label:    ", config.LABELS[track.label_i])
+                self.tracker.tracks_leaving.remove(track)
+                continue
+
+            elif track.left_count == 0:
+                x_center = (track.bbox_last.xmax + track.bbox_last.xmin)/2
+                lane_name = ''
+
+                for lane in lanes:
+                    if lane.is_leaving_via(xmax=track.bbox_last.xmax, x_center=x_center, config=config):
+                        lane_name = lane.name
+                        lane.type_counts[track.label_i] += 1
+
+                frame_i = self.streamer.current_single_streamer.frame_i
+                seconds = int(
+                    frame_i / self.streamer.current_single_streamer.VIDEO_FPS)
+                time = str(datetime.timedelta(seconds=seconds))
+                time_headway = seconds - self.prev_seconds
+                label = config.LABELS[track.label_i]
+
+                row = [time, frame_i, label, lane_name, time_headway]
+                print(row)
+                csv_writer.writerow(row)
+
+                self.prev_seconds = seconds
+
+            track.left_count += 1
+
+    def after_cycle(self, lanes, config):
+        for lane in lanes:
+            print(lane.name)
+            print(lane.type_counts)
+
+    def after_video(self):
+        self.prev_seconds = 0
+        self.tracker.reset()
+
+
+def run_analytics(config):
+
+    lane_config_path = 'D:/Vision Traffic/track_time_git/vision_traffic_tracker_timer/data/video_input/videos.txt'
+    csv_path = 'D:/Vision Traffic/track_time_git/vision_traffic_tracker_timer/data/log/per_vehicle.csv'
+
+    streamer = Multiple_Video_Streamer(lane_config_path=lane_config_path,
+                                       config=config)
+
+    sensor = Vehicle_Counter(cnn=CNN(WEIGHTS_PATH=config.WEIGHTS_PATH,
+                                     LABELS=config.LABELS,
+                                     IMAGE_H=config.H_NN_INPUT,
+                                     IMAGE_W=config.W_NN_INPUT,
+                                     OBJ_THRESHOLD=config.OBJ_THRESHOLD,
+                                     NMS_THRESHOLD=config.NMS_THRESHOLD,
+                                     ANCHORS=config.ANCHORS),
+                             tracker=IOU_Tracker(),
+                             streamer=streamer,
+                             config=config)
+
+    if config.SAVE_TRACKING_FRAMES:
+        save_count = 0
+
+    with open(csv_path, 'w', newline='') as csv_f:
+        csv_writer = csv.writer(csv_f)
+        csv_writer.writerow(['time', 'frame_i', 'type',
+                             'lane', 'time_headway'])
+
+        while True:
+            if streamer.current_single_streamer.frame_i == 200:
+                break
+
+            frame = streamer.get_frame(config=config)
+
+            if frame is not None:  # Valid frame
+                frame = sensor.after_frame(frame=frame,
+                                           num_frames=streamer.current_single_streamer.num_frames,
+                                           lanes=streamer.current_single_streamer.LANES,
+                                           csv_writer=csv_writer,
+                                           config=config)
+
+                if config.SAVE_TRACKING_FRAMES:
+                    cv2.imwrite(config.LOG_PATH + 'debug_frames/' + streamer.current_single_streamer.filename +
+                                str(save_count) + '.jpg', frame)
+                    save_count += 1
+                if config.SAVE_TRACKING_VIDEO:
+                    streamer.current_single_streamer.video_writer.write(frame)
+                if config.SHOW_TRACKING:
+                    cv2.imshow('Tracking', frame)
+                    cv2.waitKey(25)
+
+            else:   # Video done
+                if not streamer.is_last_video(config):  # This video done
+
+                    sensor.after_video()
+                    print('Video: ', streamer.current_single_streamer.filename)
+                    streamer.next_video(config=config)
+                    continue
+
+                else:  # All videos done
+                    sensor.after_cycle(config)
+
+                    print("All Videos Done")
+                    streamer.reset()
+                    cv2.destroyAllWindows()
+                    break
+
+
+if __name__ == "__main__":
+    run_analytics(config=config)
+
+# if __name__ == "__main__":
+#     ms = Multiple_Video_Streamer(
+#         lane_config_path='D:/Vision Traffic/track_time_git/vision_traffic_tracker_timer/data/video_input/videos.txt',
+#         config=config)
+
+#     for s in ms.streamers:
+#         for lane in s.LANES:
+#             print(s.filename, lane.name, lane.x_limits, lane.type_counts)
