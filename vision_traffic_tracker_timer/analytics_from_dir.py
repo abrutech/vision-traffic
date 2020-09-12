@@ -57,8 +57,8 @@ class Vehicle_Counter:
 
         bboxes = self.frame_to_bboxes(frame=frame_gamma, config=config)
 
-        self.tracker.associate(bboxes=bboxes,
-                               config=config)
+        self.tracker.track(bboxes=bboxes,
+                           config=config)
         if config.SHOW_TRACKING:
             frame = self.tracker.draw_tracking(frame, bboxes,
                                                LABELS=self.cnn.LABELS,

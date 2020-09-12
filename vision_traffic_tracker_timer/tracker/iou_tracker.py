@@ -42,7 +42,7 @@ class Track:
         self.confidence = bbox.c * bbox.score
         self.label_i = bbox.label
 
-    def update(self, bbox, config):
+    def set_info(self, bbox, config):
 
         self.archive += [self.bbox_last]  # To draw the track only
         self.bbox_predicted_last = self.bbox_predicted  # To draw only
@@ -66,6 +66,8 @@ class Track:
 
         self.miss_count = 0
 
+        self.LABELS = config.LABELS
+
         '''
         The class confidences (scaled by object confidence) are accumulated
         along the track for better prediction.
@@ -81,96 +83,113 @@ class Track:
         self.bbox_predicted.ymax += self.delta_y * config.SPEED_FACTOR_Y
         self.bbox_predicted.ymin += self.delta_y * config.SPEED_FACTOR_Y
 
+    @property
+    def label_text(self):
+        return self.LABELS[self.label_i]
+
 
 class IOU_Tracker:
     def __init__(self):
         self.tracks = []
         self.tracks_leaving = []
 
-    def associate(self, bboxes, config):
-        '''
-        Deepcopy to keep the original boxes intact for drawing
-        '''
+    def track(self, bboxes, config):
+        '''Deepcopy to keep the original boxes intact for drawing'''
         bboxes = copy.deepcopy(bboxes)
 
         for track in self.tracks:
-            bbox = None
-            iou_max = config.IOU_TRACKING_THRESHOLD
-
-            '''
-            Remove tracks that leave through top
-            '''
+            '''Remove tracks that leave through top'''
             if track.bbox_last.ymax < config.Y_MIN_RATIO:
-
                 if config.PRINT_DEBUG_LOG:
-                    print(
-                        f"Removing {config.LABELS[track.label_i]}: outside ymax")
+                    print(f"Removing {track.label_text}: outside ymax")
 
                 self.tracks.remove(track)
                 continue
 
-            '''
-            Find the best match bbox
-            '''
-            for bbox_check in bboxes:
-                '''
-                Delete boxes that has not entered
-                '''
-                if bbox_check.ymax < config.Y_MIN_RATIO:
-                    bboxes.remove(bbox_check)
-                    continue
+            bbox = self.get_best_bbox(track, bboxes, config)
 
-                iou = IOU_Tracker.bbox_iou(track.bbox_last, bbox_check)
-
-                if iou > iou_max:
-                    iou_max = iou
-                    bbox = bbox_check
+            bbox_found = bbox is not None
 
             '''
             If best bbox is found, update track. 
             Else, handle the broken track
             '''
-            if bbox is not None:
-                track.update(bbox=bbox, config=config)
-                '''
-                If vehicle is leaving, move it to seperate list
-                '''
-                vehicle_leaving = bbox.ymax > config.Y_MAX_END_RATIO or bbox.xmax > config.X_MAX_END_RATIO
-                bboxes.remove(bbox)
+            if bbox_found:
+                track.set_info(bbox=bbox, config=config)
 
-                '''
-                Prevent Double counting
-                '''
-                is_double = False
-                for left_track in self.tracks_leaving:
-                    print("IOU----------------------> ",
-                          IOU_Tracker.bbox_iou(track.bbox_last, left_track.bbox_last))
-                    if IOU_Tracker.bbox_iou(track.bbox_last, left_track.bbox_last) > 0.5:
-                        is_double = True
-
-                if is_double:
-                    self.tracks.remove(track)
+                if self.handle_double(track, config):
                     continue
 
-                if vehicle_leaving:
-                    self.tracks_leaving += [track]
-                    self.tracks.remove(track)
-
-                    if config.PRINT_DEBUG_LOG:
-                        print(f"{config.LABELS[track.label_i]} is leaving")
+                self.handle_leaving(track, config)
+                bboxes.remove(bbox)
             else:
-                if track.miss_count > config.REMOVE_AFTER_FRAMES:
-                    self.tracks.remove(track)
-                else:
-                    track.miss_count += 1
-                    track.update_missed(config=config)
+                self.handle_broken(track, config)
 
-            '''
-            Trim Track Archives to save memory
-            '''
+            '''Trim Track Archives to save memory'''
             if len(track.archive) > 10:
                 track.archive.pop(0)
 
+        self.create_tracks(bboxes, config)
+
+    def get_best_bbox(self, track, bboxes, config):
+        bbox = None
+        iou_max = config.IOU_TRACKING_THRESHOLD
+        '''
+        Find the best match bbox
+        '''
+        for bbox_check in bboxes:
+            '''
+            Delete boxes that has not entered
+            '''
+            if bbox_check.ymax < config.Y_MIN_RATIO:
+                bboxes.remove(bbox_check)
+                continue
+
+            iou = IOU_Tracker.bbox_iou(track.bbox_last, bbox_check)
+
+            if iou > iou_max:
+                iou_max = iou
+                bbox = bbox_check
+
+        return bbox
+
+    def handle_double(self, track, config):
+        '''
+        If given track overlaps with a track in left_tracks,
+        then, it is a double track. Remove it
+        '''
+        is_double = False
+        for left_track in self.tracks_leaving:
+            print("IOU----------------------> ",
+                  IOU_Tracker.bbox_iou(track.bbox_last, left_track.bbox_last))
+            if IOU_Tracker.bbox_iou(track.bbox_last, left_track.bbox_last) > config.DOUBLE_IOU_THRESHOLD:
+                is_double = True
+
+        if is_double:
+            self.tracks.remove(track)
+
+        return is_double
+
+    def handle_leaving(self, track, config):
+        '''
+        If the vehicle leaves through bottom or left, add it to left_tracks
+        '''
+        vehicle_leaving = track.bbox_last.ymax > config.Y_MAX_END_RATIO or track.bbox_last.xmax > config.X_MAX_END_RATIO
+        if vehicle_leaving:
+            self.tracks_leaving += [track]
+            self.tracks.remove(track)
+
+            if config.PRINT_DEBUG_LOG:
+                print(f"{config.LABELS[track.label_i]} is leaving")
+
+    def handle_broken(self, track, config):
+        if track.miss_count > config.REMOVE_AFTER_FRAMES:
+            self.tracks.remove(track)
+        else:
+            track.miss_count += 1
+            track.update_missed(config=config)
+
+    def create_tracks(self, bboxes, config):
         '''
         Create tracks for unassigned bboxes that have entered
         '''

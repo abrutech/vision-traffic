@@ -61,6 +61,7 @@ class Config():
         self.Y_MAX_END_RATIO = 31/32
         self.X_MAX_END_RATIO = 31/32
         self.IOU_TRACKING_THRESHOLD = 0.2
+        self.DOUBLE_IOU_THRESHOLD = 0.5
         self.START_TRACK_THRESHOLD = 0.3
         self.REMOVE_AFTER_FRAMES = 5
         self.MISSED_BBOX_ENLARGE_FACTOR = 1.5
