@@ -33,7 +33,7 @@ logging.getLogger('tensorflow').setLevel(logging.FATAL)
 def timing_from_phase_videos(config):
 
     if config.MQTT_PUBLISH:
-        mqtt_client= MQTT_Client()
+        mqtt_client = MQTT_Client()
 
     streamer = Multiple_Video_Streamer(config=config)
 
@@ -53,17 +53,18 @@ def timing_from_phase_videos(config):
         save_count = 0
 
     while True:
-        frame = streamer.get_frame(config=config)
+        frame, is_detect = streamer.get_frame(config=config)
         way_n = streamer.current_single_streamer.way_n
 
         if frame is not None:  # Valid frame
             frame = sensor.after_frame(frame=frame,
+                                       is_detect=is_detect,
                                        num_frames=streamer.current_single_streamer.num_frames,
                                        way_n=way_n,
                                        config=config)
 
             if config.SAVE_TRACKING_FRAMES:
-                cv2.imwrite(config.LOG_PATH + 'debug_frames/' + streamer.filename +
+                cv2.imwrite(config.LOG_PATH + 'debug_frames/' + streamer.current_single_streamer.filename +
                             str(save_count)+'.jpg', frame)
                 save_count += 1
             if config.SAVE_TRACKING_VIDEO:

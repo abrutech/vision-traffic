@@ -25,33 +25,31 @@ class Weighted_Flow_Sensor:
         self.tracker = tracker
         self.num_cycles = 0
 
-    def after_frame(self, frame, way_n, num_frames, config):
+    def after_frame(self, frame, is_detect, way_n, num_frames, config):
         '''
         Gamma correction
         '''
         frame_gamma = copy.deepcopy(frame)
         frame_gamma = 255 * (frame_gamma/255)**(1/config.GAMMA)
         frame_gamma = frame_gamma.astype(np.uint8)
+        frame_resized = cv2.resize(frame_gamma,
+                                   (config.W_NN_INPUT, config.H_NN_INPUT))
 
-        bboxes = self.frame_to_bboxes(frame=frame_gamma, config=config)
+        if is_detect:
+            bboxes = self.cnn.predict(image=frame_resized)
+        else:
+            bboxes = []
 
-        # '''
-        # Enlarge motorbikes
-        # '''
-        # for bbox in bboxes:
-        #     if np.argmax(bbox.classes) == 0:
-        #         x = (bbox.xmax + bbox.xmin)/2
-        #         w = (bbox.xmax - bbox.xmin)
-        #         w *= 2
-        #         bbox.xmax = x + w/2
-        #         bbox.xmin = x - w/2
+        self.tracker.track(bboxes=bboxes,
+                           frame=frame_resized,
+                           is_detect=is_detect,
+                           config=config)
 
-        self.tracker.associate(bboxes=bboxes,
-                               config=config)
         if config.SHOW_TRACKING:
             frame = self.tracker.draw_tracking(frame, bboxes,
                                                LABELS=self.cnn.LABELS,
-                                               lanes = config.LANES[way_n].values(),
+                                               lanes=config.LANES[way_n].values(
+                                               ),
                                                config=config)  # self.cnn.LABELS
         self.update_lane_measures(way_n=way_n, config=config)
 
@@ -78,10 +76,10 @@ class Weighted_Flow_Sensor:
                 continue
 
             elif track.left_count == 0:
-                x_center = (track.bbox_last.xmax + track.bbox_last.xmin)/2
+                x_center = (track.bbox.xmax + track.bbox.xmin)/2
 
                 for lane in config.LANES[way_n].values():
-                    if lane.is_leaving_via(xmax=track.bbox_last.xmax, x_center=x_center, config=config):
+                    if lane.is_leaving_via(xmax=track.bbox.xmax, x_center=x_center, config=config):
                         lane.cycle_measure += config.PCU[track.label_i]
 
             track.left_count += 1

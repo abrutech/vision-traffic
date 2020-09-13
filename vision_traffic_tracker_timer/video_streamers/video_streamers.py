@@ -65,14 +65,14 @@ class Single_Video_Streamer:
 
 
 class Multiple_Video_Streamer:
-    def __init__(self, lane_config_path, config):
+    def __init__(self, config):
 
         self.video_i = 0
         self.current_single_streamer = None
         self.video_writer = None
 
         self.streamers = []
-        self.set_streamers(lane_config_path=lane_config_path, config=config)
+        self.set_streamers(config=config)
 
         self.next_video(config=config)
 
@@ -108,13 +108,13 @@ class Multiple_Video_Streamer:
         print(self.video_i, config.FILENAMES)
         return self.video_i == len(config.FILENAMES)
 
-    def set_streamers(self, lane_config_path, config):
+    def set_streamers(self, config):
 
         def get_limits(string, W, H):
             full_lims = string.split('-')
             return float(full_lims[0])/W, float(full_lims[1])/W
 
-        with open(lane_config_path, 'r') as f:
+        with open(config.VIDEO_CONFIG_FILE, 'r') as f:
             while True:
                 line = f.readline()
                 if not line:

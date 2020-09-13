@@ -38,10 +38,8 @@ class Config():
 
         self.MQTT_PUBLISH = False
 
-        self.DIRECTORY_PATH = 'data/video_input/'
+        self.VIDEO_CONFIG_FILE = 'data/video_input/videos.txt'
         self.LOG_PATH = 'data/log/'
-        self.FILENAMES = ['w_c.MOV', 'e_c_2.MOV', 'e_c.MOV', 'e_l_2.MOV',
-                          'e_l.MOV', 'n.MOV', 's.MOV', 'w_c.MOV', 'w_l.MOV']
         self.DETECTION_FPS = 0.75
         self.TRACKING_FPS = 6  # must be a multiple of detection_fps
         self.H_SHOW = 480
@@ -72,10 +70,9 @@ class Config():
 
         '''
         Visual Tracker choices:
-        - TrackerMOSSE_create - Pure speed
-        - TrackerCSRT_create - higher object accuracy, slower
-        - TrackerKCF_create - faster, slightly lower accuracy
-        - TrackerMedianFlow_create 
+        # Mosse: init:   3.7 ms, update: 545 us - Less accurate
+        # KCF  : init:  1.55 ms, update: 536 us - Somewhat accurate
+        # CSRT : init:  46.9 ms, update: 550 us - Most accurate
         '''
         self.TRACKER_CREATE = cv2.TrackerCSRT_create
 

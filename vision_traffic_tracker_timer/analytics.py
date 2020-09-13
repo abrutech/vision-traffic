@@ -130,8 +130,8 @@ class Vehicle_Counter:
 
 def run_analytics(config):
 
-    lane_config_path = 'D:/Vision Traffic/track_time_git/vision_traffic_tracker_timer/data/video_input/videos.txt'
-    csv_path = 'D:/Vision Traffic/track_time_git/vision_traffic_tracker_timer/data/log/per_vehicle.csv'
+    lane_config_path = 'data/video_input/videos.txt'
+    csv_path = 'data/log/per_vehicle.csv'
 
     streamer = Multiple_Video_Streamer(lane_config_path=lane_config_path,
                                        config=config)
