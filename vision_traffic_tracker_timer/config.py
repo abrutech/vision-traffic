@@ -17,11 +17,11 @@ __status__ = "Research"
 
 class Config():
     def __init__(self):
-        self.DEBUG = True
-        self.PRINT_DEBUG_LOG = True
+        self.DEBUG = False
+        self.PRINT_DEBUG_LOG = False
         self.SHOW_TRACKING = True
         self.SAVE_TRACKING_VIDEO = True
-        self.SAVE_TRACKING_FRAMES = True
+        self.SAVE_TRACKING_FRAMES = False
 
         self.FRAME_STREAM_PREFIX = 'data/frames_input/debug_'
         self.FRAME_STREAM_POSTFIX = '.jpg'
@@ -36,14 +36,14 @@ class Config():
         self.SHOW_REGIONS = True
         self.SHOW_LANES = True
 
-        self.MQTT_PUBLISH = True
+        self.MQTT_PUBLISH = False
 
         self.DIRECTORY_PATH = 'data/video_input/'
         self.LOG_PATH = 'data/log/'
         self.FILENAMES = ['w_c.MOV', 'e_c_2.MOV', 'e_c.MOV', 'e_l_2.MOV',
                           'e_l.MOV', 'n.MOV', 's.MOV', 'w_c.MOV', 'w_l.MOV']
         self.DETECTION_FPS = 0.75
-        self.TRACKING_FPS = 7.5  # must be a multiple of detection_fps
+        self.TRACKING_FPS = 6  # must be a multiple of detection_fps
         self.H_SHOW = 480
         self.W_SHOW = 640
 
@@ -77,8 +77,7 @@ class Config():
         - TrackerKCF_create - faster, slightly lower accuracy
         - TrackerMedianFlow_create 
         '''
-        self.FAST_TRACKER_CREATE = cv2.TrackerMOSSE_create
-        self.ACCURATE_TRACKER_CREATE = cv2.TrackerCSRT_create
+        self.TRACKER_CREATE = cv2.TrackerCSRT_create
 
         self.PCU = [0.6, 0.9, 1.1, 2.3]
         self.AVG_CYCLES = 1

@@ -22,10 +22,8 @@ class Track:
         '''
         bbox_xywh = bbox.get_int_xywh(HEIGHT=config.H_NN_INPUT,
                                       WIDTH=config.W_NN_INPUT)
-        self.visual_tracker_fast = config.FAST_TRACKER_CREATE()
-        self.visual_tracker_fast.init(frame, bbox_xywh)
-        self.visual_tracker_accurate = config.ACCURATE_TRACKER_CREATE()
-        self.visual_tracker_accurate.init(frame, bbox_xywh)
+        self.visual_tracker = config.TRACKER_CREATE()
+        self.visual_tracker.init(frame, bbox_xywh)
 
         self.bbox = copy.deepcopy(bbox)
         self.bbox_cnn = self.bbox
@@ -44,11 +42,7 @@ class Track:
         Try to use the fast tracker to predict.
         If fails, use the accurate trackert to predict and reinitialize the fast one
         '''
-        bbox_found, bbox_xywh = self.visual_tracker_fast.update(frame)
-
-        if not bbox_found:
-            bbox_found, bbox_xywh = self.visual_tracker_accurate.update(frame)
-            self.visual_tracker_fast.init(frame, bbox_xywh)
+        bbox_found, bbox_xywh = self.visual_tracker.update(frame)
 
         bbox = copy.deepcopy(self.bbox)
         bbox.set_int_xywh(xywh=bbox_xywh,
@@ -60,14 +54,11 @@ class Track:
 
     def detection_update(self, bbox, frame, config):
         '''
-        Initiate visual tracker
+        Re-Initiate visual tracker
         '''
         bbox_xywh = bbox.get_int_xywh(HEIGHT=config.H_NN_INPUT,
                                       WIDTH=config.W_NN_INPUT)
-        self.visual_tracker_fast = config.FAST_TRACKER_CREATE()
-        self.visual_tracker_fast.init(frame, bbox_xywh)
-        self.visual_tracker_accurate = config.ACCURATE_TRACKER_CREATE()
-        self.visual_tracker_accurate.init(frame, bbox_xywh)
+        self.visual_tracker.init(frame, bbox_xywh)
 
         self.set_info(bbox=bbox, is_detect=True, config=config)
 
@@ -209,22 +200,24 @@ class IOU_Tracker:
         '''
         Create tracks for unassigned bboxes that have entered
         '''
-        print("Detected boxes: ", len(bboxes))
 
         for i, bbox in enumerate(bboxes):
-            print(f"Detected---------{i}------{config.LABELS[bbox.get_label()]}, " +
-                  f"{bbox.c:.2f}, ymax = {bbox.ymax:.2f}, xmax = {bbox.xmax:.2f}")
+            if config.PRINT_DEBUG_LOG:
+                print(f"Detected---------{i}------{config.LABELS[bbox.get_label()]}, " +
+                      f"{bbox.c:.2f}, ymax = {bbox.ymax:.2f}, xmax = {bbox.xmax:.2f}")
 
             if bbox.ymax > config.Y_MIN_RATIO and bbox.ymax < config.Y_MAX_START_RATIO and bbox.xmax < config.X_MAX_START_RATIO:
-                print(f"ymax {bbox.ymax:.2f} above" +
-                      f"{config.Y_MIN_RATIO:.2f} and " +
-                      f"ymax {bbox.ymax:.2f} below " +
-                      f"{config.Y_MAX_START_RATIO: .2f} and " +
-                      f"ymax {bbox.xmax: .2f} below {config.X_MAX_START_RATIO: .2f}")
+                if config.PRINT_DEBUG_LOG:
+                    print(f"ymax {bbox.ymax:.2f} above" +
+                          f"{config.Y_MIN_RATIO:.2f} and " +
+                          f"ymax {bbox.ymax:.2f} below " +
+                          f"{config.Y_MAX_START_RATIO: .2f} and " +
+                          f"ymax {bbox.xmax: .2f} below {config.X_MAX_START_RATIO: .2f}")
 
                 if bbox.c > config.START_TRACK_THRESHOLD:
-                    print(f"conf {bbox.c:.2f} above " +
-                          f"{config.START_TRACK_THRESHOLD:.2f}")
+                    if config.PRINT_DEBUG_LOG:
+                        print(f"conf {bbox.c:.2f} above " +
+                              f"{config.START_TRACK_THRESHOLD:.2f}")
 
                     self.tracks += [Track(bbox=bbox,
                                           frame=frame,
@@ -364,7 +357,9 @@ class IOU_Tracker:
                                   bbox=track.bbox_visual,
                                   color=config.COLOR_BBOX_VISUAL)
                     else:
-                        print(config.LABELS[track.bbox.label], track.bbox.c)
+                        if config.PRINT_DEBUG_LOG:
+                            print("No Visual box for: ",
+                                  config.LABELS[track.bbox.label], track.bbox.c)
 
         if config.SHOW_BBOX_DETECTED:
             for bbox in bboxes:

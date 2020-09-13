@@ -21,6 +21,7 @@ from tracker.iou_tracker import IOU_Tracker
 from timer.delta_timer import Timer
 from sensor.weighted_flow_sensor import Weighted_Flow_Sensor
 from config import Lane
+from time import time
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2019, Final Year Project"
@@ -62,7 +63,6 @@ class Vehicle_Counter:
 
         if is_detect:
             bboxes = self.cnn.predict(image=frame)
-            print(len(bboxes))
         else:
             bboxes = []
 
@@ -70,8 +70,6 @@ class Vehicle_Counter:
                            frame=frame_resized,
                            is_detect=is_detect,
                            config=config)
-
-        print(len(self.tracker.tracks))
 
         if config.SHOW_TRACKING:
             frame = self.tracker.draw_tracking(frame, bboxes,
@@ -92,7 +90,6 @@ class Vehicle_Counter:
             '''
 
             if track.left_count > config.GHOST_BOX_DURATIONS[track.label_i]:
-                print("Label:    ", config.LABELS[track.label_i])
                 self.tracker.tracks_leaving.remove(track)
                 continue
 
@@ -114,7 +111,7 @@ class Vehicle_Counter:
                 label = config.LABELS[track.label_i]
 
                 row = [time, frame_i, label, lane_name, time_headway]
-                print(row)
+                # print(row)
                 csv_writer.writerow(row)
 
                 self.prev_seconds = seconds
@@ -158,8 +155,9 @@ def run_analytics(config):
         csv_writer.writerow(['time', 'frame_i', 'type',
                              'lane', 'time_headway'])
 
+        start_time = time()
         while True:
-            if streamer.current_single_streamer.frame_i == 200:
+            if streamer.current_single_streamer.frame_i == 300:
                 break
 
             frame, is_detect = streamer.get_frame(config=config)
@@ -191,12 +189,16 @@ def run_analytics(config):
                     continue
 
                 else:  # All videos done
-                    sensor.after_cycle(config)
+                    sensor.after_cycle(streamer.current_single_streamer.LANES,
+                                       config)
 
                     print("All Videos Done")
                     streamer.reset()
                     cv2.destroyAllWindows()
                     break
+        end_time = time()
+
+        print("Time taken: ", end_time-start_time)
 
 
 if __name__ == "__main__":
