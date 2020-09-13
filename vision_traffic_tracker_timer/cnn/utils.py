@@ -31,6 +31,22 @@ class BoundBox:
 
         return self.score
 
+    def get_int_xywh(self, HEIGHT, WIDTH):
+        x = int(WIDTH*(self.xmax+self.xmin)/2)
+        y = int(HEIGHT*(self.ymax+self.ymin)/2)
+        w = int(WIDTH*(self.xmax-self.xmin))
+        h = int(HEIGHT*(self.ymax-self.ymin))
+
+        return (x, y, w, h)
+
+    def set_int_xywh(self, xywh, HEIGHT, WIDTH):
+        x, y, w, h = xywh
+
+        self.xmax = (x + w/2)/WIDTH
+        self.xmin = (x - w/2)/WIDTH
+        self.ymax = (y + h/2)/HEIGHT
+        self.ymin = (y - h/2)/HEIGHT
+
 
 class WeightReader:
     def __init__(self, weight_file):

@@ -16,24 +16,21 @@ __status__ = "Research"
 
 
 class Track:
-    def __init__(self, bbox, config):
+    def __init__(self, frame, bbox, config):
         '''
-        Initial velocity is assumed as half the bbox height.
-        Assuming vehicle always comes towards the camera
+        Initiate visual tracker
         '''
-        self.delta_x = 0
-        self.delta_y = (bbox.xmax - bbox.xmin)/2
+        bbox_xywh = bbox.get_int_xywh(HEIGHT=config.H_NN_INPUT,
+                                      WIDTH=config.W_NN_INPUT)
+        self.visual_tracker_fast = config.FAST_TRACKER_CREATE()
+        self.visual_tracker_fast.init(frame, bbox_xywh)
+        self.visual_tracker_accurate = config.ACCURATE_TRACKER_CREATE()
+        self.visual_tracker_accurate.init(frame, bbox_xywh)
 
-        self.bbox_last = copy.deepcopy(bbox)
-        self.bbox_predicted = copy.deepcopy(bbox)
-
-        self.archive = []  # To draw the track only
-        self.bbox_predicted_last = None  # To draw only
-
-        self.bbox_predicted.xmax += self.delta_x
-        self.bbox_predicted.xmin += self.delta_x
-        self.bbox_predicted.ymax += self.delta_y
-        self.bbox_predicted.ymin += self.delta_y
+        self.bbox = copy.deepcopy(bbox)
+        self.bbox_cnn = self.bbox
+        self.bbox_visual = None
+        self.archive = [bbox]  # To draw the track only
 
         self.miss_count = 0
         self.left_count = 0
@@ -42,46 +39,60 @@ class Track:
         self.confidence = bbox.c * bbox.score
         self.label_i = bbox.label
 
-    def set_info(self, bbox, config):
+    def visual_update(self, frame, config):
+        '''
+        Try to use the fast tracker to predict.
+        If fails, use the accurate trackert to predict and reinitialize the fast one
+        '''
+        bbox_found, bbox_xywh = self.visual_tracker_fast.update(frame)
 
-        self.archive += [self.bbox_last]  # To draw the track only
-        self.bbox_predicted_last = self.bbox_predicted  # To draw only
+        if not bbox_found:
+            bbox_found, bbox_xywh = self.visual_tracker_accurate.update(frame)
+            self.visual_tracker_fast.init(frame, bbox_xywh)
 
-        x_1 = (self.bbox_last.xmax + self.bbox_last.xmin)/2
-        y_1 = (self.bbox_last.ymax + self.bbox_last.ymin)/2
+        bbox = copy.deepcopy(self.bbox)
+        bbox.set_int_xywh(xywh=bbox_xywh,
+                          HEIGHT=config.H_NN_INPUT,
+                          WIDTH=config.W_NN_INPUT)
+        self.set_info(bbox=bbox, is_detect=False, config=config)
 
-        x_0 = (bbox.xmax + bbox.xmin)/2
-        y_0 = (bbox.ymax + bbox.ymin)/2
+        return bbox_found
 
-        self.delta_x = x_0 - x_1
-        self.delta_y = y_0 - y_1
+    def detection_update(self, bbox, frame, config):
+        '''
+        Initiate visual tracker
+        '''
+        bbox_xywh = bbox.get_int_xywh(HEIGHT=config.H_NN_INPUT,
+                                      WIDTH=config.W_NN_INPUT)
+        self.visual_tracker_fast = config.FAST_TRACKER_CREATE()
+        self.visual_tracker_fast.init(frame, bbox_xywh)
+        self.visual_tracker_accurate = config.ACCURATE_TRACKER_CREATE()
+        self.visual_tracker_accurate.init(frame, bbox_xywh)
 
-        self.bbox_last = copy.deepcopy(bbox)
-        self.bbox_predicted = copy.deepcopy(bbox)
+        self.set_info(bbox=bbox, is_detect=True, config=config)
 
-        self.bbox_predicted.xmax += self.delta_x * config.SPEED_FACTOR_X
-        self.bbox_predicted.xmin += self.delta_x * config.SPEED_FACTOR_X
-        self.bbox_predicted.ymax += self.delta_y * config.SPEED_FACTOR_Y
-        self.bbox_predicted.ymin += self.delta_y * config.SPEED_FACTOR_Y
+    def set_info(self, bbox, is_detect, config):
+
+        self.archive += [self.bbox]  # To draw the track only
+        self.bbox = copy.deepcopy(bbox)
+
+        if is_detect:
+            self.bbox_cnn = self.bbox
+        else:
+            self.bbox_visual = self.bbox
 
         self.miss_count = 0
-
         self.LABELS = config.LABELS
 
         '''
         The class confidences (scaled by object confidence) are accumulated
         along the track for better prediction.
         '''
-        self.cum_confidences += bbox.c * bbox.classes  # Numpy array
-        self.confidence = np.max(self.cum_confidences) / \
-            np.sum(self.cum_confidences)
-        self.label_i = np.argmax(self.cum_confidences)
-
-    def update_missed(self, config):
-        self.bbox_predicted.xmax += self.delta_x * config.SPEED_FACTOR_X
-        self.bbox_predicted.xmin += self.delta_x * config.SPEED_FACTOR_X
-        self.bbox_predicted.ymax += self.delta_y * config.SPEED_FACTOR_Y
-        self.bbox_predicted.ymin += self.delta_y * config.SPEED_FACTOR_Y
+        if is_detect:
+            self.cum_confidences += bbox.c * bbox.classes  # Numpy array
+            self.confidence = np.max(self.cum_confidences) / \
+                np.sum(self.cum_confidences)
+            self.label_i = np.argmax(self.cum_confidences)
 
     @property
     def label_text(self):
@@ -93,43 +104,50 @@ class IOU_Tracker:
         self.tracks = []
         self.tracks_leaving = []
 
-    def track(self, bboxes, config):
+    def track(self, bboxes, frame, is_detect, config):
         '''Deepcopy to keep the original boxes intact for drawing'''
         bboxes = copy.deepcopy(bboxes)
 
         for track in self.tracks:
             '''Remove tracks that leave through top'''
-            if track.bbox_last.ymax < config.Y_MIN_RATIO:
+            if track.bbox.ymax < config.Y_MIN_RATIO:
                 if config.PRINT_DEBUG_LOG:
                     print(f"Removing {track.label_text}: outside ymax")
 
                 self.tracks.remove(track)
                 continue
 
-            bbox = self.get_best_bbox(track, bboxes, config)
+            bbox_found = track.visual_update(frame=frame, config=config)
 
-            bbox_found = bbox is not None
+            if is_detect:
+                bbox = self.get_best_bbox(track, bboxes, config)
+                bbox_found = bbox is not None
+
+                if bbox_found:
+                    track.detection_update(bbox=bbox,
+                                           frame=frame,
+                                           config=config)
+                    bboxes.remove(bbox)
 
             '''
-            If best bbox is found, update track. 
+            If best bbox is found, update track.
             Else, handle the broken track
             '''
             if bbox_found:
-                track.set_info(bbox=bbox, config=config)
-
                 if self.handle_double(track, config):
                     continue
 
                 self.handle_leaving(track, config)
-                bboxes.remove(bbox)
+
             else:
-                self.handle_broken(track, config)
+                if is_detect:
+                    self.handle_broken(track, config)
 
             '''Trim Track Archives to save memory'''
             if len(track.archive) > 10:
                 track.archive.pop(0)
 
-        self.create_tracks(bboxes, config)
+        self.create_tracks(bboxes, frame, config)
 
     def get_best_bbox(self, track, bboxes, config):
         bbox = None
@@ -145,7 +163,7 @@ class IOU_Tracker:
                 bboxes.remove(bbox_check)
                 continue
 
-            iou = IOU_Tracker.bbox_iou(track.bbox_last, bbox_check)
+            iou = IOU_Tracker.bbox_iou(track.bbox, bbox_check)
 
             if iou > iou_max:
                 iou_max = iou
@@ -160,9 +178,7 @@ class IOU_Tracker:
         '''
         is_double = False
         for left_track in self.tracks_leaving:
-            print("IOU----------------------> ",
-                  IOU_Tracker.bbox_iou(track.bbox_last, left_track.bbox_last))
-            if IOU_Tracker.bbox_iou(track.bbox_last, left_track.bbox_last) > config.DOUBLE_IOU_THRESHOLD:
+            if IOU_Tracker.bbox_iou(track.bbox, left_track.bbox) > config.DOUBLE_IOU_THRESHOLD:
                 is_double = True
 
         if is_double:
@@ -174,7 +190,7 @@ class IOU_Tracker:
         '''
         If the vehicle leaves through bottom or left, add it to left_tracks
         '''
-        vehicle_leaving = track.bbox_last.ymax > config.Y_MAX_END_RATIO or track.bbox_last.xmax > config.X_MAX_END_RATIO
+        vehicle_leaving = track.bbox.ymax > config.Y_MAX_END_RATIO or track.bbox.xmax > config.X_MAX_END_RATIO
         if vehicle_leaving:
             self.tracks_leaving += [track]
             self.tracks.remove(track)
@@ -187,23 +203,36 @@ class IOU_Tracker:
             self.tracks.remove(track)
         else:
             track.miss_count += 1
-            track.update_missed(config=config)
+            # track.update_missed(config=config)
 
-    def create_tracks(self, bboxes, config):
+    def create_tracks(self, bboxes, frame, config):
         '''
         Create tracks for unassigned bboxes that have entered
         '''
-        for bbox in bboxes:
-            if bbox.ymax > config.Y_MIN_RATIO and bbox.ymax < config.Y_MAX_START_RATIO and bbox.xmax < config.X_MAX_START_RATIO:
-                if bbox.c > config.START_TRACK_THRESHOLD:
+        print("Detected boxes: ", len(bboxes))
 
-                    self.tracks += [Track(bbox=bbox, config=config)]
+        for i, bbox in enumerate(bboxes):
+            print(f"Detected---------{i}------{config.LABELS[bbox.get_label()]}, " +
+                  f"{bbox.c:.2f}, ymax = {bbox.ymax:.2f}, xmax = {bbox.xmax:.2f}")
+
+            if bbox.ymax > config.Y_MIN_RATIO and bbox.ymax < config.Y_MAX_START_RATIO and bbox.xmax < config.X_MAX_START_RATIO:
+                print(f"ymax {bbox.ymax:.2f} above" +
+                      f"{config.Y_MIN_RATIO:.2f} and " +
+                      f"ymax {bbox.ymax:.2f} below " +
+                      f"{config.Y_MAX_START_RATIO: .2f} and " +
+                      f"ymax {bbox.xmax: .2f} below {config.X_MAX_START_RATIO: .2f}")
+
+                if bbox.c > config.START_TRACK_THRESHOLD:
+                    print(f"conf {bbox.c:.2f} above " +
+                          f"{config.START_TRACK_THRESHOLD:.2f}")
+
+                    self.tracks += [Track(bbox=bbox,
+                                          frame=frame,
+                                          config=config)]
 
                     if config.PRINT_DEBUG_LOG:
-                        print(
-                            f"{config.LABELS[bbox.get_label()]} is entering, creating track")
-
-            bboxes.remove(bbox)
+                        print(f"{config.LABELS[bbox.get_label()]}, " +
+                              f"{bbox.c:.2f} is entering, creating track")
 
     def reset(self):
         self.tracks = []
@@ -275,7 +304,7 @@ class IOU_Tracker:
                 '''
                 GHOST BOXES (White)
                 '''
-                text = f"{LABELS[track.label_i]} {track.confidence:.2f}"
+                text = f"{LABELS[track.label_i]} {track.confidence: .2f}"
 
                 if config.SHOW_BBOX_GHOST:
                     if track.left_count > 0:
@@ -294,7 +323,6 @@ class IOU_Tracker:
                               color=config.COLOR_BBOX_COUNTED,
                               thickness=config.LINE_THICKNESS*2,
                               text=text)
-
                     if config.SHOW_TRACK:
                         for i in range(len(track.archive)):
                             if i != len(track.archive)-1:
@@ -311,6 +339,10 @@ class IOU_Tracker:
             if len(track.archive):
                 if config.SHOW_TRACK:
 
+                    # draw_bbox(frame,
+                    #           bbox=track.bbox,
+                    #           color=config.COLOR_TRACK)
+
                     if track.miss_count:
                         COLOR_TRACK = config.COLOR_TRACK_BROKEN
                     else:
@@ -326,29 +358,22 @@ class IOU_Tracker:
                     text = LABELS[track.label_i] + ' ' + \
                         '{:.2f}'.format(track.confidence)
 
-                if config.SHOW_BBOX_PREV:
+                if config.SHOW_BBOX_VISUAL:
+                    if track.bbox_visual is not None:
+                        draw_bbox(frame,
+                                  bbox=track.bbox_visual,
+                                  color=config.COLOR_BBOX_VISUAL)
+                    else:
+                        print(config.LABELS[track.bbox.label], track.bbox.c)
 
-                    text = f"{LABELS[track.label_i]} {track.confidence:.2f}"
-
-                    draw_bbox(frame,
-                              bbox=track.archive[-1],
-                              color=COLOR_TRACK,
-                              text=text)
-
-                if config.SHOW_BBOX_PREDICTED:
-
-                    draw_bbox(frame,
-                              bbox=track.bbox_predicted_last,
-                              color=config.COLOR_BBOX_PREDICTED)
-
-        if config.SHOW_BBOX:
+        if config.SHOW_BBOX_DETECTED:
             for bbox in bboxes:
                 text = LABELS[bbox.get_label()] + ' ' + \
                     '{:.2f}'.format(bbox.c)
 
                 draw_bbox(frame,
                           bbox=bbox,
-                          color=config.COLOR_BBOX,
+                          color=config.COLOR_BBOX_DETECTED,
                           text=text)
 
         return frame

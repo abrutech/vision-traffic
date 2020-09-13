@@ -3,6 +3,8 @@ Creates a configuration object which is then imported and passed to all function
 Config object can be modified by the user (manually or via GUI)
 '''
 
+import cv2
+
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2019, Final Year Project"
 __credits__ = ["Abarajithan G"]
@@ -19,7 +21,7 @@ class Config():
         self.PRINT_DEBUG_LOG = True
         self.SHOW_TRACKING = True
         self.SAVE_TRACKING_VIDEO = True
-        self.SAVE_TRACKING_FRAMES = False
+        self.SAVE_TRACKING_FRAMES = True
 
         self.FRAME_STREAM_PREFIX = 'data/frames_input/debug_'
         self.FRAME_STREAM_POSTFIX = '.jpg'
@@ -27,9 +29,8 @@ class Config():
         self.FRAME_STREAM_SAVE_PREFIX = 'data/log/tracked_frames/'
 
         self.SHOW_TRACK = True
-        self.SHOW_BBOX = True
-        self.SHOW_BBOX_PREV = False
-        self.SHOW_BBOX_PREDICTED = False
+        self.SHOW_BBOX_DETECTED = True
+        self.SHOW_BBOX_VISUAL = True
         self.SHOW_BBOX_LEAVING = True
         self.SHOW_BBOX_GHOST = False
         self.SHOW_REGIONS = True
@@ -41,15 +42,15 @@ class Config():
         self.LOG_PATH = 'data/log/'
         self.FILENAMES = ['w_c.MOV', 'e_c_2.MOV', 'e_c.MOV', 'e_l_2.MOV',
                           'e_l.MOV', 'n.MOV', 's.MOV', 'w_c.MOV', 'w_l.MOV']
-        self.PROCESSING_FPS = 10
+        self.DETECTION_FPS = 0.75
+        self.TRACKING_FPS = 7.5  # must be a multiple of detection_fps
         self.H_SHOW = 480
         self.W_SHOW = 640
 
         self.COLOR_LANES = (0, 255, 0)
         self.COLOR_REGIONS = (0, 0, 255)
-        self.COLOR_BBOX = (0, 255, 0)
-        self.COLOR_BBOX_LAST = (255, 0, 255)
-        self.COLOR_BBOX_PREDICTED = (0, 0, 255)
+        self.COLOR_BBOX_DETECTED = (0, 255, 0)
+        self.COLOR_BBOX_VISUAL = (255, 0, 255)
         self.COLOR_BBOX_COUNTED = (255, 0, 0)
         self.COLOR_TRACK = (0, 255, 255)
         self.COLOR_TRACK_BROKEN = (0, 0, 0)
@@ -63,11 +64,21 @@ class Config():
         self.IOU_TRACKING_THRESHOLD = 0.2
         self.DOUBLE_IOU_THRESHOLD = 0.5
         self.START_TRACK_THRESHOLD = 0.3
-        self.REMOVE_AFTER_FRAMES = 5
+        self.REMOVE_AFTER_FRAMES = 3
         self.MISSED_BBOX_ENLARGE_FACTOR = 1.5
         self.SPEED_FACTOR_X = 1
         self.SPEED_FACTOR_Y = 1.5
         self.GHOST_BOX_DURATIONS = [3, 3, 4, 15]
+
+        '''
+        Visual Tracker choices:
+        - TrackerMOSSE_create - Pure speed
+        - TrackerCSRT_create - higher object accuracy, slower
+        - TrackerKCF_create - faster, slightly lower accuracy
+        - TrackerMedianFlow_create 
+        '''
+        self.FAST_TRACKER_CREATE = cv2.TrackerMOSSE_create
+        self.ACCURATE_TRACKER_CREATE = cv2.TrackerCSRT_create
 
         self.PCU = [0.6, 0.9, 1.1, 2.3]
         self.AVG_CYCLES = 1

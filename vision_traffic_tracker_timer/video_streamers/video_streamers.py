@@ -35,7 +35,8 @@ class Single_Video_Streamer:
         self.HEIGHT = self.video.get(cv2.CAP_PROP_FRAME_HEIGHT)
 
         self.frame_i = -1
-        self.FPS_FACTOR = int(self.VIDEO_FPS/config.PROCESSING_FPS)
+        self.DETECTION_FPS_FACTOR = int(self.VIDEO_FPS/config.DETECTION_FPS)
+        self.TRACKING_FPS_FACTOR = int(self.VIDEO_FPS/config.TRACKING_FPS)
         self.video_writer = None
 
         self.way_n = None
@@ -44,13 +45,23 @@ class Single_Video_Streamer:
                 self.way_n = way_n
 
     def get_frame(self, config):
+        is_detect = False
+        is_track = False
+
         while True:
             self.frame_i += 1
             _, frame = self.video.read()
-            if self.frame_i % self.FPS_FACTOR == 0:
+            is_detect = self.frame_i % self.DETECTION_FPS_FACTOR == 0
+
+            if is_detect:
+                is_track = True
+            else:
+                is_track = self.frame_i % self.TRACKING_FPS_FACTOR == 0
+
+            if is_track:
                 break
 
-        return frame
+        return frame, is_detect
 
 
 class Multiple_Video_Streamer:
@@ -79,7 +90,7 @@ class Multiple_Video_Streamer:
                                                                             *'XVID'),
                                                                         # FPS
                                                                         float(
-                                                                            config.PROCESSING_FPS),
+                                                                            config.TRACKING_FPS),
                                                                         # Size
                                                                         (config.W_SHOW,
                                                                          config.H_SHOW)

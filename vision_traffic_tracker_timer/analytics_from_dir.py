@@ -47,18 +47,32 @@ class Vehicle_Counter:
         self.streamer = streamer
         self.prev_seconds = 0
 
-    def after_frame(self, frame, num_frames, lanes, csv_writer, config):
+    def after_frame(self, frame, is_detect, num_frames, lanes, csv_writer, config):
         '''
         Gamma correction
         '''
+        if frame is None:
+            return
+
         frame_gamma = copy.deepcopy(frame)
         frame_gamma = 255 * (frame_gamma/255)**(1/config.GAMMA)
         frame_gamma = frame_gamma.astype(np.uint8)
+        frame_resized = cv2.resize(frame_gamma,
+                                   (config.W_NN_INPUT, config.H_NN_INPUT))
 
-        bboxes = self.frame_to_bboxes(frame=frame_gamma, config=config)
+        if is_detect:
+            bboxes = self.cnn.predict(image=frame)
+            print(len(bboxes))
+        else:
+            bboxes = []
 
         self.tracker.track(bboxes=bboxes,
+                           frame=frame_resized,
+                           is_detect=is_detect,
                            config=config)
+
+        print(len(self.tracker.tracks))
+
         if config.SHOW_TRACKING:
             frame = self.tracker.draw_tracking(frame, bboxes,
                                                LABELS=self.cnn.LABELS,
@@ -69,14 +83,6 @@ class Vehicle_Counter:
                                   config=config)
 
         return frame
-
-    def frame_to_bboxes(self, frame, config):
-
-        if frame is None:
-            return 'Empty frame'
-
-        frame = cv2.resize(frame, (config.W_NN_INPUT, config.H_NN_INPUT))
-        return self.cnn.predict(image=frame)
 
     def update_lane_measures(self, lanes, csv_writer, config):
         for track in self.tracker.tracks_leaving:
@@ -91,11 +97,12 @@ class Vehicle_Counter:
                 continue
 
             elif track.left_count == 0:
-                x_center = (track.bbox_last.xmax + track.bbox_last.xmin)/2
+                x_center = (track.bbox.xmax +
+                            track.bbox.xmin)/2
                 lane_name = ''
 
                 for lane in lanes:
-                    if lane.is_leaving_via(xmax=track.bbox_last.xmax, x_center=x_center, config=config):
+                    if lane.is_leaving_via(xmax=track.bbox.xmax, x_center=x_center, config=config):
                         lane_name = lane.name
                         lane.type_counts[track.label_i] += 1
 
@@ -155,10 +162,11 @@ def run_analytics(config):
             if streamer.current_single_streamer.frame_i == 200:
                 break
 
-            frame = streamer.get_frame(config=config)
+            frame, is_detect = streamer.get_frame(config=config)
 
             if frame is not None:  # Valid frame
                 frame = sensor.after_frame(frame=frame,
+                                           is_detect=is_detect,
                                            num_frames=streamer.current_single_streamer.num_frames,
                                            lanes=streamer.current_single_streamer.LANES,
                                            csv_writer=csv_writer,
