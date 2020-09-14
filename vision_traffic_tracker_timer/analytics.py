@@ -133,8 +133,7 @@ def run_analytics(config):
     lane_config_path = 'data/video_input/videos.txt'
     csv_path = 'data/log/per_vehicle.csv'
 
-    streamer = Multiple_Video_Streamer(lane_config_path=lane_config_path,
-                                       config=config)
+    streamer = Multiple_Video_Streamer(config=config)
 
     sensor = Vehicle_Counter(cnn=CNN(WEIGHTS_PATH=config.WEIGHTS_PATH,
                                      LABELS=config.LABELS,

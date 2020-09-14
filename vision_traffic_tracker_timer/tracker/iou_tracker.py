@@ -52,13 +52,14 @@ class Track:
 
         return bbox_found
 
-    def detection_update(self, bbox, frame, config):
+    def detection_update(self, bbox, frame, iou, config):
         '''
-        Re-Initiate visual tracker
+        Re-Initiate visual tracker if box has strayed too much
         '''
-        bbox_xywh = bbox.get_int_xywh(HEIGHT=config.H_NN_INPUT,
-                                      WIDTH=config.W_NN_INPUT)
-        self.visual_tracker.init(frame, bbox_xywh)
+        if iou < config.DETECTION_INITIALIZE_THRESHOLD:
+            bbox_xywh = bbox.get_int_xywh(HEIGHT=config.H_NN_INPUT,
+                                          WIDTH=config.W_NN_INPUT)
+            self.visual_tracker.init(frame, bbox_xywh)
 
         self.set_info(bbox=bbox, is_detect=True, config=config)
 
@@ -111,12 +112,13 @@ class IOU_Tracker:
             bbox_found = track.visual_update(frame=frame, config=config)
 
             if is_detect:
-                bbox = self.get_best_bbox(track, bboxes, config)
+                bbox, iou = self.get_best_bbox(track, bboxes, config)
                 bbox_found = bbox is not None
 
                 if bbox_found:
                     track.detection_update(bbox=bbox,
                                            frame=frame,
+                                           iou=iou,
                                            config=config)
                     bboxes.remove(bbox)
 
@@ -160,7 +162,7 @@ class IOU_Tracker:
                 iou_max = iou
                 bbox = bbox_check
 
-        return bbox
+        return bbox, iou_max
 
     def handle_double(self, track, config):
         '''

@@ -62,6 +62,7 @@ class Config():
         self.IOU_TRACKING_THRESHOLD = 0.2
         self.DOUBLE_IOU_THRESHOLD = 0.5
         self.START_TRACK_THRESHOLD = 0.3
+        self.DETECTION_INITIALIZE_THRESHOLD = 0.7
         self.REMOVE_AFTER_FRAMES = 3
         self.MISSED_BBOX_ENLARGE_FACTOR = 1.5
         self.SPEED_FACTOR_X = 1
