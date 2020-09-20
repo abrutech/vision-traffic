@@ -136,9 +136,9 @@ class IOU_Tracker:
                 if is_detect:
                     self.handle_broken(track, config)
 
-            '''Trim Track Archives to save memory'''
-            if len(track.archive) > 10:
-                track.archive.pop(0)
+            # '''Trim Track Archives to save memory'''
+            # if len(track.archive) > 10:
+            #     track.archive.pop(0)
 
         self.create_tracks(bboxes, frame, config)
 

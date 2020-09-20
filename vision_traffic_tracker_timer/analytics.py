@@ -170,8 +170,28 @@ def run_analytics(config):
                                            config=config)
 
                 if config.SAVE_TRACKING_FRAMES:
+                    if config.IS_MAPPING:
+                        warped_frame = cv2.warpPerspective(frame,
+                                                           config.WARP_MATRIX,
+                                                           (config.W_WARPED, config.H_WARPED))
+                        cv2.imwrite(config.LOG_PATH + 'warped_frames/' + streamer.current_single_streamer.filename +
+                                    str(save_count) + '.jpg', warped_frame)
+
+                        '''
+                        Draw quadrangle on frame
+                        '''
+                        points = config.POINTS_IN * np.array([config.W_SHOW,
+                                                              config.H_SHOW])
+                        points = points.astype(np.int32).reshape((-1, 1, 2))
+
+                        cv2.polylines(img=frame,
+                                      pts=[points],
+                                      isClosed=True,
+                                      color=(153, 153, 255),
+                                      thickness=2)
                     cv2.imwrite(config.LOG_PATH + 'debug_frames/' + streamer.current_single_streamer.filename +
                                 str(save_count) + '.jpg', frame)
+
                     save_count += 1
                 if config.SAVE_TRACKING_VIDEO:
                     streamer.current_single_streamer.video_writer.write(frame)

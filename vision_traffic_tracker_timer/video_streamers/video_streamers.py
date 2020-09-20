@@ -6,6 +6,7 @@ Read a set of / single video and supply frame by frame.
 import os
 import cv2
 import sys
+import numpy as np
 from config import Lane
 
 __author__ = "Abarajithan G"
@@ -43,6 +44,42 @@ class Single_Video_Streamer:
         for way_n in ('n', 'e', 'w', 's'):
             if way_n in self.filename:
                 self.way_n = way_n
+
+    def set_mapping(self, config):
+        if config.IS_MAPPING:
+            '''
+            Calculate Perspective Matrix for Distance Mapping
+            '''
+            points_in = config.POINTS_IN  # [0,1]
+            points_meters = np.float32([
+                [0, 0],
+                [config.W_ROAD_METERS, 0],
+                [config.W_ROAD_METERS, config.H_ROAD_METERS],
+                [0, config.H_ROAD_METERS]])
+            points_warped = points_meters * config.PIXELS_PER_METER
+
+            config.MAP_MATRIX = cv2.getPerspectiveTransform(points_in,
+                                                            points_warped)
+
+            '''
+            Calculate Matrix to warp an image for debugging
+            '''
+            points_show = points_in * np.float32([config.W_SHOW,
+                                                  config.H_SHOW])
+            warp_perspective_matrix = cv2.getPerspectiveTransform(points_show,
+                                                                  points_warped)
+            w_road = config.W_ROAD_METERS * config.PIXELS_PER_METER
+            h_road = config.H_ROAD_METERS * config.PIXELS_PER_METER
+
+            x_offset = int(w_road * 1)
+            y_offset = int(h_road * 6.5)
+
+            T = np.array([[1, 0, x_offset], [0, 1, y_offset], [0, 0, 1]])
+
+            config.WARP_MATRIX = np.dot(T, warp_perspective_matrix)
+
+            config.W_WARPED = int(w_road * 3)
+            config.H_WARPED = int(h_road * 8)
 
     def get_frame(self, config):
         is_detect = False
@@ -129,9 +166,20 @@ class Multiple_Video_Streamer:
                 file_path = params.pop(0)
                 single_streamer = Single_Video_Streamer(file_path=file_path,
                                                         config=config)
-
                 W = single_streamer.WIDTH
                 H = single_streamer.HEIGHT
+
+                config.IS_MAPPING = True
+                config.POINTS_IN = np.float32([[510, 562],
+                                               [1100, 555],
+                                               [1297, 935],
+                                               [65, 955]]) / np.float32([single_streamer.WIDTH,
+                                                                         single_streamer.HEIGHT])
+
+                config.W_ROAD_METERS = 11.6
+                config.H_ROAD_METERS = 25
+
+                single_streamer.set_mapping(config)
 
                 print(params)
                 LANES = []

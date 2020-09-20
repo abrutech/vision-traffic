@@ -4,6 +4,7 @@ Config object can be modified by the user (manually or via GUI)
 '''
 
 import cv2
+import numpy as np
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2019, Final Year Project"
@@ -21,7 +22,7 @@ class Config():
         self.PRINT_DEBUG_LOG = False
         self.SHOW_TRACKING = True
         self.SAVE_TRACKING_VIDEO = True
-        self.SAVE_TRACKING_FRAMES = False
+        self.SAVE_TRACKING_FRAMES = True
 
         self.FRAME_STREAM_PREFIX = 'data/frames_input/debug_'
         self.FRAME_STREAM_POSTFIX = '.jpg'
@@ -54,7 +55,17 @@ class Config():
         self.COLOR_TRACK_BROKEN = (0, 0, 0)
         self.LINE_THICKNESS = 1
 
-        self.Y_MIN_RATIO = 1/3
+        self.IS_MAPPING = False
+        self.PIXELS_PER_METER = 100
+        self.MAP_MATRIX = np.identity(3, dtype=np.float32)  # [0,1] -> ppm
+        self.WARP_MATRIX = np.identity(3, dtype=np.float32)  # [0,1] -> ppm
+        self.POINTS_IN = None  # [0,1]
+        self.W_ROAD_METERS = None
+        self.H_ROAD_METERS = None
+        self.H_WARPED = None
+        self.W_WARPED = None
+
+        self.Y_MIN_RATIO = 0
         self.Y_MAX_START_RATIO = 15/16
         self.X_MAX_START_RATIO = 14/16
         self.Y_MAX_END_RATIO = 31/32
