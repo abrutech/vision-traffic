@@ -65,6 +65,8 @@ class Config():
         self.H_WARPED = None
         self.W_WARPED = None
 
+        self.NUM_LAST_VELOCITY_FRAMES = 10
+
         self.Y_MIN_RATIO = 0
         self.Y_MAX_START_RATIO = 15/16
         self.X_MAX_START_RATIO = 14/16

@@ -47,6 +47,10 @@ class BoundBox:
         self.ymax = (y + h/2)/HEIGHT
         self.ymin = (y - h/2)/HEIGHT
 
+    @property
+    def point(self):
+        return np.array([(self.xmax + self.xmin) / 2, self.ymax])
+
 
 class WeightReader:
     def __init__(self, weight_file):

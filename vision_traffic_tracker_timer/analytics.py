@@ -103,18 +103,61 @@ class Vehicle_Counter:
                         lane_name = lane.name
                         lane.type_counts[track.label_i] += 1
 
+                '''
+                TIME HEADWAY
+
+                * Time elapsed (seconds) between front bumper of previous vehicle
+                    and front bumper of this vehicle crossing a line
+                '''
                 frame_i = self.streamer.current_single_streamer.frame_i
-                seconds = int(
-                    frame_i / self.streamer.current_single_streamer.VIDEO_FPS)
+                seconds = frame_i / self.streamer.current_single_streamer.VIDEO_FPS
                 time = str(datetime.timedelta(seconds=seconds))
                 time_headway = seconds - self.prev_seconds
-                label = config.LABELS[track.label_i]
-
-                row = [time, frame_i, label, lane_name, time_headway]
-                # print(row)
-                csv_writer.writerow(row)
-
                 self.prev_seconds = seconds
+
+                '''
+                VELOCITY
+
+                * After every tracking update, representative point of bbox is transformed
+                    to warped space where pixels are propotional to meters
+                * Warped_point (x,y) is subtrated from previous warped point to get delta_meters
+                * Last N delta_meters are stored in a track
+                * Median filter is applied to x, y coordinates seperately to find average
+                * m/s is converted to kmph
+
+                NOTE:
+                * Experimented with applying median filter to r = sqrt(x**2 + y**2)
+                * That gives slightly more error than applying median filter to (x,y) seperately
+
+                '''
+
+                deltas_meters = np.array([delta for delta in track.deltas_meters
+                                          if delta[0] is not None])
+                x_delta_meters = np.median(deltas_meters[0])
+                y_delta_meters = np.median(deltas_meters[1])
+
+                r_delta_meters = np.sqrt(x_delta_meters**2 + y_delta_meters**2)
+
+                velocity_ms1 = r_delta_meters * config.TRACKING_FPS
+                velocity_kmph = velocity_ms1 * 3.6
+
+                '''
+                SPACE HEADWAY
+                '''
+
+                '''
+                DENSITY
+                '''
+
+                '''
+                WRITE TO DATABASE
+                '''
+
+                label = config.LABELS[track.label_i]
+                row = [time, frame_i, label, lane_name,
+                       time_headway, velocity_kmph]
+
+                csv_writer.writerow(row)
 
             track.left_count += 1
 
@@ -152,7 +195,7 @@ def run_analytics(config):
     with open(csv_path, 'w', newline='') as csv_f:
         csv_writer = csv.writer(csv_f)
         csv_writer.writerow(['time', 'frame_i', 'type',
-                             'lane', 'time_headway'])
+                             'lane', 'time_headway', 'velocity'])
 
         start_time = time()
         while True:

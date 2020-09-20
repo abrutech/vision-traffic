@@ -37,6 +37,10 @@ class Track:
         self.confidence = bbox.c * bbox.score
         self.label_i = bbox.label
 
+        self.deltas_meters = [[None, None]]*config.NUM_LAST_VELOCITY_FRAMES
+        self.point_old_warped = cv2.perspectiveTransform(np.float32([[bbox.point]]),
+                                                         config.MAP_MATRIX)[0]
+
     def visual_update(self, frame, config):
         '''
         Try to use the fast tracker to predict.
@@ -67,6 +71,18 @@ class Track:
 
         self.archive += [self.bbox]  # To draw the track only
         self.bbox = copy.deepcopy(bbox)
+
+        point_new_warped = cv2.perspectiveTransform(np.float32([[bbox.point]]),
+                                                    config.MAP_MATRIX)[0]
+
+        delta_warped = (point_new_warped-self.point_old_warped) / \
+            (self.miss_count+1)
+        delta_meters = delta_warped/config.PIXELS_PER_METER
+
+        self.deltas_meters.pop(0)
+        self.deltas_meters += [delta_meters]
+
+        self.point_old_warped = point_new_warped
 
         if is_detect:
             self.bbox_cnn = self.bbox
@@ -266,7 +282,10 @@ class IOU_Tracker:
                          config.LINE_THICKNESS)
 
         def get_b_center(bbox, config):
-            return int(config.W_SHOW * (bbox.xmax + bbox.xmin) / 2), int(config.H_SHOW * bbox.ymax)
+            x, y = bbox.point
+            x = int(x * config.W_SHOW)
+            y = int(y * config.H_SHOW)
+            return x, y
 
         def draw_bbox(frame,
                       bbox,
