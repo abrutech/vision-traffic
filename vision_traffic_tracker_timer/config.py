@@ -39,7 +39,7 @@ class Config():
 
         self.MQTT_PUBLISH = False
 
-        self.VIDEO_CONFIG_FILE = 'data/video_input/videos.txt'
+        self.VIDEO_CONFIG_PATH = 'data/video_input/videos_config.json'
         self.LOG_PATH = 'data/log/'
         self.DETECTION_FPS = 0.75
         self.TRACKING_FPS = 6  # must be a multiple of detection_fps
@@ -55,13 +55,9 @@ class Config():
         self.COLOR_TRACK_BROKEN = (0, 0, 0)
         self.LINE_THICKNESS = 1
 
-        self.IS_MAPPING = False
         self.PIXELS_PER_METER = 100
         self.MAP_MATRIX = np.identity(3, dtype=np.float32)  # [0,1] -> ppm
         self.WARP_MATRIX = np.identity(3, dtype=np.float32)  # [0,1] -> ppm
-        self.POINTS_IN = None  # [0,1]
-        self.W_ROAD_METERS = None
-        self.H_ROAD_METERS = None
         self.H_WARPED = None
         self.W_WARPED = None
 

@@ -213,7 +213,7 @@ def run_analytics(config):
                                            config=config)
 
                 if config.SAVE_TRACKING_FRAMES:
-                    if config.IS_MAPPING:
+                    if streamer.current_single_streamer.IS_MAPPING:
                         warped_frame = cv2.warpPerspective(frame,
                                                            config.WARP_MATRIX,
                                                            (config.W_WARPED, config.H_WARPED))
@@ -223,8 +223,8 @@ def run_analytics(config):
                         '''
                         Draw quadrangle on frame
                         '''
-                        points = config.POINTS_IN * np.array([config.W_SHOW,
-                                                              config.H_SHOW])
+                        points = streamer.current_single_streamer.POINTS_IN * np.array([config.W_SHOW,
+                                                                                        config.H_SHOW])
                         points = points.astype(np.int32).reshape((-1, 1, 2))
 
                         cv2.polylines(img=frame,

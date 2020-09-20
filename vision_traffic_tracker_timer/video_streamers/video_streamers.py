@@ -8,6 +8,7 @@ import cv2
 import sys
 import numpy as np
 from config import Lane
+import json
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2019, Final Year Project"
@@ -25,6 +26,12 @@ class Single_Video_Streamer:
 
     def __init__(self, file_path, config):
         self.FILE_PATH = file_path
+
+        self.IS_MAPPING = None
+        self.POINTS_IN = None
+        self.W_ROAD_METERS = None
+        self.H_ROAD_METERS = None
+
         self.LANES = []
 
         self.filename = os.path.basename(self.FILE_PATH)
@@ -46,40 +53,41 @@ class Single_Video_Streamer:
                 self.way_n = way_n
 
     def set_mapping(self, config):
-        if config.IS_MAPPING:
-            '''
-            Calculate Perspective Matrix for Distance Mapping
-            '''
-            points_in = config.POINTS_IN  # [0,1]
-            points_meters = np.float32([
-                [0, 0],
-                [config.W_ROAD_METERS, 0],
-                [config.W_ROAD_METERS, config.H_ROAD_METERS],
-                [0, config.H_ROAD_METERS]])
-            points_warped = points_meters * config.PIXELS_PER_METER
+        if not self.IS_MAPPING:
+            return
+        '''
+        Calculate Perspective Matrix for Distance Mapping
+        '''
+        points_in = self.POINTS_IN  # [0,1]
+        points_meters = np.float32([
+            [0, 0],
+            [self.W_ROAD_METERS, 0],
+            [self.W_ROAD_METERS, self.H_ROAD_METERS],
+            [0, self.H_ROAD_METERS]])
+        points_warped = points_meters * config.PIXELS_PER_METER
 
-            config.MAP_MATRIX = cv2.getPerspectiveTransform(points_in,
-                                                            points_warped)
+        config.MAP_MATRIX = cv2.getPerspectiveTransform(points_in,
+                                                        points_warped)
 
-            '''
-            Calculate Matrix to warp an image for debugging
-            '''
-            points_show = points_in * np.float32([config.W_SHOW,
-                                                  config.H_SHOW])
-            warp_perspective_matrix = cv2.getPerspectiveTransform(points_show,
-                                                                  points_warped)
-            w_road = config.W_ROAD_METERS * config.PIXELS_PER_METER
-            h_road = config.H_ROAD_METERS * config.PIXELS_PER_METER
+        '''
+        Calculate Matrix to warp an image for debugging
+        '''
+        points_show = points_in * np.float32([config.W_SHOW,
+                                              config.H_SHOW])
+        warp_perspective_matrix = cv2.getPerspectiveTransform(points_show,
+                                                              points_warped)
+        w_road = self.W_ROAD_METERS * config.PIXELS_PER_METER
+        h_road = self.H_ROAD_METERS * config.PIXELS_PER_METER
 
-            x_offset = int(w_road * 1)
-            y_offset = int(h_road * 6.5)
+        x_offset = int(w_road * 1)
+        y_offset = int(h_road * 6.5)
 
-            T = np.array([[1, 0, x_offset], [0, 1, y_offset], [0, 0, 1]])
+        T = np.array([[1, 0, x_offset], [0, 1, y_offset], [0, 0, 1]])
 
-            config.WARP_MATRIX = np.dot(T, warp_perspective_matrix)
+        config.WARP_MATRIX = np.dot(T, warp_perspective_matrix)
 
-            config.W_WARPED = int(w_road * 3)
-            config.H_WARPED = int(h_road * 8)
+        config.W_WARPED = int(w_road * 3)
+        config.H_WARPED = int(h_road * 8)
 
     def get_frame(self, config):
         is_detect = False
@@ -115,6 +123,7 @@ class Multiple_Video_Streamer:
 
     def next_video(self, config):
         self.current_single_streamer = self.streamers[self.video_i]
+        self.current_single_streamer.set_mapping(config=config)
         self.video_i += 1
         print(
             f"Starting new video: {self.current_single_streamer.filename}. Frame count is {self.current_single_streamer.num_frames}")
@@ -122,16 +131,11 @@ class Multiple_Video_Streamer:
         if config.SAVE_TRACKING_VIDEO:
             if self.current_single_streamer.video_writer is not None:
                 self.current_single_streamer.video_writer.release()
-            self.current_single_streamer.video_writer = cv2.VideoWriter(config.LOG_PATH + 'out_' + self.current_single_streamer.filename + '.avi',
-                                                                        cv2.VideoWriter_fourcc(
-                                                                            *'XVID'),
-                                                                        # FPS
-                                                                        float(
-                                                                            config.TRACKING_FPS),
-                                                                        # Size
-                                                                        (config.W_SHOW,
-                                                                         config.H_SHOW)
-                                                                        )
+            vw = cv2.VideoWriter(config.LOG_PATH + 'out_' + self.current_single_streamer.filename + '.avi',
+                                 cv2.VideoWriter_fourcc(*'XVID'),
+                                 float(config.TRACKING_FPS),  # FPS
+                                 (config.W_SHOW, config.H_SHOW))  # Size
+            self.current_single_streamer.video_writer = vw
 
         return 0
 
@@ -147,52 +151,34 @@ class Multiple_Video_Streamer:
 
     def set_streamers(self, config):
 
-        def get_limits(string, W, H):
-            full_lims = string.split('-')
-            return float(full_lims[0])/W, float(full_lims[1])/W
+        video_config = json.load(open(config.VIDEO_CONFIG_PATH, 'r'))
 
-        with open(config.VIDEO_CONFIG_FILE, 'r') as f:
-            while True:
-                line = f.readline()
-                if not line:
-                    break
+        for video in video_config['videos']:
+            single_streamer = Single_Video_Streamer(file_path=video['path'],
+                                                    config=config)
+            for lane in video['lanes']:
+                single_streamer.LANES += [Lane(name=lane['label'],
+                                               x_limits=(lane['xmin'],
+                                                         lane['xmax']),
+                                               type_counts=len(config.LABELS) * [0])]
+            W = single_streamer.WIDTH
+            H = single_streamer.HEIGHT
 
-                line = line.replace(' ', '').replace('\n', '')
-                if len(line) == 0 or line[0] == '#':
-                    continue
+            if video['is_mapping']:
+                single_streamer.IS_MAPPING = video['is_mapping']
+                single_streamer.W_ROAD_METERS = video['rectangle_meters']['width']
+                single_streamer.H_ROAD_METERS = video['rectangle_meters']['height']
 
-                params = line.split(',')
+                points = []
+                points += [video['quadrangle']['top_left']]
+                points += [video['quadrangle']['top_right']]
+                points += [video['quadrangle']['bottom_right']]
+                points += [video['quadrangle']['bottom_left']]
 
-                file_path = params.pop(0)
-                single_streamer = Single_Video_Streamer(file_path=file_path,
-                                                        config=config)
-                W = single_streamer.WIDTH
-                H = single_streamer.HEIGHT
+                single_streamer.POINTS_IN = np.float32(
+                    points) / np.float32([W, H])
 
-                config.IS_MAPPING = True
-                config.POINTS_IN = np.float32([[510, 562],
-                                               [1100, 555],
-                                               [1297, 935],
-                                               [65, 955]]) / np.float32([single_streamer.WIDTH,
-                                                                         single_streamer.HEIGHT])
-
-                config.W_ROAD_METERS = 11.6
-                config.H_ROAD_METERS = 25
-
-                single_streamer.set_mapping(config)
-
-                print(params)
-                LANES = []
-                for param in params:
-                    name, str_limits = param.split(':')
-                    limits = get_limits(string=str_limits, W=W, H=H)
-                    lane = Lane(name=name, x_limits=limits,
-                                type_counts=len(config.LABELS) * [0])
-                    LANES += [lane]
-
-                single_streamer.LANES = LANES
-
-                self.streamers += [single_streamer]
+            self.streamers += [single_streamer]
 
 
 class Frame_Streamer:

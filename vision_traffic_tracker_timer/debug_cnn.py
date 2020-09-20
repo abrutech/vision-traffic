@@ -18,10 +18,12 @@ if __name__ == '__main__':
                  3.33843, 5.47434, 7.88282, 3.52778, 9.77052, 9.16828]
     )
 
-    image_path = 'data/image_input/test_img.jpg'
+    image_path = 'data/image_input/3.png'
     image = cv2.imread(image_path)
 
     cnn.show_on_image(image)
+
+    cv2.imwrite('data/image_input/3_out.png', image)
 
     '''
     * cnn.show_on_image(image) calls cnn.predict(image)
