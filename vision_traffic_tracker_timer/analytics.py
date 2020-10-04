@@ -115,6 +115,8 @@ class Vehicle_Counter:
                 time_headway = seconds - self.prev_seconds
                 self.prev_seconds = seconds
 
+                track.time_headway_s = time_headway
+
                 '''
                 VELOCITY
 
@@ -140,6 +142,8 @@ class Vehicle_Counter:
 
                 velocity_ms1 = r_delta_meters * config.TRACKING_FPS
                 velocity_kmph = velocity_ms1 * 3.6
+
+                track.velocity_kmph = int(velocity_kmph)
 
                 '''
                 SPACE HEADWAY

@@ -41,6 +41,11 @@ class Track:
         self.point_old_warped = cv2.perspectiveTransform(np.float32([[bbox.point]]),
                                                          config.MAP_MATRIX)[0]
 
+        self.velocity_kmph = 0
+        self.time_headway_s = 0
+        self.space_headway_m = 0
+        self.prev_vehicle_index = 0
+
     def visual_update(self, frame, config):
         '''
         Try to use the fast tracker to predict.
@@ -310,7 +315,7 @@ class IOU_Tracker:
                         cv2.FONT_HERSHEY_SIMPLEX,
                         1e-3 * config.H_SHOW,
                         color,
-                        thickness)
+                        thickness//2)
 
         for track in self.tracks_leaving:
 
@@ -318,7 +323,10 @@ class IOU_Tracker:
                 '''
                 GHOST BOXES (White)
                 '''
-                text = f"{LABELS[track.label_i]} {track.confidence: .2f}"
+                text = f"{LABELS[track.label_i]}"
+
+                if track.velocity_kmph != 0:
+                    text += f", {track.velocity_kmph} kmph, {track.time_headway_s:.2f} s"
 
                 if config.SHOW_BBOX_GHOST:
                     if track.left_count > 0:

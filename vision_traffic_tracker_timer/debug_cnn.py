@@ -5,6 +5,7 @@ Shows bounding boxes on a test image
 
 from cnn.yolov2 import CNN
 import cv2
+from glob import glob
 
 if __name__ == '__main__':
     cnn = CNN(
@@ -12,18 +13,25 @@ if __name__ == '__main__':
         LABELS=['motorbike', 'three-wheeler', 'car', 'truck'],
         IMAGE_H=384,
         IMAGE_W=384,
-        OBJ_THRESHOLD=0.3,
+        OBJ_THRESHOLD=0.25,
         NMS_THRESHOLD=0.3,
         ANCHORS=[0.57273, 0.677385, 1.87446, 2.06253,
                  3.33843, 5.47434, 7.88282, 3.52778, 9.77052, 9.16828]
     )
+    path = '../notebooks/any_angle/*.png'
+    out_dir = '../notebooks/any_angle/'
+    image_paths = glob(path)
 
-    image_path = 'data/image_input/3.png'
-    image = cv2.imread(image_path)
+    for i, image_path in enumerate(image_paths):
 
-    cnn.show_on_image(image)
+        print('in_path: ', image_path)
+        image = cv2.imread(image_path)
 
-    cv2.imwrite('data/image_input/3_out.png', image)
+        cnn.show_on_image(image)
+
+        out_path = out_dir + str(i) + "_det.png"
+        cv2.imwrite(out_path, image)
+        print('out_path: ', out_path)
 
     '''
     * cnn.show_on_image(image) calls cnn.predict(image)
