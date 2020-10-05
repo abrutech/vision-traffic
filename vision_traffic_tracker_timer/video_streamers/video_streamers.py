@@ -61,6 +61,13 @@ class Single_Video_Streamer:
         '''
         Convert and save all Lane line limits into projective cross product form
         '''
+
+        '''
+        TODO:
+            - Check lane line orientation and flip them if nessasary.
+            - Else dot product & sign check will fail
+        '''
+
         lane_lines = np.array(list([lane.line_points for lane in self.LANES]))
         # (lanes, lines, points, coords=2)
         assert lane_lines.ndim == 4
