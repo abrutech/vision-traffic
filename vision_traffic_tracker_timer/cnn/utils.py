@@ -48,8 +48,17 @@ class BoundBox:
         self.ymin = (y - h/2)/HEIGHT
 
     @property
-    def point(self):
-        return np.array([(self.xmax + self.xmin) / 2, self.ymax])
+    def proj_point(self):
+        return np.array([(self.xmax + self.xmin)/2, (3*self.ymax + self.ymin)/4, 1])
+
+    @property
+    def proj_corners(self):
+        out = np.array([(self.xmin, self.ymin),
+                        (self.xmax, self.ymin),
+                        (self.xmin, self.ymax),
+                        (self.xmax, self.ymax)])
+        out = np.concatenate([out, np.ones((4, 1))], axis=-1)
+        return out
 
 
 class WeightReader:

@@ -21,7 +21,7 @@ class Config():
         self.DEBUG = False
         self.PRINT_DEBUG_LOG = False
         self.SHOW_TRACKING = True
-        self.SAVE_TRACKING_VIDEO = True
+        self.SAVE_TRACKING_VIDEO = False
         self.SAVE_TRACKING_FRAMES = True
 
         self.FRAME_STREAM_PREFIX = 'data/frames_input/debug_'
@@ -34,26 +34,26 @@ class Config():
         self.SHOW_BBOX_VISUAL = True
         self.SHOW_BBOX_LEAVING = True
         self.SHOW_BBOX_GHOST = False
-        self.SHOW_REGIONS = True
+        self.SHOW_TRACKING_REGIONS = True
         self.SHOW_LANES = True
 
         self.MQTT_PUBLISH = False
 
         self.VIDEO_CONFIG_PATH = 'data/video_input/videos_config.json'
         self.LOG_PATH = 'data/log/'
-        self.DETECTION_FPS = 0.75
-        self.TRACKING_FPS = 6  # must be a multiple of detection_fps
+        self.DETECTION_FPS = 10
+        self.TRACKING_FPS = 10  # must be a multiple of detection_fps
         self.H_SHOW = 480
         self.W_SHOW = 640
 
         self.COLOR_LANES = (0, 255, 0)
-        self.COLOR_REGIONS = (0, 0, 255)
+        self.COLOR_COUNTING_LINES = (0, 0, 255)
+        self.COLOR_START_TRACKING_LINES = (255, 0, 255)
         self.COLOR_BBOX_DETECTED = (0, 255, 0)
         self.COLOR_BBOX_VISUAL = (255, 0, 255)
         self.COLOR_BBOX_COUNTED = (255, 0, 0)
         self.COLOR_TRACK = (0, 255, 255)
         self.COLOR_TRACK_BROKEN = (0, 0, 0)
-        self.LINE_THICKNESS = 1
 
         self.PIXELS_PER_METER = 100
         self.MAP_MATRIX = np.identity(3, dtype=np.float32)  # [0,1] -> ppm
@@ -63,15 +63,12 @@ class Config():
 
         self.NUM_LAST_VELOCITY_FRAMES = 10
 
-        self.Y_MIN_RATIO = 0
-        self.Y_MAX_START_RATIO = 15/16
-        self.X_MAX_START_RATIO = 14/16
-        self.Y_MAX_END_RATIO = 31/32
-        self.X_MAX_END_RATIO = 31/32
+        self.COUNT_DIR_CHECK_POINT = np.array([0.5, 7/8, 1])
+        self.START_TRACK_OFFSET = 1/20
         self.IOU_TRACKING_THRESHOLD = 0.2
         self.DOUBLE_IOU_THRESHOLD = 0.5
         self.START_TRACK_THRESHOLD = 0.3
-        self.DETECTION_INITIALIZE_THRESHOLD = 0.7
+        self.DETECTION_INITIALIZE_THRESHOLD = 0.9
         self.REMOVE_AFTER_FRAMES = 3
         self.MISSED_BBOX_ENLARGE_FACTOR = 1.5
         self.SPEED_FACTOR_X = 1
@@ -103,159 +100,17 @@ class Config():
         self.ANCHORS = [0.57273, 0.677385, 1.87446, 2.06253,
                         3.33843, 5.47434, 7.88282, 3.52778, 9.77052, 9.16828]
 
-        self.LANES = {
-            'n': {
-                'r': Lane(name='r',
-                          phase=0,
-                          adjustment=1,
-                          x_limits=(11/384, 121/384)),
-
-                'u1': Lane(name='c',
-                           phase=0,
-                           adjustment=1,
-                           x_limits=(121/384, 209/384)),
-
-                'u2': Lane(name='c',
-                           phase=0,
-                           adjustment=1,
-                           x_limits=(209/384, 297/384)),
-
-                'l': Lane(name='l',
-                          phase=-1,
-                          adjustment=1,
-                          x_limits=(297/384, 383/384)),
-
-            },
-            'e': {
-                'r': Lane(name='r',
-                          phase=3,
-                          adjustment=1,
-                          x_limits=(69/384, 167/384)),
-
-                'u': Lane(name='u',
-                          phase=2,
-                          adjustment=1,
-                          x_limits=(167/384, 291/384)),
-
-                'l': Lane(name='l',
-                          phase=-1,
-                          adjustment=1,
-                          x_limits=(291/384, 383/384))
-            },
-            's': {
-                'r': Lane(name='r',
-                          phase=1,
-                          adjustment=1,
-                          x_limits=(58/384, 150/384)),
-
-                'u1': Lane(name='u1',
-                           phase=1,
-                           adjustment=1,
-                           x_limits=(150/384, 244/384)),
-
-                'u2': Lane(name='u2',
-                           phase=1,
-                           adjustment=1,
-                           x_limits=(244/384, 338/384)),
-
-                'l': Lane(name='l',
-                          phase=-1,
-                          adjustment=1,
-                          x_limits=(338/384, 383/384))
-            },
-            'w': {
-                'r': Lane(name='r',
-                          phase=3,
-                          adjustment=1,
-                          x_limits=(83/384, 176/384)),
-
-                'u': Lane(name='u',
-                          phase=2,
-                          adjustment=1,
-                          x_limits=(176/384, 268/384)),
-
-                'l': Lane(name='l',
-                          phase=-1,
-                          adjustment=1,
-                          x_limits=(268/384, 383/384))
-            }
-        }
-
-        self.PHASES = [
-            Phase(
-                LANE_GROUPS=[
-                    Lane_Group(LANES=[self.LANES['s']['u1']],
-                               FACTORS=[1]),
-                    Lane_Group(LANES=[self.LANES['s']['u2']],
-                               FACTORS=[1]),
-                    Lane_Group(LANES=[self.LANES['s']['r']],
-                               FACTORS=[1])
-                ],
-                GREEN_STATIC=17),
-
-            Phase(
-                LANE_GROUPS=[
-                    Lane_Group(LANES=[self.LANES['n']['u1']],
-                               FACTORS=[1]),
-                    Lane_Group(LANES=[self.LANES['n']['u2']],
-                               FACTORS=[1]),
-                    Lane_Group(LANES=[self.LANES['n']['r']],
-                               FACTORS=[1])
-                ],
-                GREEN_STATIC=12),
-
-            Phase(
-                LANE_GROUPS=[
-                    Lane_Group(LANES=[self.LANES['w']['u']],
-                               FACTORS=[1]),
-                    Lane_Group(LANES=[self.LANES['e']['u']],
-                               FACTORS=[1]),
-                ],
-                GREEN_STATIC=17),
-
-            Phase(
-                LANE_GROUPS=[
-                    Lane_Group(LANES=[self.LANES['w']['r']],
-                               FACTORS=[1]),
-                    Lane_Group(LANES=[self.LANES['e']['r']],
-                               FACTORS=[1]),
-                ],
-                GREEN_STATIC=7),
-        ]
-
-        # TODO : Opposing flows - Through Equivalent Volume
+        self.LANE_LABELS = None
+        self.PROJ_LANE_LINES = None
+        self.PROJ_COUNTING_LINES = None
+        self.PROJ_START_TRACK_LINES = None
+        self.COUNTING_LINE_LANES = None
 
         self.num_cycles = 0
-        self.set_param()
 
-    def set_param(self):
-        self.NUM_PHASES = len(self.PHASES)
-        self.GREEN_TOTAL = sum([phase.GREEN_STATIC for phase in self.PHASES])
-
-        assert self.GREEN_MIN < (
-            self.GREEN_TOTAL / self.NUM_PHASES) < self.GREEN_MAX
-
-        self.Y_MIN = int(self.H_SHOW * self.Y_MIN_RATIO)
-        self.Y_MAX_START = int(self.H_SHOW * self.Y_MAX_START_RATIO)
-        self.X_MAX_START = int(self.W_SHOW * self.X_MAX_START_RATIO)
-        self.Y_MAX_END = int(self.H_SHOW * self.Y_MAX_END_RATIO)
-        self.X_MAX_END = int(self.W_SHOW * self.X_MAX_END_RATIO)
-
-
-class Line:
-    def __init__(self, p1, p2):
-        self.set_m_c(p1, p2)
-
-    def is_less(self, p):
-        x, y = p
-        return x <= self.m * y + self.c
-
-    def set_m_c(self, p1, p2):
-        self.points = p1, p2
-        x1, y1 = p1
-        x2, y2 = p2
-        self.m = (x1-x2)/(y1-y2)  # delta(y)/delta(x)
-        self.c = x1 - self.m*y1
+    @property
+    def LINE_THICKNESS(self):
+        return max([self.H_SHOW/500, 1])
 
 
 class Lane:
@@ -274,24 +129,16 @@ class Lane:
     - add_to_temp:  Updates cycle_measure of this lane IF bbox belongs here
     '''
 
-    def __init__(self, name, phase=-1, adjustment=1, x_limits=None, counts=None, type_counts=[]):
+    def __init__(self, name, phase=-1, adjustment=1, line_points=None, counts=None, type_counts=[]):
         self.name = name
         self.phase = phase
         self.adjustment = adjustment
-        self.x_limits = min(x_limits), max(x_limits)
+
         self.cycle_measure = 0
         self.counts = counts
         self.type_counts = type_counts
 
-    def is_leaving_via(self, xmax, x_center, config):
-        if self.name == 'l':
-            if xmax > config.X_MAX_END_RATIO:
-                # print('lane', 'l')
-                return True
-        else:
-            if self.x_limits[0] <= x_center <= self.x_limits[1]:
-                return True
-                # print('lane', lane.name)
+        self.line_points = line_points
 
 
 class Lane_Group:

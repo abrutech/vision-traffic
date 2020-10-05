@@ -33,6 +33,8 @@ class Single_Video_Streamer:
         self.H_ROAD_METERS = None
 
         self.LANES = []
+        # [{line_points:[(),()], lane_labels:['','']}, {}]
+        self.COUNTING_LINES_DICT = []
 
         self.filename = os.path.basename(self.FILE_PATH)
         self.video = cv2.VideoCapture(self.FILE_PATH)
@@ -52,7 +54,87 @@ class Single_Video_Streamer:
             if way_n in self.filename:
                 self.way_n = way_n
 
-    def set_mapping(self, config):
+    def set_params(self, config):
+
+        config.LANE_LABELS = [lane.name for lane in self.LANES]
+
+        '''
+        Convert and save all Lane line limits into projective cross product form
+        '''
+        lane_lines = np.array(list([lane.line_points for lane in self.LANES]))
+        # (lanes, lines, points, coords=2)
+        assert lane_lines.ndim == 4
+        num_lanes, num_lines, num_points, num_coords = lane_lines.shape
+        assert num_coords == 2
+
+        ones = np.ones((num_lanes, num_lines, num_points, 1))
+        proj_line_points = np.concatenate([lane_lines, ones], axis=-1)
+        # (lanes, lines, points, coords=3)
+
+        proj_lines = np.cross(proj_line_points[:, :, 0, :],
+                              proj_line_points[:, :, 1, :],
+                              axis=-1)
+        # (lanes, lines, coords=3)
+
+        config.PROJ_LANE_LINES = proj_lines
+
+        '''
+        Convert counting lines to projective lines,
+        offset them inwards
+        '''
+
+        proj_counting_lines = []
+        config.COUNTING_LINE_LANES = []
+
+        for line in self.COUNTING_LINES_DICT:
+            p1, p2 = line['line_points']
+
+            p1 = np.concatenate([np.array(list(p1)), np.array([1])], axis=0)
+            p2 = np.concatenate([np.array(list(p2)), np.array([1])], axis=0)
+
+            cross = np.cross(p1, p2)
+
+            '''
+            Point (x=0.5, y = 7/8) is assumed to be always on the road.
+            For a vehicle that hasn't left, we take the dot product < 0
+            When vehicle leaves, dot product > 0
+            '''
+            if np.dot(cross, config.COUNT_DIR_CHECK_POINT) > 0:
+                cross = -1 * cross
+
+            proj_counting_lines += [cross]
+
+            config.COUNTING_LINE_LANES += [[config.LANE_LABELS.index(
+                lane_label) for lane_label in line['lane_labels']]]
+
+        config.PROJ_COUNTING_LINES = np.array(proj_counting_lines)
+
+        a = config.PROJ_COUNTING_LINES[:, 0]
+        b = config.PROJ_COUNTING_LINES[:, 1]
+        c = config.PROJ_COUNTING_LINES[:, 2]
+
+        c_offset = c + config.START_TRACK_OFFSET/2 * np.sqrt(a**2 + b**2)
+        config.PROJ_COUNTING_LINES[:, 2] = c_offset
+
+        '''
+        Lines for start tracking
+
+        - Move the counting lines by an offset (say 1/10) 'inwards'
+        - Distance d between two lines (a,b,c1) and (a,b,c2) is given by d = |c1-c2|/sqrt(a^2+b^2)
+
+        - Say counting line is    (a, b, c)
+        - Line after offset by d: (a, b, c + d * sqrt(a^2+b^2))
+        
+        - NOTE:
+            - c + => moving inwards. Since any point inwards gives dot < 0
+            - c - => moving outwards
+        '''
+
+        c_new = c + config.START_TRACK_OFFSET * np.sqrt(a**2 + b**2)
+
+        config.PROJ_START_TRACK_LINES = config.PROJ_COUNTING_LINES.copy()
+        config.PROJ_START_TRACK_LINES[:, 2] = c_new
+
         if not self.IS_MAPPING:
             return
         '''
@@ -123,7 +205,7 @@ class Multiple_Video_Streamer:
 
     def next_video(self, config):
         self.current_single_streamer = self.streamers[self.video_i]
-        self.current_single_streamer.set_mapping(config=config)
+        self.current_single_streamer.set_params(config=config)
         self.video_i += 1
         print(
             f"Starting new video: {self.current_single_streamer.filename}. Frame count is {self.current_single_streamer.num_frames}")
@@ -158,11 +240,10 @@ class Multiple_Video_Streamer:
                                                     config=config)
             for lane in video['lanes']:
                 single_streamer.LANES += [Lane(name=lane['label'],
-                                               x_limits=(lane['xmin'],
-                                                         lane['xmax']),
+                                               line_points=lane['line_points'],
                                                type_counts=len(config.LABELS) * [0])]
-            W = single_streamer.WIDTH
-            H = single_streamer.HEIGHT
+
+            single_streamer.COUNTING_LINES_DICT = video['counting_lines']
 
             if video['is_mapping']:
                 single_streamer.IS_MAPPING = video['is_mapping']
@@ -175,8 +256,7 @@ class Multiple_Video_Streamer:
                 points += [video['quadrangle']['bottom_right']]
                 points += [video['quadrangle']['bottom_left']]
 
-                single_streamer.POINTS_IN = np.float32(
-                    points) / np.float32([W, H])
+                single_streamer.POINTS_IN = np.float32(points)
 
             self.streamers += [single_streamer]
 

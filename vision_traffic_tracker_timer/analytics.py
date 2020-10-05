@@ -98,10 +98,7 @@ class Vehicle_Counter:
                             track.bbox.xmin)/2
                 lane_name = ''
 
-                for lane in lanes:
-                    if lane.is_leaving_via(xmax=track.bbox.xmax, x_center=x_center, config=config):
-                        lane_name = lane.name
-                        lane.type_counts[track.label_i] += 1
+                lanes[track.leaving_lane_i].type_counts[track.label_i] += 1
 
                 '''
                 TIME HEADWAY

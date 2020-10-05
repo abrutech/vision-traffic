@@ -38,9 +38,10 @@ class Track:
         self.label_i = bbox.label
 
         self.deltas_meters = [[None, None]]*config.NUM_LAST_VELOCITY_FRAMES
-        self.point_old_warped = cv2.perspectiveTransform(np.float32([[bbox.point]]),
+        self.point_old_warped = cv2.perspectiveTransform(np.float32([[bbox.proj_point[0:2]]]),
                                                          config.MAP_MATRIX)[0]
 
+        self.leaving_lane_i = None
         self.velocity_kmph = 0
         self.time_headway_s = 0
         self.space_headway_m = 0
@@ -65,10 +66,10 @@ class Track:
         '''
         Re-Initiate visual tracker if box has strayed too much
         '''
-        if iou < config.DETECTION_INITIALIZE_THRESHOLD:
-            bbox_xywh = bbox.get_int_xywh(HEIGHT=config.H_NN_INPUT,
-                                          WIDTH=config.W_NN_INPUT)
-            self.visual_tracker.init(frame, bbox_xywh)
+        # if iou < config.DETECTION_INITIALIZE_THRESHOLD:
+        bbox_xywh = bbox.get_int_xywh(HEIGHT=config.H_NN_INPUT,
+                                      WIDTH=config.W_NN_INPUT)
+        self.visual_tracker.init(frame, bbox_xywh)
 
         self.set_info(bbox=bbox, is_detect=True, config=config)
 
@@ -77,7 +78,7 @@ class Track:
         self.archive += [self.bbox]  # To draw the track only
         self.bbox = copy.deepcopy(bbox)
 
-        point_new_warped = cv2.perspectiveTransform(np.float32([[bbox.point]]),
+        point_new_warped = cv2.perspectiveTransform(np.float32([[bbox.proj_point[0:2]]]),
                                                     config.MAP_MATRIX)[0]
 
         delta_warped = (point_new_warped-self.point_old_warped) / \
@@ -122,13 +123,6 @@ class IOU_Tracker:
         bboxes = copy.deepcopy(bboxes)
 
         for track in self.tracks:
-            '''Remove tracks that leave through top'''
-            if track.bbox.ymax < config.Y_MIN_RATIO:
-                if config.PRINT_DEBUG_LOG:
-                    print(f"Removing {track.label_text}: outside ymax")
-
-                self.tracks.remove(track)
-                continue
 
             bbox_found = track.visual_update(frame=frame, config=config)
 
@@ -170,12 +164,6 @@ class IOU_Tracker:
         Find the best match bbox
         '''
         for bbox_check in bboxes:
-            '''
-            Delete boxes that has not entered
-            '''
-            if bbox_check.ymax < config.Y_MIN_RATIO:
-                bboxes.remove(bbox_check)
-                continue
 
             iou = IOU_Tracker.bbox_iou(track.bbox, bbox_check)
 
@@ -202,15 +190,51 @@ class IOU_Tracker:
 
     def handle_leaving(self, track, config):
         '''
-        If the vehicle leaves through bottom or left, add it to left_tracks
+        Check if any corner of track is outside counting lines
         '''
-        vehicle_leaving = track.bbox.ymax > config.Y_MAX_END_RATIO or track.bbox.xmax > config.X_MAX_END_RATIO
+        leaving_dot = np.einsum('lc,pc->lp',
+                                config.PROJ_COUNTING_LINES,  # (lines,coords=3)
+                                track.bbox.proj_corners)  # (4,3)
+        is_outside = leaving_dot > 0  # (lines, points)
+        is_outside = np.any(is_outside, axis=1)  # (lines)
+
+        if not np.any(is_outside):
+            return
+
+        '''
+        If yes, get Lane of vehicle
+        '''
+        lane_dot = np.einsum('aic,c->ai',
+                             config.PROJ_LANE_LINES,  # (lanes, lines, coords)
+                             track.bbox.proj_point)  # (coords)
+
+        lane_result = lane_dot[..., 0] * lane_dot[..., 1] < 0  # (lanes)
+        lane_i = np.argmax(lane_result)
+
+        '''
+        Check if this counting line considers this lane
+
+        NOTE:
+            - Some counting lines consider all lanes: 
+                lanes = config.COUNTING_LINE_LANES[counting_line_i] = []
+                not lanes == True
+            - Some lines consider only specific lanes
+                config.COUNTING_LINE_LANES[counting_line_i] = [0,2]
+        '''
+        vehicle_leaving = False
+        for check_line, lanes in zip(is_outside, config.COUNTING_LINE_LANES):
+            if check_line and ((not lanes) or lane_i in lanes):
+                vehicle_leaving = True
+                break
+
         if vehicle_leaving:
+            track.leaving_lane_i = lane_i
             self.tracks_leaving += [track]
             self.tracks.remove(track)
 
             if config.PRINT_DEBUG_LOG:
-                print(f"{config.LABELS[track.label_i]} is leaving")
+                print(f"{config.LABELS[track.label_i]} is leaving via ",
+                      config.LANE_LABELS[lane_i])
 
     def handle_broken(self, track, config):
         if track.miss_count > config.REMOVE_AFTER_FRAMES:
@@ -229,26 +253,43 @@ class IOU_Tracker:
                 print(f"Detected---------{i}------{config.LABELS[bbox.get_label()]}, " +
                       f"{bbox.c:.2f}, ymax = {bbox.ymax:.2f}, xmax = {bbox.xmax:.2f}")
 
-            if bbox.ymax > config.Y_MIN_RATIO and bbox.ymax < config.Y_MAX_START_RATIO and bbox.xmax < config.X_MAX_START_RATIO:
-                if config.PRINT_DEBUG_LOG:
-                    print(f"ymax {bbox.ymax:.2f} above" +
-                          f"{config.Y_MIN_RATIO:.2f} and " +
-                          f"ymax {bbox.ymax:.2f} below " +
-                          f"{config.Y_MAX_START_RATIO: .2f} and " +
-                          f"ymax {bbox.xmax: .2f} below {config.X_MAX_START_RATIO: .2f}")
+            '''
+            Box should have high confidence
+            '''
+            if bbox.c < config.START_TRACK_THRESHOLD:
+                continue
 
-                if bbox.c > config.START_TRACK_THRESHOLD:
-                    if config.PRINT_DEBUG_LOG:
-                        print(f"conf {bbox.c:.2f} above " +
-                              f"{config.START_TRACK_THRESHOLD:.2f}")
+            '''
+            All four corners of bbox should be inside the tracking region
+            '''
+            start_track_dot = np.einsum('lc,pc->lp',
+                                        # (lines, 3)
+                                        config.PROJ_START_TRACK_LINES,
+                                        bbox.proj_corners)  # (4,3)
 
-                    self.tracks += [Track(bbox=bbox,
-                                          frame=frame,
-                                          config=config)]
+            if not np.all(start_track_dot < 0):
+                continue
 
-                    if config.PRINT_DEBUG_LOG:
-                        print(f"{config.LABELS[bbox.get_label()]}, " +
-                              f"{bbox.c:.2f} is entering, creating track")
+            '''
+            Representative point should be inside ANY lane
+            '''
+            lane_dot = np.einsum('aic,c->ai',
+                                 # (lanes, lines, coords)
+                                 config.PROJ_LANE_LINES,
+                                 bbox.proj_point)  # (coords)
+
+            inside_lane = lane_dot[..., 0] * lane_dot[..., 1] < 0  # (lanes)
+
+            if not np.any(inside_lane):
+                continue
+
+            self.tracks += [Track(bbox=bbox,
+                                  frame=frame,
+                                  config=config)]
+
+            if config.PRINT_DEBUG_LOG:
+                print(f"{config.LABELS[bbox.get_label()]}, " +
+                      f"{bbox.c:.2f} is entering, creating track")
 
     def reset(self):
         self.tracks = []
@@ -260,34 +301,8 @@ class IOU_Tracker:
                       LABELS=None):
         frame = cv2.resize(frame, (config.W_SHOW, config.H_SHOW))
 
-        if config.SHOW_REGIONS:
-            cv2.rectangle(frame,
-                          (0, config.Y_MIN),
-                          (config.X_MAX_END, config.Y_MAX_END),
-                          config.COLOR_REGIONS,
-                          config.LINE_THICKNESS)
-            cv2.rectangle(frame,
-                          (0, config.Y_MIN),
-                          (config.X_MAX_START, config.Y_MAX_START),
-                          config.COLOR_REGIONS,
-                          config.LINE_THICKNESS)
-        if config.SHOW_LANES:
-            for lane in lanes:
-                cv2.line(frame,
-                         (int(config.W_SHOW * lane.x_limits[0]), 0),
-                         (int(config.W_SHOW *
-                              lane.x_limits[0]), config.W_SHOW-1),
-                         config.COLOR_LANES,
-                         config.LINE_THICKNESS)
-                cv2.line(frame,
-                         (int(config.W_SHOW * lane.x_limits[1]), 0),
-                         (int(config.W_SHOW *
-                              lane.x_limits[1]), config.W_SHOW-1),
-                         config.COLOR_LANES,
-                         config.LINE_THICKNESS)
-
         def get_b_center(bbox, config):
-            x, y = bbox.point
+            x, y = bbox.proj_point[0:2]
             x = int(x * config.W_SHOW)
             y = int(y * config.H_SHOW)
             return x, y
@@ -317,16 +332,81 @@ class IOU_Tracker:
                         color,
                         thickness//2)
 
-        for track in self.tracks_leaving:
+            x, y = bbox.proj_point[0:2]
 
+            cv2.circle(frame,
+                       (int(x*config.W_SHOW), int(y*config.H_SHOW)),
+                       radius=0,
+                       color=color,
+                       thickness=thickness)
+
+        def draw_proj_line(frame,
+                           proj_line,
+                           color,
+                           thickness=config.LINE_THICKNESS):
+
+            a, b, c = proj_line
+
+            '''
+            Handle horizontal and vertical lines
+            '''
+
+            if a == 0:
+                p1 = (0, -c/b)
+                p2 = (1, -c/b)
+            elif b == 0:
+                p1 = (1, -c/a)
+                p2 = (0, -c/a)
+            else:              # default: set x,y = 0
+                p1 = (0, -c/b)
+                p2 = (-c/a, 0)
+
+            '''
+            Handle lines with negative intercepts
+            '''
+
+            if p1[1] < 0:  # was obtained by setting x=0. Hence set x=1
+                p1 = (1, -(c+a)/b)
+
+            if p2[0] < 0:  # was obtained by setting y=0. Hence set y=1
+                p2 = (-(c+b)/a, 1)
+
+            p1 = (int(p1[0] * config.W_SHOW), int(p1[1] * config.H_SHOW))
+            p2 = (int(p2[0] * config.W_SHOW), int(p2[1] * config.H_SHOW))
+
+            cv2.line(frame,
+                     p1,
+                     p2,
+                     color=color,
+                     thickness=thickness)
+
+        if config.SHOW_TRACKING_REGIONS:
+            for proj_line in config.PROJ_COUNTING_LINES:
+                draw_proj_line(frame=frame,
+                               proj_line=proj_line,
+                               color=config.COLOR_COUNTING_LINES)
+
+            for proj_line in config.PROJ_START_TRACK_LINES:
+                draw_proj_line(frame=frame,
+                               proj_line=proj_line,
+                               color=config.COLOR_START_TRACKING_LINES)
+
+        if config.SHOW_LANES:
+            for lane_lines in config.PROJ_LANE_LINES:
+                for proj_line in lane_lines:
+                    draw_proj_line(frame=frame,
+                                   proj_line=proj_line,
+                                   color=config.COLOR_LANES)
+
+        for track in self.tracks_leaving:
             if len(track.archive):
                 '''
                 GHOST BOXES (White)
                 '''
-                text = f"{LABELS[track.label_i]}"
+                text = f"{LABELS[track.label_i]} {config.LANE_LABELS[track.leaving_lane_i]}"
 
                 if track.velocity_kmph != 0:
-                    text += f", {track.velocity_kmph} kmph, {track.time_headway_s:.2f} s"
+                    text += f" {track.velocity_kmph} kmph, {track.time_headway_s:.2f} s"
 
                 if config.SHOW_BBOX_GHOST:
                     if track.left_count > 0:
