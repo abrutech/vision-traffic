@@ -7,6 +7,10 @@
 !*.c
 !*.cpp
 !*.md
+!*.json
+
+#ignore anything in .ipynb folder
+**.ipynb**
 
 # in subfolders also
 

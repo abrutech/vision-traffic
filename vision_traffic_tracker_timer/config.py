@@ -21,7 +21,7 @@ class Config():
         self.DEBUG = False
         self.PRINT_DEBUG_LOG = False
         self.SHOW_TRACKING = True
-        self.SAVE_TRACKING_VIDEO = False
+        self.SAVE_TRACKING_VIDEO = True
         self.SAVE_TRACKING_FRAMES = True
 
         self.FRAME_STREAM_PREFIX = 'data/frames_input/debug_'
@@ -41,8 +41,8 @@ class Config():
 
         self.VIDEO_CONFIG_PATH = 'data/video_input/videos_config.json'
         self.LOG_PATH = 'data/log/'
-        self.DETECTION_FPS = 10
-        self.TRACKING_FPS = 10  # must be a multiple of detection_fps
+        self.DETECTION_FPS = 24
+        self.TRACKING_FPS = 24  # must be a multiple of detection_fps
         self.H_SHOW = 480
         self.W_SHOW = 640
 
@@ -51,6 +51,7 @@ class Config():
         self.COLOR_START_TRACKING_LINES = (255, 0, 255)
         self.COLOR_BBOX_DETECTED = (0, 255, 0)
         self.COLOR_BBOX_VISUAL = (255, 0, 255)
+        self.COLOR_BBOX_PREDICTED = (255, 0, 255)
         self.COLOR_BBOX_COUNTED = (255, 0, 0)
         self.COLOR_TRACK = (0, 255, 255)
         self.COLOR_TRACK_BROKEN = (0, 0, 0)
@@ -63,6 +64,7 @@ class Config():
 
         self.NUM_LAST_VELOCITY_FRAMES = 10
 
+        self.FLOW_DIRECTION = None
         self.COUNT_DIR_CHECK_POINT = np.array([0.5, 7/8, 1])
         self.START_TRACK_OFFSET = 1/20
         self.IOU_TRACKING_THRESHOLD = 0.2

@@ -60,6 +60,26 @@ class BoundBox:
         out = np.concatenate([out, np.ones((4, 1))], axis=-1)
         return out
 
+    @property
+    def x_center(self):
+        return (self.xmin + self.xmax)/2
+
+    @property
+    def y_center(self):
+        return (self.ymin + self.ymax)/2
+
+    @property
+    def center_point(self):
+        return np.array([(self.xmin + self.xmax)/2, (self.ymin + self.ymax)/2])
+
+    @property
+    def height(self):
+        return self.ymax - self.ymin
+
+    @property
+    def width(self):
+        return self.xmax - self.xmin
+
 
 class WeightReader:
     def __init__(self, weight_file):

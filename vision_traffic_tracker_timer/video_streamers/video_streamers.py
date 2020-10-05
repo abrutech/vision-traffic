@@ -27,6 +27,7 @@ class Single_Video_Streamer:
     def __init__(self, file_path, config):
         self.FILE_PATH = file_path
 
+        self.FLOW_DIRECTION_POINTS = None
         self.IS_MAPPING = None
         self.POINTS_IN = None
         self.W_ROAD_METERS = None
@@ -58,6 +59,9 @@ class Single_Video_Streamer:
 
         config.LANE_LABELS = [lane.name for lane in self.LANES]
 
+        vector = self.FLOW_DIRECTION_POINTS[1] - self.FLOW_DIRECTION_POINTS[0]
+        config.FLOW_DIRECTION = vector / np.linalg.norm(vector)
+
         '''
         Convert and save all Lane line limits into projective cross product form
         '''
@@ -88,6 +92,10 @@ class Single_Video_Streamer:
         '''
         Convert counting lines to projective lines,
         offset them inwards
+
+        TODO:
+            - Handle Vertical lines properly
+
         '''
 
         proj_counting_lines = []
@@ -251,6 +259,8 @@ class Multiple_Video_Streamer:
                                                type_counts=len(config.LABELS) * [0])]
 
             single_streamer.COUNTING_LINES_DICT = video['counting_lines']
+            single_streamer.FLOW_DIRECTION_POINTS = np.array([video['flow_direction']['from_point'],
+                                                              video['flow_direction']['to_point']])
 
             if video['is_mapping']:
                 single_streamer.IS_MAPPING = video['is_mapping']

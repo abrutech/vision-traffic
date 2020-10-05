@@ -174,7 +174,6 @@ class Vehicle_Counter:
 
 def run_analytics(config):
 
-    lane_config_path = 'data/video_input/videos.txt'
     csv_path = 'data/log/per_vehicle.csv'
 
     streamer = Multiple_Video_Streamer(config=config)
@@ -200,7 +199,7 @@ def run_analytics(config):
 
         start_time = time()
         while True:
-            if streamer.current_single_streamer.frame_i == 300:
+            if streamer.current_single_streamer.frame_i == 30 * 30:
                 break
 
             frame, is_detect = streamer.get_frame(config=config)

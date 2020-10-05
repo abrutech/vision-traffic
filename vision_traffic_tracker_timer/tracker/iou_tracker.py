@@ -17,18 +17,27 @@ __status__ = "Research"
 
 class Track:
     def __init__(self, frame, bbox, config):
-        '''
-        Initiate visual tracker
-        '''
-        bbox_xywh = bbox.get_int_xywh(HEIGHT=config.H_NN_INPUT,
-                                      WIDTH=config.W_NN_INPUT)
-        self.visual_tracker = config.TRACKER_CREATE()
-        self.visual_tracker.init(frame, bbox_xywh)
+        # '''
+        # Initiate visual tracker
+        # '''
+        # bbox_xywh = bbox.get_int_xywh(HEIGHT=config.H_NN_INPUT,
+        #                               WIDTH=config.W_NN_INPUT)
+        # self.visual_tracker = config.TRACKER_CREATE()
+        # self.visual_tracker.init(frame, bbox_xywh)
 
         self.bbox = copy.deepcopy(bbox)
-        self.bbox_cnn = self.bbox
+        # self.bbox_cnn = self.bbox
         self.bbox_visual = None
         self.archive = [bbox]  # To draw the track only
+
+        '''
+        Move first bbox in flow direction for prediction
+        '''
+        self.predicted_bbox = copy.deepcopy(bbox)
+        self.predicted_bbox.xmax += config.FLOW_DIRECTION[0] * bbox.width/2
+        self.predicted_bbox.xmin += config.FLOW_DIRECTION[0] * bbox.width/2
+        self.predicted_bbox.ymax += config.FLOW_DIRECTION[1] * bbox.height/2
+        self.predicted_bbox.ymin += config.FLOW_DIRECTION[1] * bbox.height/2
 
         self.miss_count = 0
         self.left_count = 0
@@ -47,35 +56,43 @@ class Track:
         self.space_headway_m = 0
         self.prev_vehicle_index = 0
 
-    def visual_update(self, frame, config):
-        '''
-        Try to use the fast tracker to predict.
-        If fails, use the accurate trackert to predict and reinitialize the fast one
-        '''
-        bbox_found, bbox_xywh = self.visual_tracker.update(frame)
+    # def visual_update(self, frame, config):
+    #     bbox_found, bbox_xywh = self.visual_tracker.update(frame)
 
-        bbox = copy.deepcopy(self.bbox)
-        bbox.set_int_xywh(xywh=bbox_xywh,
-                          HEIGHT=config.H_NN_INPUT,
-                          WIDTH=config.W_NN_INPUT)
-        self.set_info(bbox=bbox, is_detect=False, config=config)
+    #     bbox = copy.deepcopy(self.bbox)
+    #     bbox.set_int_xywh(xywh=bbox_xywh,
+    #                       HEIGHT=config.H_NN_INPUT,
+    #                       WIDTH=config.W_NN_INPUT)
+    #     self.set_info(bbox=bbox, is_detect=False, config=config)
 
-        return bbox_found
+    #     return bbox_found
 
     def detection_update(self, bbox, frame, iou, config):
-        '''
-        Re-Initiate visual tracker if box has strayed too much
-        '''
+        # '''
+        # Re-Initiate visual tracker if box has strayed too much
+        # '''
         # if iou < config.DETECTION_INITIALIZE_THRESHOLD:
-        bbox_xywh = bbox.get_int_xywh(HEIGHT=config.H_NN_INPUT,
-                                      WIDTH=config.W_NN_INPUT)
-        self.visual_tracker.init(frame, bbox_xywh)
+        # bbox_xywh = bbox.get_int_xywh(HEIGHT=config.H_NN_INPUT,
+        #                               WIDTH=config.W_NN_INPUT)
+        # self.visual_tracker.init(frame, bbox_xywh)
 
         self.set_info(bbox=bbox, is_detect=True, config=config)
 
     def set_info(self, bbox, is_detect, config):
 
         self.archive += [self.bbox]  # To draw the track only
+        prev_bbox = self.bbox
+
+        '''
+        Update predicted bbox by first order
+        '''
+        self.predicted_bbox = copy.deepcopy(bbox)
+        delta = bbox.center_point - prev_bbox.center_point
+        self.predicted_bbox.xmin += delta[0]
+        self.predicted_bbox.xmax += delta[0]
+        self.predicted_bbox.ymin += delta[1]
+        self.predicted_bbox.ymax += delta[1]
+
         self.bbox = copy.deepcopy(bbox)
 
         point_new_warped = cv2.perspectiveTransform(np.float32([[bbox.proj_point[0:2]]]),
@@ -90,10 +107,10 @@ class Track:
 
         self.point_old_warped = point_new_warped
 
-        if is_detect:
-            self.bbox_cnn = self.bbox
-        else:
-            self.bbox_visual = self.bbox
+        # if is_detect:
+        #     self.bbox_cnn = self.bbox
+        # else:
+        #     self.bbox_visual = self.bbox
 
         self.miss_count = 0
         self.LABELS = config.LABELS
@@ -102,11 +119,11 @@ class Track:
         The class confidences (scaled by object confidence) are accumulated
         along the track for better prediction.
         '''
-        if is_detect:
-            self.cum_confidences += bbox.c * bbox.classes  # Numpy array
-            self.confidence = np.max(self.cum_confidences) / \
-                np.sum(self.cum_confidences)
-            self.label_i = np.argmax(self.cum_confidences)
+        # if is_detect:
+        self.cum_confidences += bbox.c * bbox.classes  # Numpy array
+        self.confidence = np.max(self.cum_confidences) / \
+            np.sum(self.cum_confidences)
+        self.label_i = np.argmax(self.cum_confidences)
 
     @property
     def label_text(self):
@@ -124,7 +141,7 @@ class IOU_Tracker:
 
         for track in self.tracks:
 
-            bbox_found = track.visual_update(frame=frame, config=config)
+            # bbox_found = track.visual_update(frame=frame, config=config)
 
             if is_detect:
                 bbox, iou = self.get_best_bbox(track, bboxes, config)
@@ -165,7 +182,7 @@ class IOU_Tracker:
         '''
         for bbox_check in bboxes:
 
-            iou = IOU_Tracker.bbox_iou(track.bbox, bbox_check)
+            iou = IOU_Tracker.bbox_iou(track.predicted_bbox, bbox_check)
 
             if iou > iou_max:
                 iou_max = iou
@@ -441,9 +458,9 @@ class IOU_Tracker:
             if len(track.archive):
                 if config.SHOW_TRACK:
 
-                    # draw_bbox(frame,
-                    #           bbox=track.bbox,
-                    #           color=config.COLOR_TRACK)
+                    draw_bbox(frame,
+                              bbox=track.predicted_bbox,
+                              color=config.COLOR_BBOX_PREDICTED)
 
                     if track.miss_count:
                         COLOR_TRACK = config.COLOR_TRACK_BROKEN
