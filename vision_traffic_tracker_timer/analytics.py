@@ -62,7 +62,7 @@ class Vehicle_Counter:
                                    (config.W_NN_INPUT, config.H_NN_INPUT))
 
         if is_detect:
-            bboxes = self.cnn.predict(image=frame)
+            bboxes = self.cnn.predict(image=frame_resized)
         else:
             bboxes = []
 
@@ -129,18 +129,21 @@ class Vehicle_Counter:
                 * That gives slightly more error than applying median filter to (x,y) seperately
 
                 '''
+                velocity_kmph = 0
 
-                deltas_meters = np.array([delta for delta in track.deltas_meters
-                                          if delta[0] is not None])
-                x_delta_meters = np.median(deltas_meters[0])
-                y_delta_meters = np.median(deltas_meters[1])
+                if config.IS_MAPPING:
+                    deltas_meters = np.array([delta for delta in track.deltas_meters
+                                              if delta[0] is not None])
+                    x_delta_meters = np.median(deltas_meters[0])
+                    y_delta_meters = np.median(deltas_meters[1])
 
-                r_delta_meters = np.sqrt(x_delta_meters**2 + y_delta_meters**2)
+                    r_delta_meters = np.sqrt(
+                        x_delta_meters**2 + y_delta_meters**2)
 
-                velocity_ms1 = r_delta_meters * config.TRACKING_FPS
-                velocity_kmph = velocity_ms1 * 3.6
+                    velocity_ms1 = r_delta_meters * config.TRACKING_FPS
+                    velocity_kmph = velocity_ms1 * 3.6
 
-                track.velocity_kmph = int(velocity_kmph)
+                    track.velocity_kmph = int(velocity_kmph)
 
                 '''
                 SPACE HEADWAY
@@ -199,12 +202,10 @@ def run_analytics(config):
 
         start_time = time()
         while True:
-            if streamer.current_single_streamer.frame_i == 30 * 30:
-                break
 
             frame, is_detect = streamer.get_frame(config=config)
 
-            if frame is not None:  # Valid frame
+            if frame is not None or streamer.current_single_streamer.frame_i != 30 * 30:  # Valid frame
                 frame = sensor.after_frame(frame=frame,
                                            is_detect=is_detect,
                                            num_frames=streamer.current_single_streamer.num_frames,

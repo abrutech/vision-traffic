@@ -56,6 +56,7 @@ class Config():
         self.COLOR_TRACK = (0, 255, 255)
         self.COLOR_TRACK_BROKEN = (0, 0, 0)
 
+        self.IS_MAPPING = False
         self.PIXELS_PER_METER = 100
         self.MAP_MATRIX = np.identity(3, dtype=np.float32)  # [0,1] -> ppm
         self.WARP_MATRIX = np.identity(3, dtype=np.float32)  # [0,1] -> ppm
@@ -75,7 +76,7 @@ class Config():
         self.MISSED_BBOX_ENLARGE_FACTOR = 1.5
         self.SPEED_FACTOR_X = 1
         self.SPEED_FACTOR_Y = 1.5
-        self.GHOST_BOX_DURATIONS = [3, 3, 4, 15]
+        self.GHOST_BOX_DURATIONS = [12, 12, 16, 40]
 
         '''
         Visual Tracker choices:

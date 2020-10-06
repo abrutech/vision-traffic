@@ -150,6 +150,7 @@ class Single_Video_Streamer:
         config.PROJ_START_TRACK_LINES = config.PROJ_COUNTING_LINES.copy()
         config.PROJ_START_TRACK_LINES[:, 2] = c_new
 
+        config.IS_MAPPING = self.IS_MAPPING
         if not self.IS_MAPPING:
             return
         '''
