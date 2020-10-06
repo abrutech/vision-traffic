@@ -89,7 +89,7 @@ class Vehicle_Counter:
             Hold ghost tracks to prevent double counting
             '''
 
-            if track.left_count > config.GHOST_BOX_DURATIONS[track.label_i]:
+            if track.left_count > config.GHOST_BOX_DURATIONS_FRAMES[track.label_i]:
                 self.tracker.tracks_leaving.remove(track)
                 continue
 

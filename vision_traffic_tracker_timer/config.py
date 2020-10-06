@@ -76,7 +76,9 @@ class Config():
         self.MISSED_BBOX_ENLARGE_FACTOR = 1.5
         self.SPEED_FACTOR_X = 1
         self.SPEED_FACTOR_Y = 1.5
-        self.GHOST_BOX_DURATIONS = [12, 12, 16, 40]
+        self.GHOST_BOX_DURATIONS_SECONDS = [0.2, 0.3, 0.3, 0.5]
+        self.GHOST_BOX_DURATIONS_FRAMES = np.int32(
+            np.array(self.GHOST_BOX_DURATIONS_SECONDS) * self.TRACKING_FPS)
 
         '''
         Visual Tracker choices:
@@ -111,7 +113,7 @@ class Config():
 
         self.num_cycles = 0
 
-    @property
+    @ property
     def LINE_THICKNESS(self):
         return max([self.H_SHOW/500, 1])
 
@@ -186,7 +188,7 @@ class Phase:
         '''
         Get criical flow. Two possible ways:
 
-        1. Divide counts by cycle time (or not divide at all). 
+        1. Divide counts by cycle time (or not divide at all).
             * Corresponds to hourly volumes through the lanes.
         2. Divide counts by last green time.
             * Corresponds to actual dynamic flows through the lanes.
@@ -194,17 +196,17 @@ class Phase:
         Pros & Cons:
             * (1) is as in webster's method. Suitable for static timing
               because phase timing doesn't change throughout the day.
-            * But when dynamically done in a scenario where two phases (A,B) 
+            * But when dynamically done in a scenario where two phases (A,B)
               are equally congested, phase (A) that got highest time in
-              last cycle would have allowed more vehicles. 
+              last cycle would have allowed more vehicles.
             * Then (1) would allocate more time to (A), which would
               result in (A) sending more vehicles and (B) forming a snake.
               In next cycle (A) gets even more time.
             * Hence (1) is divergent.
 
             * (2) would allocate equal ratios to (A) and (B) if flows are equal.
-            * If a phase (C) gets more time and does not send propotionally more 
-              vehicles, its time would get reduced. 
+            * If a phase (C) gets more time and does not send propotionally more
+              vehicles, its time would get reduced.
             * (2) gives error correction, but oscillations are possible.
         '''
         self.cycle_measure = self.cycle_critical_pcu / self.green_dynamic
