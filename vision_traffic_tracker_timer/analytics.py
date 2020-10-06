@@ -94,25 +94,27 @@ class Vehicle_Counter:
                 continue
 
             elif track.left_count == 0:
-                x_center = (track.bbox.xmax +
-                            track.bbox.xmin)/2
-                lane_name = ''
-
-                lanes[track.leaving_lane_i].type_counts[track.label_i] += 1
+                '''
+                Counting
+                '''
+                lane = lanes[track.leaving_lane_i]
+                lane.type_counts[track.label_i] += 1
 
                 '''
                 TIME HEADWAY
 
                 * Time elapsed (seconds) between front bumper of previous vehicle
-                    and front bumper of this vehicle crossing a line
+                    and front bumper of this vehicle crossing counting line
+                * In the same lane
                 '''
                 frame_i = self.streamer.current_single_streamer.frame_i
-                seconds = frame_i / self.streamer.current_single_streamer.VIDEO_FPS
-                time = str(datetime.timedelta(seconds=seconds))
-                time_headway = seconds - self.prev_seconds
-                self.prev_seconds = seconds
+                timestamp_s = frame_i / self.streamer.current_single_streamer.VIDEO_FPS
 
-                track.time_headway_s = time_headway
+                track.time_headway_s = timestamp_s - lane.prev_vehicle_timestamp_s
+                track.prev_vehicle_label_text = lane.prev_vehicle_label_text
+
+                lane.prev_vehicle_timestamp_s = timestamp_s
+                lane.prev_vehicle_label_text = track.label_text
 
                 '''
                 VELOCITY
@@ -129,7 +131,6 @@ class Vehicle_Counter:
                 * That gives slightly more error than applying median filter to (x,y) seperately
 
                 '''
-                velocity_kmph = 0
 
                 if config.IS_MAPPING:
                     deltas_meters = np.array([delta for delta in track.deltas_meters
@@ -156,12 +157,7 @@ class Vehicle_Counter:
                 '''
                 WRITE TO DATABASE
                 '''
-
-                label = config.LABELS[track.label_i]
-                row = [time, frame_i, label, lane_name,
-                       time_headway, velocity_kmph]
-
-                csv_writer.writerow(row)
+                timestamp_str = str(datetime.timedelta(seconds=timestamp_s))
 
             track.left_count += 1
 

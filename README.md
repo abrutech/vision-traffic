@@ -1,10 +1,8 @@
 ## TODO
-- Fix and test horizontal and vertical line limits
-- Make ghost box durations propotional to FPS and vehicle size
-- Lane based headways
 - SqlLite database for per-vehicle
 - Density measurement
 - Aggregate dataset
+- Space headways
 - Queue Length
 
 

@@ -138,12 +138,13 @@ class Lane:
         self.name = name
         self.phase = phase
         self.adjustment = adjustment
+        self.line_points = line_points
 
         self.cycle_measure = 0
         self.counts = counts
         self.type_counts = type_counts
-
-        self.line_points = line_points
+        self.prev_vehicle_label_text = ''
+        self.prev_vehicle_timestamp_s = 0
 
 
 class Lane_Group:

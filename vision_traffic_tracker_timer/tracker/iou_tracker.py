@@ -54,7 +54,7 @@ class Track:
         self.velocity_kmph = 0
         self.time_headway_s = 0
         self.space_headway_m = 0
-        self.prev_vehicle_index = 0
+        self.prev_vehicle_label_text = ''
 
     # def visual_update(self, frame, config):
     #     bbox_found, bbox_xywh = self.visual_tracker.update(frame)
@@ -420,10 +420,10 @@ class IOU_Tracker:
                 '''
                 GHOST BOXES (White)
                 '''
-                text = f"{LABELS[track.label_i]} {config.LANE_LABELS[track.leaving_lane_i]}"
+                text = f"{LABELS[track.label_i]} {config.LANE_LABELS[track.leaving_lane_i]}, {track.time_headway_s:.1f}s"
 
                 if track.velocity_kmph != 0:
-                    text += f" {track.velocity_kmph} kmph, {track.time_headway_s:.2f} s"
+                    text += f" {track.velocity_kmph} kmph"
 
                 if config.SHOW_BBOX_GHOST:
                     if track.left_count > 0:
