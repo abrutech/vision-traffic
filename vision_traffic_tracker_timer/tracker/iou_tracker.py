@@ -372,8 +372,8 @@ class IOU_Tracker:
                 p1 = (0, -c/b)
                 p2 = (1, -c/b)
             elif b == 0:
-                p1 = (1, -c/a)
-                p2 = (0, -c/a)
+                p1 = (-c/a, 0)
+                p2 = (-c/a, 1)
             else:              # default: set x,y = 0
                 p1 = (0, -c/b)
                 p2 = (-c/a, 0)
