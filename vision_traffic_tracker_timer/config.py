@@ -111,6 +111,10 @@ class Config():
         self.PROJ_START_TRACK_LINES = None
         self.COUNTING_LINE_LANES = None
 
+        self.SQL_DB_PATH_PREFIX = 'data/log/db/'
+        self.SQL_CONN = None
+        self.SQL_CURSOR = None
+
         self.num_cycles = 0
 
     @ property

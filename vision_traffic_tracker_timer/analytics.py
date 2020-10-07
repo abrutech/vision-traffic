@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 '''
-Given a directory of videos, save analytics to CSV file
+Given a directory of videos, print analytics in terminal
 '''
 
 import os
@@ -11,8 +11,7 @@ import logging
 import cv2
 import numpy as np
 import copy
-import csv
-import datetime
+import time
 
 from cnn.yolov2 import CNN
 from config import config
@@ -21,7 +20,6 @@ from tracker.iou_tracker import IOU_Tracker
 from timer.delta_timer import Timer
 from sensor.weighted_flow_sensor import Weighted_Flow_Sensor
 from config import Lane
-from time import time
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2019, Final Year Project"
@@ -48,7 +46,7 @@ class Vehicle_Counter:
         self.streamer = streamer
         self.prev_seconds = 0
 
-    def after_frame(self, frame, is_detect, num_frames, lanes, csv_writer, config):
+    def after_frame(self, frame, is_detect, num_frames, lanes, config):
         '''
         Gamma correction
         '''
@@ -77,12 +75,11 @@ class Vehicle_Counter:
                                                lanes=lanes,
                                                config=config)  # self.cnn.LABELS
         self.update_lane_measures(lanes=lanes,
-                                  csv_writer=csv_writer,
                                   config=config)
 
         return frame
 
-    def update_lane_measures(self, lanes, csv_writer, config):
+    def update_lane_measures(self, lanes, config):
         for track in self.tracker.tracks_leaving:
 
             '''
@@ -157,7 +154,20 @@ class Vehicle_Counter:
                 '''
                 WRITE TO DATABASE
                 '''
-                timestamp_str = str(datetime.timedelta(seconds=timestamp_s))
+                timestamp_str = time.strftime('%H:%M:%S',
+                                              time.gmtime(timestamp_s))
+
+                print('\n')
+                print(track.label_text.upper())
+                print('------------------------------')
+                print('Lane             : ', lane.name)
+                print('Speed            : ', track.velocity_kmph, 'km/h')
+                print('Time Headway     : ',
+                      f"{track.time_headway_s:.1f}", 's')
+                print('Previous Vehicle : ',
+                      track.prev_vehicle_label_text.upper())
+                print('Frame            : ', frame_i)
+                print('Timestamp        : ', timestamp_str)
 
             track.left_count += 1
 
@@ -172,8 +182,6 @@ class Vehicle_Counter:
 
 
 def run_analytics(config):
-
-    csv_path = 'data/log/per_vehicle.csv'
 
     streamer = Multiple_Video_Streamer(config=config)
 
@@ -191,73 +199,67 @@ def run_analytics(config):
     if config.SAVE_TRACKING_FRAMES:
         save_count = 0
 
-    with open(csv_path, 'w', newline='') as csv_f:
-        csv_writer = csv.writer(csv_f)
-        csv_writer.writerow(['time', 'frame_i', 'type',
-                             'lane', 'time_headway', 'velocity'])
+    start_time = time.time()
+    while True:
 
-        start_time = time()
-        while True:
+        frame, is_detect = streamer.get_frame(config=config)
 
-            frame, is_detect = streamer.get_frame(config=config)
+        if frame is not None or streamer.current_single_streamer.frame_i != 30 * 30:  # Valid frame
+            frame = sensor.after_frame(frame=frame,
+                                       is_detect=is_detect,
+                                       num_frames=streamer.current_single_streamer.num_frames,
+                                       lanes=streamer.current_single_streamer.LANES,
+                                       config=config)
 
-            if frame is not None or streamer.current_single_streamer.frame_i != 30 * 30:  # Valid frame
-                frame = sensor.after_frame(frame=frame,
-                                           is_detect=is_detect,
-                                           num_frames=streamer.current_single_streamer.num_frames,
-                                           lanes=streamer.current_single_streamer.LANES,
-                                           csv_writer=csv_writer,
-                                           config=config)
+            if config.SAVE_TRACKING_FRAMES:
+                if streamer.current_single_streamer.IS_MAPPING:
+                    warped_frame = cv2.warpPerspective(frame,
+                                                       config.WARP_MATRIX,
+                                                       (config.W_WARPED, config.H_WARPED))
+                    cv2.imwrite(config.LOG_PATH + 'warped_frames/' + streamer.current_single_streamer.filename +
+                                str(save_count) + '.jpg', warped_frame)
 
-                if config.SAVE_TRACKING_FRAMES:
-                    if streamer.current_single_streamer.IS_MAPPING:
-                        warped_frame = cv2.warpPerspective(frame,
-                                                           config.WARP_MATRIX,
-                                                           (config.W_WARPED, config.H_WARPED))
-                        cv2.imwrite(config.LOG_PATH + 'warped_frames/' + streamer.current_single_streamer.filename +
-                                    str(save_count) + '.jpg', warped_frame)
+                    '''
+                    Draw quadrangle on frame
+                    '''
+                    points = streamer.current_single_streamer.POINTS_IN * np.array([config.W_SHOW,
+                                                                                    config.H_SHOW])
+                    points = points.astype(np.int32).reshape((-1, 1, 2))
 
-                        '''
-                        Draw quadrangle on frame
-                        '''
-                        points = streamer.current_single_streamer.POINTS_IN * np.array([config.W_SHOW,
-                                                                                        config.H_SHOW])
-                        points = points.astype(np.int32).reshape((-1, 1, 2))
+                    cv2.polylines(img=frame,
+                                  pts=[points],
+                                  isClosed=True,
+                                  color=(153, 153, 255),
+                                  thickness=2)
+                cv2.imwrite(config.LOG_PATH + 'debug_frames/' + streamer.current_single_streamer.filename +
+                            str(save_count) + '.jpg', frame)
 
-                        cv2.polylines(img=frame,
-                                      pts=[points],
-                                      isClosed=True,
-                                      color=(153, 153, 255),
-                                      thickness=2)
-                    cv2.imwrite(config.LOG_PATH + 'debug_frames/' + streamer.current_single_streamer.filename +
-                                str(save_count) + '.jpg', frame)
+                save_count += 1
+            if config.SAVE_TRACKING_VIDEO:
+                streamer.current_single_streamer.video_writer.write(frame)
+            if config.SHOW_TRACKING:
+                cv2.imshow('Tracking', frame)
+                cv2.waitKey(25)
 
-                    save_count += 1
-                if config.SAVE_TRACKING_VIDEO:
-                    streamer.current_single_streamer.video_writer.write(frame)
-                if config.SHOW_TRACKING:
-                    cv2.imshow('Tracking', frame)
-                    cv2.waitKey(25)
+        else:   # Video done
+            if not streamer.is_last_video(config):  # This video done
 
-            else:   # Video done
-                if not streamer.is_last_video(config):  # This video done
+                sensor.after_video()
+                print('Video: ', streamer.current_single_streamer.filename)
+                streamer.next_video(config=config)
+                continue
 
-                    sensor.after_video()
-                    print('Video: ', streamer.current_single_streamer.filename)
-                    streamer.next_video(config=config)
-                    continue
+            else:  # All videos done
+                sensor.after_cycle(streamer.current_single_streamer.LANES,
+                                   config)
 
-                else:  # All videos done
-                    sensor.after_cycle(streamer.current_single_streamer.LANES,
-                                       config)
+                print("All Videos Done")
+                streamer.reset()
+                cv2.destroyAllWindows()
+                break
+    end_time = time.time()
 
-                    print("All Videos Done")
-                    streamer.reset()
-                    cv2.destroyAllWindows()
-                    break
-        end_time = time()
-
-        print("Time taken: ", end_time-start_time)
+    print("Time taken: ", end_time-start_time)
 
 
 if __name__ == "__main__":
