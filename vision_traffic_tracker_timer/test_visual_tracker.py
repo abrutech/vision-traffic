@@ -11,7 +11,7 @@ import datetime
 
 from cnn.yolov2 import CNN
 from config import config
-from video_streamers.video_streamers import Single_Video_Streamer, Multiple_Video_Streamer, Frame_Streamer
+from video_streamers.video_streamers import Single_Video_Streamer, Files_Manager, Frame_Streamer
 from tracker.iou_tracker import IOU_Tracker
 from timer.delta_timer import Timer
 from sensor.weighted_flow_sensor import Weighted_Flow_Sensor

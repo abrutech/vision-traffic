@@ -18,11 +18,11 @@ __status__ = "Research"
 
 class Config():
     def __init__(self):
-        self.DEBUG = False
         self.PRINT_DEBUG_LOG = False
         self.SHOW_TRACKING = True
         self.SAVE_TRACKING_VIDEO = True
         self.SAVE_TRACKING_FRAMES = True
+        self.SAVE_WARPED_FRAMES = False
 
         self.FRAME_STREAM_PREFIX = 'data/frames_input/debug_'
         self.FRAME_STREAM_POSTFIX = '.jpg'
@@ -30,11 +30,11 @@ class Config():
         self.FRAME_STREAM_SAVE_PREFIX = 'data/log/tracked_frames/'
 
         self.SHOW_TRACK = True
-        self.SHOW_BBOX_DETECTED = True
+        self.SHOW_DETECTIONS = True
         self.SHOW_BBOX_VISUAL = True
         self.SHOW_BBOX_LEAVING = True
         self.SHOW_BBOX_GHOST = False
-        self.SHOW_TRACKING_REGIONS = True
+        self.SHOW_COUNTING_LINES = True
         self.SHOW_LANES = True
 
         self.MQTT_PUBLISH = False
@@ -65,6 +65,7 @@ class Config():
 
         self.NUM_LAST_VELOCITY_FRAMES = 10
 
+        self.STREAM_NAME = None
         self.FLOW_DIRECTION = None
         self.COUNT_DIR_CHECK_POINT = np.array([0.5, 7/8, 1])
         self.START_TRACK_OFFSET = 1/20

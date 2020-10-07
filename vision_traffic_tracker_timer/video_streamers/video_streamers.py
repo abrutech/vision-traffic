@@ -20,48 +20,48 @@ __email__ = "abarajithan07@gmail.com"
 __status__ = "Research"
 
 
-class Single_Video_Streamer:
+class Streamer:
     '''
-    Reads a video from given path and returns a frame whenever requested. Returns None at the end of video
+    Base class that defines a streamer (video file / stream)
     '''
 
-    def __init__(self, file_path, config):
-        self.FILE_PATH = file_path
+    def __init__(self,
+                 STREAM_NAME,
+                 WIDTH,
+                 HEIGHT,
+                 VIDEO_FPS,
+                 NUM_FRAMES,
+                 LANES,
+                 COUNTING_LINES_DICT,
+                 FLOW_DIRECTION_POINTS,
+                 IS_MAPPING,
+                 POINTS_IN,
+                 W_ROAD_METERS,
+                 H_ROAD_METERS,
+                 config):
 
-        self.FLOW_DIRECTION_POINTS = None
-        self.IS_MAPPING = None
-        self.POINTS_IN = None
-        self.W_ROAD_METERS = None
-        self.H_ROAD_METERS = None
+        self.STREAM_NAME = STREAM_NAME
+        self.WIDTH = WIDTH
+        self.HEIGHT = HEIGHT
+        self.VIDEO_FPS = VIDEO_FPS
+        self.NUM_FRAMES = NUM_FRAMES
 
-        self.LANES = []
-        # [{line_points:[(),()], lane_labels:['','']}, {}]
-        self.COUNTING_LINES_DICT = []
+        self.LANES = LANES
+        self.COUNTING_LINES_DICT = COUNTING_LINES_DICT
+        self.FLOW_DIRECTION_POINTS = FLOW_DIRECTION_POINTS
+        self.IS_MAPPING = IS_MAPPING
+        self.POINTS_IN = POINTS_IN
+        self.W_ROAD_METERS = W_ROAD_METERS
+        self.H_ROAD_METERS = H_ROAD_METERS
 
-        self.filename = os.path.basename(self.FILE_PATH)
-        self.video = cv2.VideoCapture(self.FILE_PATH)
-
-        self.num_frames = self.video.get(cv2.CAP_PROP_FRAME_COUNT)
-        self.VIDEO_FPS = self.video.get(cv2.CAP_PROP_FPS)
-        self.WIDTH = self.video.get(cv2.CAP_PROP_FRAME_WIDTH)
-        self.HEIGHT = self.video.get(cv2.CAP_PROP_FRAME_HEIGHT)
-
-        self.frame_i = -1
         self.DETECTION_FPS_FACTOR = int(self.VIDEO_FPS/config.DETECTION_FPS)
         self.TRACKING_FPS_FACTOR = int(self.VIDEO_FPS/config.TRACKING_FPS)
+        self.frame_i = -1
         self.video_writer = None
 
-        self.way_n = None
-        for way_n in ('n', 'e', 'w', 's'):
-            if way_n in self.filename:
-                self.way_n = way_n
-
-    def set_params(self, config):
-
-        config.LANE_LABELS = [lane.name for lane in self.LANES]
-
         vector = self.FLOW_DIRECTION_POINTS[1] - self.FLOW_DIRECTION_POINTS[0]
-        config.FLOW_DIRECTION = vector / np.linalg.norm(vector)
+        self.FLOW_DIRECTION = vector / np.linalg.norm(vector)
+        self.LANE_LABELS = [lane.name for lane in self.LANES]
 
         '''
         Convert and save all Lane line limits into projective cross product form
@@ -91,7 +91,7 @@ class Single_Video_Streamer:
         orientation = np.einsum('aic,c->ai', proj_lines, [-1, -1, 1])
         proj_lines[orientation > 0] *= -1
 
-        config.PROJ_LANE_LINES = proj_lines
+        self.PROJ_LANE_LINES = proj_lines
 
         '''
         Convert counting lines to projective lines,
@@ -99,7 +99,7 @@ class Single_Video_Streamer:
         '''
 
         proj_counting_lines = []
-        config.COUNTING_LINE_LANES = []
+        self.COUNTING_LINE_LANES = []
 
         for line in self.COUNTING_LINES_DICT:
             p1, p2 = line['line_points']
@@ -119,17 +119,17 @@ class Single_Video_Streamer:
 
             proj_counting_lines += [cross]
 
-            config.COUNTING_LINE_LANES += [[config.LANE_LABELS.index(
-                lane_label) for lane_label in line['lane_labels']]]
+            self.COUNTING_LINE_LANES += [[config.LANE_LABELS.index(lane_label)
+                                          for lane_label in line['lane_labels']]]
 
-        config.PROJ_COUNTING_LINES = np.array(proj_counting_lines)
+        self.PROJ_COUNTING_LINES = np.array(proj_counting_lines)
 
-        a = config.PROJ_COUNTING_LINES[:, 0]
-        b = config.PROJ_COUNTING_LINES[:, 1]
-        c = config.PROJ_COUNTING_LINES[:, 2]
+        a = self.PROJ_COUNTING_LINES[:, 0]
+        b = self.PROJ_COUNTING_LINES[:, 1]
+        c = self.PROJ_COUNTING_LINES[:, 2]
 
         c_offset = c + config.START_TRACK_OFFSET/2 * np.sqrt(a**2 + b**2)
-        config.PROJ_COUNTING_LINES[:, 2] = c_offset
+        self.PROJ_COUNTING_LINES[:, 2] = c_offset
 
         '''
         Lines for start tracking
@@ -147,10 +147,9 @@ class Single_Video_Streamer:
 
         c_new = c + config.START_TRACK_OFFSET * np.sqrt(a**2 + b**2)
 
-        config.PROJ_START_TRACK_LINES = config.PROJ_COUNTING_LINES.copy()
-        config.PROJ_START_TRACK_LINES[:, 2] = c_new
+        self.PROJ_START_TRACK_LINES = self.PROJ_COUNTING_LINES.copy()
+        self.PROJ_START_TRACK_LINES[:, 2] = c_new
 
-        config.IS_MAPPING = self.IS_MAPPING
         if not self.IS_MAPPING:
             return
         '''
@@ -164,8 +163,8 @@ class Single_Video_Streamer:
             [0, self.H_ROAD_METERS]])
         points_warped = points_meters * config.PIXELS_PER_METER
 
-        config.MAP_MATRIX = cv2.getPerspectiveTransform(points_in,
-                                                        points_warped)
+        self.MAP_MATRIX = cv2.getPerspectiveTransform(points_in,
+                                                      points_warped)
 
         '''
         Calculate Matrix to warp an image for debugging
@@ -182,10 +181,63 @@ class Single_Video_Streamer:
 
         T = np.array([[1, 0, x_offset], [0, 1, y_offset], [0, 0, 1]])
 
-        config.WARP_MATRIX = np.dot(T, warp_perspective_matrix)
+        self.WARP_MATRIX = np.dot(T, warp_perspective_matrix)
 
-        config.W_WARPED = int(w_road * 3)
-        config.H_WARPED = int(h_road * 8)
+        self.W_WARPED = int(w_road * 3)
+        self.H_WARPED = int(h_road * 8)
+
+    def get_frame(self):
+        pass
+
+    def update_config(self, config):
+        config.STREAM_NAME = self.STREAM_NAME
+        config.LANES = self.LANES
+        config.FLOW_DIRECTION = self.FLOW_DIRECTION
+        config.LANE_LABELS = self.LANE_LABELS
+        config.PROJ_LANE_LINES = self.PROJ_LANE_LINES
+        config.COUNTING_LINE_LANES = self.COUNTING_LINE_LANES
+        config.PROJ_COUNTING_LINES = self.PROJ_COUNTING_LINES
+        config.PROJ_START_TRACK_LINES = self.PROJ_START_TRACK_LINES
+        config.IS_MAPPING = self.IS_MAPPING
+        config.MAP_MATRIX = self.MAP_MATRIX
+        config.WARP_MATRIX = self.WARP_MATRIX
+        config.W_WARPED = self.W_WARPED
+        config.H_WARPED = self.H_WARPED
+
+
+class File_Streamer (Streamer):
+    '''
+    Reads a video from given path and returns a frame whenever requested. Returns None at the end of video
+    '''
+
+    def __init__(self,
+                 FILE_PATH,
+
+                 LANES,
+                 COUNTING_LINES_DICT,
+                 FLOW_DIRECTION_POINTS,
+                 IS_MAPPING,
+                 POINTS_IN,
+                 W_ROAD_METERS,
+                 H_ROAD_METERS,
+                 config):
+
+        self.video = cv2.VideoCapture(FILE_PATH)
+
+        super().__init__(STREAM_NAME=os.path.splitext(os.path.basename(FILE_PATH))[0],
+                         WIDTH=self.video.get(cv2.CAP_PROP_FRAME_WIDTH),
+                         HEIGHT=self.video.get(cv2.CAP_PROP_FRAME_HEIGHT),
+                         VIDEO_FPS=self.video.get(cv2.CAP_PROP_FPS),
+                         NUM_FRAMES=self.video.get(cv2.CAP_PROP_FRAME_COUNT),
+
+                         LANES=LANES,
+                         COUNTING_LINES_DICT=COUNTING_LINES_DICT,
+                         FLOW_DIRECTION_POINTS=FLOW_DIRECTION_POINTS,
+                         IS_MAPPING=IS_MAPPING,
+                         POINTS_IN=POINTS_IN,
+                         W_ROAD_METERS=W_ROAD_METERS,
+                         H_ROAD_METERS=H_ROAD_METERS,
+                         config=config)
 
     def get_frame(self, config):
         is_detect = False
@@ -207,11 +259,11 @@ class Single_Video_Streamer:
         return frame, is_detect
 
 
-class Multiple_Video_Streamer:
+class Files_Manager:
     def __init__(self, config):
 
         self.video_i = 0
-        self.current_single_streamer = None
+        self.streamer = None
         self.video_writer = None
 
         self.streamers = []
@@ -220,25 +272,26 @@ class Multiple_Video_Streamer:
         self.next_video(config=config)
 
     def next_video(self, config):
-        self.current_single_streamer = self.streamers[self.video_i]
-        self.current_single_streamer.set_params(config=config)
+        self.streamer = self.streamers[self.video_i]
+        self.streamer.update_config(config)
         self.video_i += 1
         print(
-            f"Starting new video: {self.current_single_streamer.filename}. Frame count is {self.current_single_streamer.num_frames}")
+            f"Starting new video: {config.STREAM_NAME}. Frame count is {self.streamer.NUM_FRAMES}")
 
         if config.SAVE_TRACKING_VIDEO:
-            if self.current_single_streamer.video_writer is not None:
-                self.current_single_streamer.video_writer.release()
-            vw = cv2.VideoWriter(config.LOG_PATH + 'out_' + self.current_single_streamer.filename + '.avi',
+            if self.streamer.video_writer is not None:
+                self.streamer.video_writer.release()
+
+            vw = cv2.VideoWriter(config.LOG_PATH + 'out_' + config.STREAM_NAME + '.avi',
                                  cv2.VideoWriter_fourcc(*'XVID'),
                                  float(config.TRACKING_FPS),  # FPS
                                  (config.W_SHOW, config.H_SHOW))  # Size
-            self.current_single_streamer.video_writer = vw
+            self.streamer.video_writer = vw
 
         return 0
 
     def get_frame(self, config):
-        return self.current_single_streamer.get_frame(config=config)
+        return self.streamer.get_frame(config=config)
 
     def reset(self):
         self.video_i = 0
@@ -252,45 +305,47 @@ class Multiple_Video_Streamer:
         video_config = json.load(open(config.VIDEO_CONFIG_PATH, 'r'))
 
         for video in video_config['videos']:
-            single_streamer = Single_Video_Streamer(file_path=video['path'],
-                                                    config=config)
-            for lane in video['lanes']:
-                single_streamer.LANES += [Lane(name=lane['label'],
-                                               line_points=lane['line_points'],
-                                               type_counts=len(config.LABELS) * [0])]
 
-            single_streamer.COUNTING_LINES_DICT = video['counting_lines']
-            single_streamer.FLOW_DIRECTION_POINTS = np.array([video['flow_direction']['from_point'],
-                                                              video['flow_direction']['to_point']])
+            FILE_PATH = video['path']
 
-            if video['is_mapping']:
-                single_streamer.IS_MAPPING = video['is_mapping']
-                single_streamer.W_ROAD_METERS = video['rectangle_meters']['width']
-                single_streamer.H_ROAD_METERS = video['rectangle_meters']['height']
+            LANES = [Lane(name=lane['label'],
+                          line_points=lane['line_points'],
+                          type_counts=len(config.LABELS) * [0])
+                     for lane in video['lanes']]
 
-                points = []
-                points += [video['quadrangle']['top_left']]
-                points += [video['quadrangle']['top_right']]
-                points += [video['quadrangle']['bottom_right']]
-                points += [video['quadrangle']['bottom_left']]
+            COUNTING_LINES_DICT = video['counting_lines']
 
-                single_streamer.POINTS_IN = np.float32(points)
+            FLOW_DIRECTION_POINTS = np.array([video['flow_direction']['from_point'],
+                                              video['flow_direction']['to_point']])
+            IS_MAPPING = video['is_mapping']
 
-            self.streamers += [single_streamer]
+            if IS_MAPPING:
+                W_ROAD_METERS = video['rectangle_meters']['width']
+                H_ROAD_METERS = video['rectangle_meters']['height']
 
+                POINTS_IN = []
+                POINTS_IN += [video['quadrangle']['top_left']]
+                POINTS_IN += [video['quadrangle']['top_right']]
+                POINTS_IN += [video['quadrangle']['bottom_right']]
+                POINTS_IN += [video['quadrangle']['bottom_left']]
 
-class Frame_Streamer:
-    def __init__(self, prefix, i, postfix):
-        self.prefix = prefix
-        self.postfix = postfix
-        self.i = i
+                POINTS_IN = np.float32(POINTS_IN)
 
-    def get_frame(self):
-        path = self.prefix+str(self.i)+self.postfix
-        print(path)
-        frame = cv2.imread(path)
+            else:
+                W_ROAD_METERS = None
+                H_ROAD_METERS = None
+                POINTS_IN = None
 
-        return frame
+            streamer = File_Streamer(FILE_PATH=FILE_PATH,
+                                     LANES=LANES,
+                                     COUNTING_LINES_DICT=COUNTING_LINES_DICT,
+                                     FLOW_DIRECTION_POINTS=FLOW_DIRECTION_POINTS,
+                                     IS_MAPPING=IS_MAPPING,
+                                     POINTS_IN=POINTS_IN,
+                                     W_ROAD_METERS=W_ROAD_METERS,
+                                     H_ROAD_METERS=H_ROAD_METERS,
+                                     config=config)
+            self.streamers += [streamer]
 
 
 def extract_frames(video_path, save_path, FPS_FACTOR):

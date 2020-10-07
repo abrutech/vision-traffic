@@ -5,20 +5,16 @@ Given a directory of videos, print analytics in terminal
 
 import os
 import sys
-from glob import glob
-from pprint import pprint
 import logging
 import cv2
 import numpy as np
-import copy
 import time
 
 from cnn.yolov2 import CNN
 from config import config
-from video_streamers.video_streamers import Single_Video_Streamer, Multiple_Video_Streamer, Frame_Streamer
+from video_streamers.video_streamers import File_Streamer, Files_Manager
 from tracker.iou_tracker import IOU_Tracker
-from timer.delta_timer import Timer
-from sensor.weighted_flow_sensor import Weighted_Flow_Sensor
+from sensor.vehicle_counter import Vehicle_Counter
 from config import Lane
 
 __author__ = "Abarajithan G"
@@ -33,157 +29,9 @@ os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
 logging.getLogger('tensorflow').setLevel(logging.FATAL)
 
 
-class Vehicle_Counter:
-    def __init__(self,
-                 cnn,
-                 tracker,
-                 streamer,
-                 config
-                 ):
-        self.cnn = cnn
-        self.tracker = tracker
-        self.num_cycles = 0
-        self.streamer = streamer
-        self.prev_seconds = 0
-
-    def after_frame(self, frame, is_detect, num_frames, lanes, config):
-        '''
-        Gamma correction
-        '''
-        if frame is None:
-            return
-
-        frame_gamma = copy.deepcopy(frame)
-        frame_gamma = 255 * (frame_gamma/255)**(1/config.GAMMA)
-        frame_gamma = frame_gamma.astype(np.uint8)
-        frame_resized = cv2.resize(frame_gamma,
-                                   (config.W_NN_INPUT, config.H_NN_INPUT))
-
-        if is_detect:
-            bboxes = self.cnn.predict(image=frame_resized)
-        else:
-            bboxes = []
-
-        self.tracker.track(bboxes=bboxes,
-                           frame=frame_resized,
-                           is_detect=is_detect,
-                           config=config)
-
-        if config.SHOW_TRACKING:
-            frame = self.tracker.draw_tracking(frame, bboxes,
-                                               LABELS=self.cnn.LABELS,
-                                               lanes=lanes,
-                                               config=config)  # self.cnn.LABELS
-        self.update_lane_measures(lanes=lanes,
-                                  config=config)
-
-        return frame
-
-    def update_lane_measures(self, lanes, config):
-        for track in self.tracker.tracks_leaving:
-
-            '''
-            Hold ghost tracks to prevent double counting
-            '''
-
-            if track.left_count > config.GHOST_BOX_DURATIONS_FRAMES[track.label_i]:
-                self.tracker.tracks_leaving.remove(track)
-                continue
-
-            elif track.left_count == 0:
-                '''
-                Counting
-                '''
-                lane = lanes[track.leaving_lane_i]
-                lane.type_counts[track.label_i] += 1
-
-                '''
-                TIME HEADWAY
-
-                * Time elapsed (seconds) between front bumper of previous vehicle
-                    and front bumper of this vehicle crossing counting line
-                * In the same lane
-                '''
-                frame_i = self.streamer.current_single_streamer.frame_i
-                timestamp_s = frame_i / self.streamer.current_single_streamer.VIDEO_FPS
-
-                track.time_headway_s = timestamp_s - lane.prev_vehicle_timestamp_s
-                track.prev_vehicle_label_text = lane.prev_vehicle_label_text
-
-                lane.prev_vehicle_timestamp_s = timestamp_s
-                lane.prev_vehicle_label_text = track.label_text
-
-                '''
-                VELOCITY
-
-                * After every tracking update, representative point of bbox is transformed
-                    to warped space where pixels are propotional to meters
-                * Warped_point (x,y) is subtrated from previous warped point to get delta_meters
-                * Last N delta_meters are stored in a track
-                * Median filter is applied to x, y coordinates seperately to find average
-                * m/s is converted to kmph
-
-                NOTE:
-                * Experimented with applying median filter to r = sqrt(x**2 + y**2)
-                * That gives slightly more error than applying median filter to (x,y) seperately
-
-                '''
-
-                if config.IS_MAPPING:
-                    deltas_meters = np.array([delta for delta in track.deltas_meters
-                                              if delta[0] is not None])
-                    x_delta_meters = np.median(deltas_meters[0])
-                    y_delta_meters = np.median(deltas_meters[1])
-
-                    r_delta_meters = np.sqrt(
-                        x_delta_meters**2 + y_delta_meters**2)
-
-                    velocity_ms1 = r_delta_meters * config.TRACKING_FPS
-                    velocity_kmph = velocity_ms1 * 3.6
-
-                    track.velocity_kmph = int(velocity_kmph)
-
-                '''
-                SPACE HEADWAY
-                '''
-
-                '''
-                DENSITY
-                '''
-
-                '''
-                WRITE TO DATABASE
-                '''
-                timestamp_str = time.strftime('%H:%M:%S',
-                                              time.gmtime(timestamp_s))
-
-                print('\n')
-                print(track.label_text.upper())
-                print('------------------------------')
-                print('Lane             : ', lane.name)
-                print('Speed            : ', track.velocity_kmph, 'km/h')
-                print('Time Headway     : ',
-                      f"{track.time_headway_s:.1f}", 's')
-                print('Previous Vehicle : ',
-                      track.prev_vehicle_label_text.upper())
-                print('Frame            : ', frame_i)
-                print('Timestamp        : ', timestamp_str)
-
-            track.left_count += 1
-
-    def after_cycle(self, lanes, config):
-        for lane in lanes:
-            print(lane.name)
-            print(lane.type_counts)
-
-    def after_video(self):
-        self.prev_seconds = 0
-        self.tracker.reset()
-
-
 def run_analytics(config):
 
-    streamer = Multiple_Video_Streamer(config=config)
+    files_manager = Files_Manager(config=config)
 
     sensor = Vehicle_Counter(cnn=CNN(WEIGHTS_PATH=config.WEIGHTS_PATH,
                                      LABELS=config.LABELS,
@@ -193,7 +41,7 @@ def run_analytics(config):
                                      NMS_THRESHOLD=config.NMS_THRESHOLD,
                                      ANCHORS=config.ANCHORS),
                              tracker=IOU_Tracker(),
-                             streamer=streamer,
+                             streams_manager=files_manager,
                              config=config)
 
     if config.SAVE_TRACKING_FRAMES:
@@ -202,59 +50,27 @@ def run_analytics(config):
     start_time = time.time()
     while True:
 
-        frame, is_detect = streamer.get_frame(config=config)
+        frame, is_detect = files_manager.get_frame(config=config)
 
-        if frame is not None or streamer.current_single_streamer.frame_i != 30 * 30:  # Valid frame
-            frame = sensor.after_frame(frame=frame,
-                                       is_detect=is_detect,
-                                       num_frames=streamer.current_single_streamer.num_frames,
-                                       lanes=streamer.current_single_streamer.LANES,
-                                       config=config)
-
-            if config.SAVE_TRACKING_FRAMES:
-                if streamer.current_single_streamer.IS_MAPPING:
-                    warped_frame = cv2.warpPerspective(frame,
-                                                       config.WARP_MATRIX,
-                                                       (config.W_WARPED, config.H_WARPED))
-                    cv2.imwrite(config.LOG_PATH + 'warped_frames/' + streamer.current_single_streamer.filename +
-                                str(save_count) + '.jpg', warped_frame)
-
-                    '''
-                    Draw quadrangle on frame
-                    '''
-                    points = streamer.current_single_streamer.POINTS_IN * np.array([config.W_SHOW,
-                                                                                    config.H_SHOW])
-                    points = points.astype(np.int32).reshape((-1, 1, 2))
-
-                    cv2.polylines(img=frame,
-                                  pts=[points],
-                                  isClosed=True,
-                                  color=(153, 153, 255),
-                                  thickness=2)
-                cv2.imwrite(config.LOG_PATH + 'debug_frames/' + streamer.current_single_streamer.filename +
-                            str(save_count) + '.jpg', frame)
-
-                save_count += 1
-            if config.SAVE_TRACKING_VIDEO:
-                streamer.current_single_streamer.video_writer.write(frame)
-            if config.SHOW_TRACKING:
-                cv2.imshow('Tracking', frame)
-                cv2.waitKey(25)
+        if frame is not None:  # Valid frame
+            sensor.after_frame(frame=frame,
+                               is_detect=is_detect,
+                               save_count=save_count,
+                               config=config)
 
         else:   # Video done
-            if not streamer.is_last_video(config):  # This video done
+            if not files_manager.is_last_video(config):  # This video done
 
                 sensor.after_video()
-                print('Video: ', streamer.current_single_streamer.filename)
-                streamer.next_video(config=config)
+                print('Video: ', config.STREAM_NAME)
+                files_manager.next_video(config=config)
                 continue
 
             else:  # All videos done
-                sensor.after_cycle(streamer.current_single_streamer.LANES,
-                                   config)
+                sensor.after_cycle(config)
 
                 print("All Videos Done")
-                streamer.reset()
+                files_manager.reset()
                 cv2.destroyAllWindows()
                 break
     end_time = time.time()
@@ -264,12 +80,3 @@ def run_analytics(config):
 
 if __name__ == "__main__":
     run_analytics(config=config)
-
-# if __name__ == "__main__":
-#     ms = Multiple_Video_Streamer(
-#         lane_config_path='D:/Vision Traffic/track_time_git/vision_traffic_tracker_timer/data/video_input/videos.txt',
-#         config=config)
-
-#     for s in ms.streamers:
-#         for lane in s.LANES:
-#             print(s.filename, lane.name, lane.x_limits, lane.type_counts)

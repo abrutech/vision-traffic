@@ -10,7 +10,7 @@ import numpy as np
 
 from cnn.yolov2 import CNN
 from config import config
-from video_streamers.video_streamers import Single_Video_Streamer, Multiple_Video_Streamer, Frame_Streamer
+from video_files_managers.video_files_managers import Single_Video_files_manager, Files_Manager, Frame_files_manager
 from tracker.iou_tracker import IOU_Tracker
 from timer.delta_timer import Timer
 from sensor.weighted_flow_sensor import Weighted_Flow_Sensor
@@ -35,7 +35,7 @@ def timing_from_phase_videos(config):
     if config.MQTT_PUBLISH:
         mqtt_client = MQTT_Client()
 
-    streamer = Multiple_Video_Streamer(config=config)
+    files_manager = Multiple_Video_files_manager(config=config)
 
     sensor = Weighted_Flow_Sensor(cnn=CNN(WEIGHTS_PATH=config.WEIGHTS_PATH,
                                           LABELS=config.LABELS,
@@ -53,36 +53,37 @@ def timing_from_phase_videos(config):
         save_count = 0
 
     while True:
-        frame, is_detect = streamer.get_frame(config=config)
-        way_n = streamer.current_single_streamer.way_n
+        frame, is_detect = files_manager.get_frame(config=config)
+        way_n = files_manager.current_single_files_manager.way_n
 
         if frame is not None:  # Valid frame
             frame = sensor.after_frame(frame=frame,
                                        is_detect=is_detect,
-                                       num_frames=streamer.current_single_streamer.num_frames,
+                                       num_frames=files_manager.current_single_files_manager.num_frames,
                                        way_n=way_n,
                                        config=config)
 
             if config.SAVE_TRACKING_FRAMES:
-                cv2.imwrite(config.LOG_PATH + 'debug_frames/' + streamer.current_single_streamer.filename +
+                cv2.imwrite(config.LOG_PATH + 'debug_frames/' + files_manager.current_single_files_manager.filename +
                             str(save_count)+'.jpg', frame)
                 save_count += 1
             if config.SAVE_TRACKING_VIDEO:
-                streamer.current_single_streamer.video_writer.write(frame)
+                files_manager.current_single_files_manager.video_writer.write(
+                    frame)
             if config.SHOW_TRACKING:
                 cv2.imshow('Tracking', frame)
                 cv2.waitKey(25)
 
         else:   # Video done
-            if not streamer.is_last_video(config):  # This video done
+            if not files_manager.is_last_video(config):  # This video done
 
                 sensor.after_video()
 
-                print('Video: ', streamer.current_single_streamer.filename)
+                print('Video: ', files_manager.current_single_files_manager.filename)
                 for lane_n, lane in config.LANES[way_n].items():
                     print(lane_n, lane.cycle_measure)
 
-                streamer.next_video(config=config)
+                files_manager.next_video(config=config)
                 continue
 
             else:  # All videos done
@@ -102,7 +103,7 @@ def timing_from_phase_videos(config):
                       phase.green_dynamic for phase in config.PHASES])
 
                 print("All Videos Done")
-                streamer.reset()
+                files_manager.reset()
                 cv2.destroyAllWindows()
                 break
 
