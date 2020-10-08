@@ -1,5 +1,18 @@
+'''
+Helper class for visual debugging (drawing boxes, tracks, lanes on the frame)
+'''
+
 import numpy as np
 import cv2
+import logging
+
+__author__ = "Abarajithan G"
+__copyright__ = "Copyright 2020"
+__credits__ = ["Abarajithan G"]
+__version__ = "1.0.0"
+__maintainer__ = "Abarajthan G"
+__email__ = "abarajithan07@gmail.com"
+__status__ = "Development"
 
 
 class Drawing:
@@ -184,9 +197,6 @@ class Drawing:
                                                       config=config)
                             cv2.line(frame, c1, c2, COLOR_TRACK, 2)
 
-                    text = config.LABELS[track.label_i] + ' ' + \
-                        '{:.2f}'.format(track.confidence)
-
                 if config.SHOW_BBOX_VISUAL:
                     if track.bbox_visual is not None:
                         Drawing.draw_bbox(frame,
@@ -196,9 +206,8 @@ class Drawing:
                                           color=config.COLOR_BBOX_VISUAL,
                                           thickness=config.LINE_THICKNESS)
                     else:
-                        if config.PRINT_DEBUG_LOG:
-                            print("No Visual box for: ",
-                                  config.LABELS[track.bbox.label], track.bbox.c)
+                        logging.debug(f"No Visual box for: \
+                                        {config.LABELS[track.bbox.label]} {track.bbox.c}")
         return frame
 
     @staticmethod

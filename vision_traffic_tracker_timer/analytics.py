@@ -9,29 +9,47 @@ import logging
 import cv2
 import numpy as np
 import time
+import argparse
 
 from cnn.yolov2 import CNN
 from config import config
-from video_streamers.video_streamers import File_Streamer, Files_Manager
+from streamer.streamers import File_Streamer, Streams_Manager
 from tracker.iou_tracker import IOU_Tracker
 from sensor.vehicle_counter import Vehicle_Counter
-from config import Lane
 
 __author__ = "Abarajithan G"
-__copyright__ = "Copyright 2019, Final Year Project"
-__credits__ = ["Abarajithan G", "Chinthana Wimalasuriya"]
+__copyright__ = "Copyright 2020"
+__credits__ = ["Abarajithan G"]
 __version__ = "1.0.0"
 __maintainer__ = "Abarajthan G"
 __email__ = "abarajithan07@gmail.com"
-__status__ = "Research"
+__status__ = "Development"
 
+
+'''
+Configure Logging from Command Line Argument
+'''
+time_str = time.strftime('%Y-%m-%d--%H-%M', time.localtime(time.time()))
+parser = argparse.ArgumentParser()
+parser.add_argument("-log",
+                    "--log",
+                    default="WARNING",
+                    help=("Provide logging level. "
+                          "Example --log debug', default='warning'"))
+log_level_str = parser.parse_args().log
+log_level_num = getattr(logging, log_level_str.upper())
+logging.basicConfig(filename=f"{config.LOG_PATH}logs/{time_str}_{log_level_str}.log",
+                    level=log_level_num)
+logging.getLogger().addHandler(logging.StreamHandler())
+
+# Suppress Tensorflow warnings
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
 logging.getLogger('tensorflow').setLevel(logging.FATAL)
 
 
 def run_analytics(config):
 
-    files_manager = Files_Manager(config=config)
+    streams_manager = Streams_Manager(config=config)
 
     sensor = Vehicle_Counter(cnn=CNN(WEIGHTS_PATH=config.WEIGHTS_PATH,
                                      LABELS=config.LABELS,
@@ -41,7 +59,7 @@ def run_analytics(config):
                                      NMS_THRESHOLD=config.NMS_THRESHOLD,
                                      ANCHORS=config.ANCHORS),
                              tracker=IOU_Tracker(),
-                             streams_manager=files_manager,
+                             streams_manager=streams_manager,
                              config=config)
 
     if config.SAVE_TRACKING_FRAMES:
@@ -50,7 +68,7 @@ def run_analytics(config):
     start_time = time.time()
     while True:
 
-        frame, is_detect = files_manager.get_frame(config=config)
+        frame, is_detect = streams_manager.get_frame(config=config)
 
         if frame is not None:  # Valid frame
             sensor.after_frame(frame=frame,
@@ -59,18 +77,18 @@ def run_analytics(config):
                                config=config)
 
         else:   # Video done
-            if not files_manager.is_last_video(config):  # This video done
+            if not streams_manager.is_last(config):  # This video done
 
                 sensor.after_video()
                 print('Video: ', config.STREAM_NAME)
-                files_manager.next_video(config=config)
+                streams_manager.next_stream(config=config)
                 continue
 
             else:  # All videos done
                 sensor.after_cycle(config)
 
                 print("All Videos Done")
-                files_manager.reset()
+                streams_manager.reset()
                 cv2.destroyAllWindows()
                 break
     end_time = time.time()

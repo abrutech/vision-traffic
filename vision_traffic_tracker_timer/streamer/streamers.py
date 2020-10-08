@@ -1,15 +1,15 @@
 #!/usr/bin/env python
 '''
-Read a set of / single video and supply frame by frame.
+Classes that support video streaming from files and streams.
 '''
 
 import os
 import cv2
 import sys
 import numpy as np
-from config import Lane
 import json
-import sqlite3
+import logging
+from other.traffic_models import Lane
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2019, Final Year Project"
@@ -23,6 +23,7 @@ __status__ = "Research"
 class Streamer:
     '''
     Base class that defines a streamer (video file / stream)
+    Processes information on counting lines, mapping...etc
     '''
 
     def __init__(self,
@@ -207,7 +208,7 @@ class Streamer:
 
 class File_Streamer (Streamer):
     '''
-    Reads a video from given path and returns a frame whenever requested. Returns None at the end of video
+    Reads a video from given path and returns a frame whenever requested. Returns None at the end of video.
     '''
 
     def __init__(self,
@@ -259,49 +260,20 @@ class File_Streamer (Streamer):
         return frame, is_detect
 
 
-class Files_Manager:
-    def __init__(self, config):
+class Streams_Manager:
+    '''
+    Processes the JSON file to get parameters.
+    '''
 
-        self.video_i = 0
+    def __init__(self, config):
         self.streamer = None
+        self.stream_i = 0
         self.video_writer = None
 
+        '''
+        Setup Streamers from JSON
+        '''
         self.streamers = []
-        self.set_streamers(config=config)
-
-        self.next_video(config=config)
-
-    def next_video(self, config):
-        self.streamer = self.streamers[self.video_i]
-        self.streamer.update_config(config)
-        self.video_i += 1
-        print(
-            f"Starting new video: {config.STREAM_NAME}. Frame count is {self.streamer.NUM_FRAMES}")
-
-        if config.SAVE_TRACKING_VIDEO:
-            if self.streamer.video_writer is not None:
-                self.streamer.video_writer.release()
-
-            vw = cv2.VideoWriter(config.LOG_PATH + 'out_' + config.STREAM_NAME + '.avi',
-                                 cv2.VideoWriter_fourcc(*'XVID'),
-                                 float(config.TRACKING_FPS),  # FPS
-                                 (config.W_SHOW, config.H_SHOW))  # Size
-            self.streamer.video_writer = vw
-
-        return 0
-
-    def get_frame(self, config):
-        return self.streamer.get_frame(config=config)
-
-    def reset(self):
-        self.video_i = 0
-
-    def is_last_video(self, config):
-        print(self.video_i, config.FILENAMES)
-        return self.video_i == len(config.FILENAMES)
-
-    def set_streamers(self, config):
-
         video_config = json.load(open(config.VIDEO_CONFIG_PATH, 'r'))
 
         for video in video_config['videos']:
@@ -347,6 +319,39 @@ class Files_Manager:
                                      config=config)
             self.streamers += [streamer]
 
+        '''
+        Initiate the stream    
+        '''
+        self.next_stream(config=config)
+
+    def next_stream(self, config):
+        self.streamer = self.streamers[self.stream_i]
+        self.streamer.update_config(config)
+        self.stream_i += 1
+        logging.info(f"Starting new video: {config.STREAM_NAME}. " +
+                     f"Frame count is {self.streamer.NUM_FRAMES}")
+
+        if config.SAVE_TRACKING_VIDEO:
+            if self.streamer.video_writer is not None:
+                self.streamer.video_writer.release()
+
+            vw = cv2.VideoWriter(config.LOG_PATH + 'out_' + config.STREAM_NAME + '.avi',
+                                 cv2.VideoWriter_fourcc(*'XVID'),
+                                 float(config.TRACKING_FPS),  # FPS
+                                 (config.W_SHOW, config.H_SHOW))  # Size
+            self.streamer.video_writer = vw
+
+        return 0
+
+    def get_frame(self, config):
+        return self.streamer.get_frame(config=config)
+
+    def reset(self):
+        self.stream_i = 0
+
+    def is_last(self, config):
+        return self.stream_i == len(self.streamers)
+
 
 def extract_frames(video_path, save_path, FPS_FACTOR):
     if not os.path.isfile(video_path):
@@ -383,7 +388,7 @@ if __name__ == '__main__':
         _, video_path, save_path, FPS_FACTOR = sys.argv
     except:
         print('using default paths')
-        video_path = '../data/video_input/e_c.MOV'
+        video_path = '../data/stream_input/e_c.MOV'
         save_path = '../data/log/extract_frames/'
         FPS_FACTOR = 3
 

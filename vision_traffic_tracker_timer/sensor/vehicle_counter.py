@@ -2,6 +2,7 @@ import cv2
 import numpy as np
 import copy
 import time
+import logging
 from other.drawing import Drawing
 
 __author__ = "Abarajithan G"
@@ -140,17 +141,17 @@ class Vehicle_Counter:
                                               time.gmtime(timestamp_s))
 
                 if __debug__:
-                    print('\n')
-                    print(track.label_text.upper())
-                    print('------------------------------')
-                    print('Lane             : ', lane.name)
-                    print('Speed            : ', track.velocity_kmph, 'km/h')
-                    print('Time Headway     : ',
-                          f"{track.time_headway_s:.1f}", 's')
-                    print('Previous Vehicle : ',
-                          track.prev_vehicle_label_text.upper())
-                    print('Frame            : ', frame_i)
-                    print('Timestamp        : ', timestamp_str)
+                    text = '\n'
+                    text += track.label_text.upper() + '\n'
+                    text += '------------------------------\n'
+                    text += f'Lane             :  {lane.name}\n'
+                    text += f'Speed            :  {track.velocity_kmph} km/h\n'
+                    text += f'Time Headway     :  {track.time_headway_s:.1f} s\n'
+                    text += f'Previous Vehicle :  {track.prev_vehicle_label_text.upper()}\n'
+                    text += f'Frame            :  {frame_i}\n'
+                    text += f'Timestamp        :  {timestamp_str}\n'
+
+                    logging.info(text)
 
             track.left_count += 1
 
