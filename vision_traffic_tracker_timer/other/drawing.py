@@ -22,8 +22,7 @@ class Drawing:
                      bboxes,
                      tracks,
                      tracks_leaving,
-                     points_in,
-                     save_count,
+                     sensor,
                      video_writer,
                      config):
 
@@ -34,17 +33,17 @@ class Drawing:
                                                bboxes=bboxes,
                                                tracks=tracks,
                                                tracks_leaving=tracks_leaving,
-                                               points_in=points_in,
+                                               sensor=sensor,
                                                config=config)
 
         if config.SAVE_TRACKING_FRAMES:
-            in_name = config.STREAM_NAME
-            out_name = f"{config.LOG_PATH}debug_frames/{in_name}_{save_count}.jpg"
+            in_name = sensor.streamer.STREAM_NAME
+            out_name = f"{config.LOG_PATH}debug_frames/{in_name}_{sensor.streamer.save_count}.jpg"
             cv2.imwrite(out_name, frame)
 
         if config.SAVE_WARPED_FRAMES and warped_frame is not None:
-            in_name = config.STREAM_NAME
-            out_name = f"{config.LOG_PATH}warped_frames/{in_name}_{save_count}.jpg"
+            in_name = sensor.streamer.STREAM_NAME
+            out_name = f"{config.LOG_PATH}warped_frames/{in_name}_{sensor.streamer.save_count}.jpg"
             cv2.imwrite(out_name, warped_frame)
 
         if config.SAVE_TRACKING_VIDEO:
@@ -54,41 +53,58 @@ class Drawing:
             cv2.imshow('Tracking', frame)
             cv2.waitKey(25)
 
+        sensor.streamer.save_count += 1
+
     @staticmethod
     def draw_all(frame,
                  bboxes,
                  tracks,
                  tracks_leaving,
-                 points_in,
+                 sensor,
                  config):
 
         frame = cv2.resize(frame, (config.W_SHOW, config.H_SHOW))
 
-        frame = Drawing.draw_counted_vehicles(frame, tracks_leaving, config)
-        frame = Drawing.draw_tracking(frame, tracks, config)
+        frame = Drawing.draw_counted_vehicles(frame=frame,
+                                              tracks_leaving=tracks_leaving,
+                                              LANE_LABELS=sensor.LANE_LABELS,
+                                              config=config)
+        frame = Drawing.draw_tracking(frame=frame,
+                                      tracks=tracks,
+                                      config=config)
 
         if config.SHOW_COUNTING_LINES:
-            frame = Drawing.draw_counting_lines(frame, config)
+            frame = Drawing.draw_counting_lines(frame=frame,
+                                                PROJ_COUNTING_LINES=sensor.PROJ_COUNTING_LINES,
+                                                PROJ_START_TRACK_LINES=sensor.PROJ_START_TRACK_LINES,
+                                                config=config)
 
         if config.SHOW_LANES:
-            frame = Drawing.draw_lanes(frame, config)
+            frame = Drawing.draw_lanes(frame=frame,
+                                       PROJ_LANE_LINES=sensor.PROJ_LANE_LINES,
+                                       config=config)
 
         if config.SHOW_DETECTIONS:
-            frame = Drawing.draw_detections(frame, bboxes, config)
+            frame = Drawing.draw_detections(frame=frame,
+                                            bboxes=bboxes,
+                                            config=config)
 
         warped_frame = None
-        if config.IS_MAPPING:
+        if sensor.IS_MAPPING:
             frame, warped_frame = Drawing.draw_mapping(frame=frame,
-                                                       points_in=points_in,
+                                                       points_in=sensor.POINTS_IN,
                                                        im_width=config.W_SHOW,
                                                        im_height=config.H_SHOW,
+                                                       warp_matrix=sensor.WARP_MATRIX,
+                                                       warped_width=sensor.W_WARPED,
+                                                       warped_height=sensor.H_WARPED,
                                                        config=config)
 
         return frame, warped_frame
 
     @staticmethod
-    def draw_counting_lines(frame, config):
-        for proj_line in config.PROJ_COUNTING_LINES:
+    def draw_counting_lines(frame, PROJ_COUNTING_LINES, PROJ_START_TRACK_LINES, config):
+        for proj_line in PROJ_COUNTING_LINES:
             Drawing.draw_proj_line(frame=frame,
                                    proj_line=proj_line,
                                    im_width=config.W_SHOW,
@@ -96,7 +112,7 @@ class Drawing:
                                    color=config.COLOR_COUNTING_LINES,
                                    thickness=config.LINE_THICKNESS)
 
-        for proj_line in config.PROJ_START_TRACK_LINES:
+        for proj_line in PROJ_START_TRACK_LINES:
             Drawing.draw_proj_line(frame=frame,
                                    proj_line=proj_line,
                                    im_width=config.W_SHOW,
@@ -106,8 +122,8 @@ class Drawing:
         return frame
 
     @staticmethod
-    def draw_lanes(frame, config):
-        for lane_lines in config.PROJ_LANE_LINES:
+    def draw_lanes(frame, PROJ_LANE_LINES, config):
+        for lane_lines in PROJ_LANE_LINES:
             for proj_line in lane_lines:
                 Drawing.draw_proj_line(frame=frame,
                                        proj_line=proj_line,
@@ -118,13 +134,13 @@ class Drawing:
         return frame
 
     @staticmethod
-    def draw_counted_vehicles(frame, tracks_leaving, config):
+    def draw_counted_vehicles(frame, tracks_leaving, LANE_LABELS, config):
         for track in tracks_leaving:
             if len(track.archive):
                 '''
                 GHOST BOXES (White)
                 '''
-                text = f"{config.LABELS[track.label_i]} {config.LANE_LABELS[track.leaving_lane_i]}, {track.time_headway_s:.1f}s"
+                text = f"{config.LABELS[track.label_i]} {LANE_LABELS[track.leaving_lane_i]}, {track.time_headway_s:.1f}s"
 
                 if track.velocity_kmph != 0:
                     text += f" {track.velocity_kmph} kmph"
@@ -197,17 +213,6 @@ class Drawing:
                                                       config=config)
                             cv2.line(frame, c1, c2, COLOR_TRACK, 2)
 
-                if config.SHOW_BBOX_VISUAL:
-                    if track.bbox_visual is not None:
-                        Drawing.draw_bbox(frame,
-                                          bbox=track.bbox_visual,
-                                          im_width=config.W_SHOW,
-                                          im_height=config.H_SHOW,
-                                          color=config.COLOR_BBOX_VISUAL,
-                                          thickness=config.LINE_THICKNESS)
-                    else:
-                        logging.debug(f"No Visual box for: \
-                                        {config.LABELS[track.bbox.label]} {track.bbox.c}")
         return frame
 
     @staticmethod
@@ -226,11 +231,10 @@ class Drawing:
         return frame
 
     @staticmethod
-    def draw_mapping(frame, points_in, im_width, im_height, config):
+    def draw_mapping(frame, points_in, im_width, im_height, warp_matrix, warped_width, warped_height, config):
 
-        warped_frame = cv2.warpPerspective(frame,
-                                           config.WARP_MATRIX,
-                                           (config.W_WARPED, config.H_WARPED))
+        warped_frame = cv2.warpPerspective(frame, warp_matrix,
+                                           (warped_width, warped_height))
 
         '''
         Draw quadrangle on frame

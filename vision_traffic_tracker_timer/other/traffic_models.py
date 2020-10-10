@@ -49,7 +49,7 @@ class Lane_Group:
 
 
 class Phase:
-    def __init__(self, LANE_GROUPS, GREEN_STATIC):
+    def __init__(self, LANE_GROUPS, GREEN_STATIC, config):
         self.LANE_GROUPS = LANE_GROUPS
         self.GREEN_STATIC = GREEN_STATIC
         self.cycle_critical_pcu = 0
@@ -57,6 +57,7 @@ class Phase:
         self.cycle_ratio = 0
         self.smooth_measure = 0
         self.green_dynamic = GREEN_STATIC
+        self.config = config
 
     def get_critical_measure(self):
         '''
@@ -93,10 +94,10 @@ class Phase:
 
         return self.cycle_measure
 
-    def get_smooth_measure(self, config):
-        config.num_cycles += 1
+    def get_smooth_measure(self):
+        self.config.num_cycles += 1
         '''
         Moving average across cycles
         '''
         self.smooth_measure += (self.cycle_measure - self.smooth_measure) / \
-            min(config.num_cycles, config.AVG_CYCLES)
+            min(self.config.num_cycles, self.config.AVG_CYCLES)

@@ -36,29 +36,24 @@ tf.compat.v1.logging.set_verbosity(tf.compat.v1.logging.ERROR)
 
 
 class CNN:
-    def __init__(
-        self,
-        WEIGHTS_PATH,
-        LABELS,
-        IMAGE_H,
-        IMAGE_W,
-        OBJ_THRESHOLD,
-        NMS_THRESHOLD,
-        ANCHORS
-    ):
-        self.WEIGHTS_PATH = WEIGHTS_PATH
-        self.IMAGE_H = IMAGE_H
-        self.IMAGE_W = IMAGE_W
+    def __init__(self, config):
+
+        self.WEIGHTS_PATH = config.WEIGHTS_PATH
+        self.IMAGE_H = config.H_NN_INPUT
+        self.IMAGE_W = config.W_NN_INPUT
+        self.ANCHORS = config.ANCHORS
+        self.LABELS = config.LABELS
+        self.OBJ_THRESHOLD = config.OBJ_THRESHOLD  # 0.5
+        self.NMS_THRESHOLD = config.NMS_THRESHOLD  # 0.45
+        self.GAMMA = config.GAMMA
+
         self.GRID_H = self.IMAGE_H // 32
         self.GRID_W = self.IMAGE_W // 32
-        self.NUM_ANCHORS = len(ANCHORS) // 2
-        self.LABELS = LABELS
-        self.NUM_CLASSES = len(LABELS)
+
+        self.NUM_ANCHORS = len(self.ANCHORS) // 2
+        self.NUM_CLASSES = len(self.LABELS)
 
         self.CLASS_WEIGHTS = np.ones(self.NUM_CLASSES, dtype='float32')
-        self.OBJ_THRESHOLD = OBJ_THRESHOLD  # 0.5
-        self.NMS_THRESHOLD = NMS_THRESHOLD  # 0.45
-        self.ANCHORS = ANCHORS
         self.TRUE_BOX_BUFFER = 50
 
         self.Yolo_3C_model = None
@@ -69,12 +64,12 @@ class CNN:
         return tf.space_to_depth(x, block_size=2)
 
     def build(self):
-        input_image = Input(shape=(self.IMAGE_H, self.IMAGE_W, 3))
+        image = Input(shape=(self.IMAGE_H, self.IMAGE_W, 3))
         true_boxes = Input(shape=(1, 1, 1, self.TRUE_BOX_BUFFER, 4))
 
         # Layer 1
         x = Conv2D(32, (3, 3), strides=(1, 1), padding='same',
-                   name='conv_1', use_bias=False)(input_image)
+                   name='conv_1', use_bias=False)(image)
         x = BatchNormalization(name='norm_1')(x)
         x = LeakyReLU(alpha=0.1)(x)
         x = MaxPooling2D(pool_size=(2, 2))(x)
@@ -225,21 +220,21 @@ class CNN:
         # for more information: https://github.com/fchollet/keras/issues/2790
         output = Lambda(lambda args: args[0])([output, true_boxes])
 
-        self.Yolo_3C_model = Model([input_image, true_boxes], output)
-
-#         self.Yolo_3C_model.summary()
-
-    def predict(self, image):  # image is a numpy array of shape HWC
+        self.Yolo_3C_model = Model([image, true_boxes], output)
         self.Yolo_3C_model.load_weights(self.WEIGHTS_PATH)
 
-        input_image = cv2.resize(image, (384, 384))
-        input_image = input_image / 255.
-        input_image = input_image[:, :, ::-1]
-        input_image = np.expand_dims(input_image, 0)
+    def predict(self, image):  # image is a numpy array of shape HWC
+        '''
+        Gamma Correction
+        '''
+        image = (image/255)**(1/self.GAMMA)
+        image = cv2.resize(image, (self.IMAGE_W, self.IMAGE_H))
+        image = image[:, :, ::-1]
+        image = np.expand_dims(image, 0)
 
         dummy_array = np.zeros((1, 1, 1, 1, self.TRUE_BOX_BUFFER, 4))
 
-        netout = self.Yolo_3C_model.predict([input_image, dummy_array])
+        netout = self.Yolo_3C_model.predict([image, dummy_array])
 
         boxes = decode_netout(netout[0],
                               obj_threshold=self.OBJ_THRESHOLD,
