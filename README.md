@@ -1,5 +1,7 @@
 ## TODO
-- SqlLite database for per-vehicle
+- Multiprocessing for CNN
+- Profiling and optimization
+- Database for per-vehicle
 - Density measurement
 - Aggregate dataset
 - Space headways
