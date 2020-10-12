@@ -1,23 +1,18 @@
-import os
-import sys
-from glob import glob
-from pprint import pprint
-import logging
 import cv2
 import numpy as np
-import copy
-import csv
-import datetime
+
+if True:
+    import os
+    import sys
+    os.chdir('..')
+    sys.path.append("./")
 
 from cnn.yolov2 import CNN
-from config import config
-from video_streamers.video_streamers import Single_Video_Streamer, Files_Manager, Frame_Streamer
-from tracker.iou_tracker import IOU_Tracker
-from timer.delta_timer import Timer
-from sensor.weighted_flow_sensor import Weighted_Flow_Sensor
-from config import Lane
+from config import Config
 from cnn.utils import BoundBox
 import time
+
+config = Config()
 
 
 def draw_bbox(frame,
@@ -47,17 +42,8 @@ def draw_bbox(frame,
 
 
 # video_path = 'data/other_videos/pasan/colombokottawa3.MTS'
-video_path = 'D:/Vision Traffic/track_time_git/vision_traffic_tracker_timer/data/video_input/e_l.MOV'
-
-cnn = CNN(WEIGHTS_PATH=config.WEIGHTS_PATH,
-          LABELS=config.LABELS,
-          IMAGE_H=384,
-          IMAGE_W=384,
-          OBJ_THRESHOLD=config.OBJ_THRESHOLD,
-          NMS_THRESHOLD=config.NMS_THRESHOLD,
-          ANCHORS=config.ANCHORS)
-
-cap = cv2.VideoCapture(video_path)
+cnn = CNN(config)
+cap = cv2.VideoCapture('data/video_input/angle6.m4v')
 i = 0
 bboxes_cnn = []
 visual_trackers = []
@@ -77,8 +63,18 @@ while(cap.isOpened()):
         for bbox in bboxes_cnn:
             bbox_xywh = bbox.get_int_xywh(HEIGHT=384,
                                           WIDTH=384)
-            # visual_tracker = cv2.TrackerCSRT_create()
-            visual_tracker = cv2.TrackerMOSSE_create()
+
+            '''
+            Visual Tracker choices:
+            # Mosse: init:   3.7 ms, update: 545 us - Less accurate
+            # KCF  : init:  1.55 ms, update: 536 us - Somewhat accurate
+            # CSRT : init:  46.9 ms, update: 550 us - Most accurate
+            '''
+
+            visual_tracker = cv2.TrackerCSRT_create()
+            # visual_tracker = cv2.TrackerKCF_create()
+            # visual_tracker = cv2.TrackerMOSSE_create()
+
             ok = visual_tracker.init(frame, bbox_xywh)
             print('Visual init ok -> ', ok, bbox_xywh)
             visual_trackers += [visual_tracker]
@@ -105,7 +101,7 @@ while(cap.isOpened()):
     if cv2.waitKey(1) & 0xFF == ord('q'):
         break
 
-    # time.sleep(.100)
+    time.sleep(.100)
 
 cap.release()
 cv2.destroyAllWindows()

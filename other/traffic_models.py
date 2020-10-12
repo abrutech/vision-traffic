@@ -13,58 +13,82 @@ __status__ = "Research"
 
 
 class Lane:
-    def __init__(self, name, phase=-1, adjustment=1, line_points=None, counts=None, type_counts=[]):
-        self.name = name
-        self.phase = phase
-        self.adjustment = adjustment
+    def __init__(self,
+                 label,
+                 line_points=[(), ()],
+                 type_counts=[0],
+                 PCUs=[1],
+                 group_label=None):
+        '''
+        Sensing
+        '''
+        self.label = label
         self.line_points = line_points
-
-        self.cycle_measure = 0
-        self.counts = counts
         self.type_counts = type_counts
         self.prev_vehicle_label_text = ''
         self.prev_vehicle_timestamp_s = 0
 
+        '''
+        Timing
+        '''
+        self.group_label = group_label
+        self.TYPE_COUNTS_DEFAULT = type_counts
+        self.PCUs = PCUs
+
+    @property
+    def count(self):
+        return sum(self.type_counts)
+
+    @property
+    def pcu_count(self):
+        return sum([count * pcu
+                    for count, pcu in zip(self.type_counts, self.PCUs)])
+
+    def reset_counts(self):
+        self.type_counts = self.TYPE_COUNTS_DEFAULT
+
 
 class Lane_Group:
-    def __init__(self, LANES, FACTORS):
+    def __init__(self, label, LANES, FACTORS=None):
+        self.label = label
         self.LANES = LANES
-        self.FACTORS = FACTORS
-        self.cycle_measure = 0
+        self.FACTORS = FACTORS if FACTORS else [1]*len(LANES)
 
-        assert len(LANES) == len(FACTORS)
+        assert len(LANES) == len(self.FACTORS)
 
-    def get_cycle_measure(self):
+    @property
+    def cycle_measure(self):
         '''
         Eg:
         Flow of a lane group = "u1 + u2 + 0.5 * r"
         u1, u2, r are already weighted by the lane adjustments
         '''
-        self.cycle_measure = 0
 
-        for i, lane in enumerate(self.LANES):
-            self.cycle_measure += lane.cycle_measure * self.FACTORS[i]
+        return sum([lane.pcu_count * factor
+                    for lane, factor
+                    in zip(self.LANES, self.FACTORS)])
 
-        return self.cycle_measure
+    def reset_counts(self):
+        for lane in self.LANES:
+            lane.reset_counts()
 
 
 class Phase:
-    def __init__(self, LANE_GROUPS, GREEN_STATIC, config):
+    def __init__(self, label, LANE_GROUPS, GREEN_STATIC, AVG_CYCLES):
+        self.label = label
         self.LANE_GROUPS = LANE_GROUPS
         self.GREEN_STATIC = GREEN_STATIC
-        self.cycle_critical_pcu = 0
-        self.cycle_measure = 0
-        self.cycle_ratio = 0
-        self.smooth_measure = 0
+        self.AVG_CYCLES = AVG_CYCLES
         self.green_dynamic = GREEN_STATIC
-        self.config = config
+        self.smooth_measure = 0
 
-    def get_critical_measure(self):
+    @property
+    def measure(self):
         '''
         Critical flow is max flow among cycles
         '''
         # Get PCU weighted critical count
-        self.cycle_critical_pcu = max([group.get_cycle_measure()
+        self.cycle_critical_pcu = max([group.cycle_measure
                                        for group in self.LANE_GROUPS])
         '''
         Get criical flow. Two possible ways:
@@ -90,14 +114,17 @@ class Phase:
               vehicles, its time would get reduced.
             * (2) gives error correction, but oscillations are possible.
         '''
-        self.cycle_measure = self.cycle_critical_pcu / self.green_dynamic
+        return self.cycle_critical_pcu / self.green_dynamic
 
-        return self.cycle_measure
-
-    def get_smooth_measure(self):
-        self.config.num_cycles += 1
+    def get_smooth_measure(self, num_cycles):
         '''
         Moving average across cycles
         '''
-        self.smooth_measure += (self.cycle_measure - self.smooth_measure) / \
-            min(self.config.num_cycles, self.config.AVG_CYCLES)
+        self.smooth_measure += (self.measure - self.smooth_measure) / \
+            min(num_cycles, self.AVG_CYCLES)
+
+        return self.smooth_measure
+
+    def reset_counts(self):
+        for group in self.LANE_GROUPS:
+            group.reset_counts()

@@ -24,7 +24,8 @@ class Drawing:
                      tracks_leaving,
                      sensor,
                      video_writer,
-                     config):
+                     config,
+                     frame_name='Tracking'):
 
         if not __debug__:
             return
@@ -50,7 +51,7 @@ class Drawing:
             video_writer.write(frame)
 
         if config.SHOW_TRACKING:
-            cv2.imshow('Tracking', frame)
+            cv2.imshow(frame_name, frame)
             cv2.waitKey(25)
 
         sensor.streamer.save_count += 1

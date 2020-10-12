@@ -67,11 +67,11 @@ class Sensor:
             - If not, flip that line
         '''
 
-        self.LANES = [Lane(name=lane['label'],
+        self.LANES = [Lane(label=lane['label'],
                            line_points=lane['line_points'],
                            type_counts=len(self.config.LABELS) * [0])
                       for lane in d['lanes']]
-        self.LANE_LABELS = [lane.name for lane in self.LANES]
+        self.LANE_LABELS = [lane.label for lane in self.LANES]
 
         lane_lines = np.array(list([lane.line_points for lane in self.LANES]))
         # (lanes, lines, points, coords=2)
@@ -334,7 +334,7 @@ class Analyzer(Sensor):
             frame=track.frame_i,
             timestamp=timestamp_str,
             type=track.label_text,
-            lane=lane.name,
+            lane=lane.label,
             speed=self.get_speed_kmph(track),
             prev_vehicle_type=self.prev_vehicle_type(track, lane),
             time_headway=self.get_time_headway_s(track, lane),

@@ -100,7 +100,7 @@ class Config():
         '''
         CONFIG GREEN TIME GENERATION
         '''
-        self.PCU = [0.6, 0.9, 1.1, 2.3]
+        self.PCUs = [0.6, 0.9, 1.1, 2.3]
         self.AVG_CYCLES = 1
         self.GREEN_MAX = 27
         self.GREEN_MIN = 7

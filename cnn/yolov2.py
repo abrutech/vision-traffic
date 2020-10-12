@@ -19,9 +19,18 @@ import numpy as np
 import pickle
 import os
 import cv2
+import logging
 
-from cnn.preprocessing import parse_annotation, BatchGenerator
-from cnn.utils import WeightReader, decode_netout, draw_boxes
+'''
+When loading from outside the module, __package__ is none and cnn.* is used.
+When loading from inside the module, import directly
+'''
+if __package__ == 'cnn':
+    from cnn.preprocessing import parse_annotation, BatchGenerator
+    from cnn.utils import WeightReader, decode_netout, draw_boxes
+else:
+    from preprocessing import parse_annotation, BatchGenerator
+    from utils import WeightReader, decode_netout, draw_boxes
 
 __author__ = "Tehara Fonseka"
 __copyright__ = "Copyright 2019, Final Year Project"
@@ -57,6 +66,10 @@ class CNN:
         self.TRUE_BOX_BUFFER = 50
 
         self.Yolo_3C_model = None
+
+        # Suppress Tensorflow warnings
+        os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
+        logging.getLogger('tensorflow').setLevel(logging.FATAL)
 
         self.build()
 
@@ -227,8 +240,8 @@ class CNN:
         '''
         Gamma Correction
         '''
-        image = (image/255)**(1/self.GAMMA)
         image = cv2.resize(image, (self.IMAGE_W, self.IMAGE_H))
+        image = (image/255)**(1/self.GAMMA)
         image = image[:, :, ::-1]
         image = np.expand_dims(image, 0)
 
@@ -243,9 +256,51 @@ class CNN:
                               nb_class=self.NUM_CLASSES)
         return boxes
 
-    def show_on_image(self, image):
-        boxes = self.predict(image)
-        image = draw_boxes(image, boxes, labels=self.LABELS)
-        cv2.imwrite('../data/log/detected.png', image)
+    def show_on_image(self, image, bboxes):
+        image = draw_boxes(image, bboxes, labels=self.LABELS)
         plt.imshow(image[:, :, ::-1])
         plt.show()
+
+
+if __name__ == '__main__':
+
+    from glob import glob
+    from time import time
+
+    class Config:
+        def __init__(self):
+            self.WEIGHTS_PATH = 'yolov2_weights_oct.h5'
+            self.H_NN_INPUT = 384
+            self.W_NN_INPUT = 384
+            self.ANCHORS = [0.57273, 0.677385, 1.87446, 2.06253,
+                            3.33843, 5.47434, 7.88282, 3.52778, 9.77052, 9.16828]
+            self.LABELS = ['motorbike', 'three-wheeler', 'car', 'truck']
+            self.OBJ_THRESHOLD = 0.25
+            self.NMS_THRESHOLD = 0.3
+            self.GAMMA = 2.2
+
+    time_start = time()
+    cnn = CNN(config=Config())
+    time_setup = time() - time_start
+    print(f"Time setup: {time_setup*1000:.0f} ms\n")
+
+    input_path = 'test_data\\input\\*'
+    output_dir = 'test_data\\output\\'
+
+    for image_path in glob(input_path):
+
+        image = cv2.imread(image_path)
+
+        time_start = time()
+        bboxes = cnn.predict(image)
+        time_prediction = time()-time_start
+
+        cnn.show_on_image(image, bboxes)
+
+        base_name = os.path.splitext(os.path.basename(image_path))[0]
+        out_path = output_dir + base_name + "_det.png"
+        cv2.imwrite(out_path, image)
+
+        print('in_path: ', image_path)
+        print('out_path: ', out_path)
+        print(f'time for prediction: {time_prediction*1000:.0f} ms\n')

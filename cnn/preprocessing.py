@@ -6,7 +6,11 @@ import imgaug as ia
 from imgaug import augmenters as iaa
 from keras.utils import Sequence
 import xml.etree.ElementTree as ET
-from cnn.utils import BoundBox, bbox_iou
+
+if __package__ == 'cnn':
+    from cnn.utils import BoundBox, bbox_iou
+else:
+    from utils import BoundBox, bbox_iou
 
 def parse_annotation(ann_dir, img_dir, labels=[]):
     all_imgs = []

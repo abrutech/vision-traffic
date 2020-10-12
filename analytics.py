@@ -36,9 +36,9 @@ time_str = time.strftime('%Y-%m-%d--%H-%M', time.localtime(time.time()))
 parser = argparse.ArgumentParser()
 parser.add_argument("-log",
                     "--log",
-                    default="WARNING",
+                    default="INFO",
                     help=("Provide logging level. "
-                          "Example --log debug', default='warning'"))
+                          "Example --log WARNING', default='INFO'"))
 log_level_str = parser.parse_args().log
 log_level_num = getattr(logging, log_level_str.upper())
 logging.basicConfig(filename=f"{config.LOG_PATH}logs/{time_str}_{log_level_str}.log",

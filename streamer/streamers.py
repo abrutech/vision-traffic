@@ -123,9 +123,9 @@ class Streams_Manager:
         '''
         self.config = config
         self.streamers = []
-        stream_config = json.load(open(self.config.STREAM_CONFIG_PATH, 'r'))
+        self.PARAM_DICT = json.load(open(self.config.STREAM_CONFIG_PATH, 'r'))
 
-        for STREAM_CONFIG_DICT in stream_config['streams']:
+        for STREAM_CONFIG_DICT in self.PARAM_DICT['streams']:
             streamer = File_Streamer(STREAM_CONFIG_DICT=STREAM_CONFIG_DICT,
                                      config=config)
             self.streamers += [streamer]
