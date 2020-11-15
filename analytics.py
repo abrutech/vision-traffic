@@ -41,7 +41,10 @@ parser.add_argument("-log",
                           "Example --log WARNING', default='INFO'"))
 log_level_str = parser.parse_args().log
 log_level_num = getattr(logging, log_level_str.upper())
-logging.basicConfig(filename=f"{config.LOG_PATH}logs/{time_str}_{log_level_str}.log",
+log_dir = f"{config.LOG_PATH}logs"
+if not os.path.exists(log_dir):
+    os.makedirs(log_dir)
+logging.basicConfig(filename=f"{log_dir}/{time_str}_{log_level_str}.log",
                     level=log_level_num)
 logging.getLogger().addHandler(logging.StreamHandler())
 
