@@ -3,15 +3,14 @@ YOLOv2 CNN trained on Sri Lankan traffic image dataset (september version)
 Any CNN to be used with this module can be packed as a class in this template
 '''
 
-from keras.models import Sequential, Model
-from keras.layers import Reshape, Activation, Conv2D, Input, MaxPooling2D, BatchNormalization, Flatten, Dense, Lambda
-from keras.layers.advanced_activations import LeakyReLU
-from keras.callbacks import EarlyStopping, ModelCheckpoint, TensorBoard
-from keras.optimizers import SGD, Adam, RMSprop
-from keras.layers.merge import concatenate
-import matplotlib.pyplot as plt
-import keras.backend as K
+from tensorflow.keras.models import Sequential, Model
+from tensorflow.keras.layers import Reshape, Activation, Conv2D, Input, MaxPooling2D, BatchNormalization, Flatten, Dense, Lambda, LeakyReLU, concatenate
+from tensorflow.keras.callbacks import EarlyStopping, ModelCheckpoint, TensorBoard
+from tensorflow.keras.optimizers import SGD, Adam, RMSprop
+import tensorflow.keras.backend as K
 import tensorflow as tf
+
+import matplotlib.pyplot as plt
 import imgaug as ia
 from tqdm import tqdm
 from imgaug import augmenters as iaa
@@ -74,11 +73,10 @@ class CNN:
         self.build()
 
     def space_to_depth_x2(self, x):
-        return tf.space_to_depth(x, block_size=2)
+        return tf.nn.space_to_depth(x, block_size=2)
 
     def build(self):
         image = Input(shape=(self.IMAGE_H, self.IMAGE_W, 3))
-        true_boxes = Input(shape=(1, 1, 1, self.TRUE_BOX_BUFFER, 4))
 
         # Layer 1
         x = Conv2D(32, (3, 3), strides=(1, 1), padding='same',
@@ -229,11 +227,7 @@ class CNN:
         output = Reshape(
             (self.GRID_H, self.GRID_W, self.NUM_ANCHORS, 4 + 1 + self.NUM_CLASSES))(x)
 
-        # small hack to allow true_boxes to be registered when Keras build the model
-        # for more information: https://github.com/fchollet/keras/issues/2790
-        output = Lambda(lambda args: args[0])([output, true_boxes])
-
-        self.Yolo_3C_model = Model([image, true_boxes], output)
+        self.Yolo_3C_model = Model(image, output)
         self.Yolo_3C_model.load_weights(self.WEIGHTS_PATH)
 
     def predict(self, image):  # image is a numpy array of shape HWC
@@ -245,9 +239,7 @@ class CNN:
         image = image[:, :, ::-1]
         image = np.expand_dims(image, 0)
 
-        dummy_array = np.zeros((1, 1, 1, 1, self.TRUE_BOX_BUFFER, 4))
-
-        netout = self.Yolo_3C_model.predict([image, dummy_array])
+        netout = self.Yolo_3C_model.predict(image)
 
         boxes = decode_netout(netout[0],
                               obj_threshold=self.OBJ_THRESHOLD,
@@ -260,7 +252,6 @@ class CNN:
         image = draw_boxes(image, bboxes, labels=self.LABELS)
         plt.imshow(image[:, :, ::-1])
         plt.show()
-
 
 if __name__ == '__main__':
 

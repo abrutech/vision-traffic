@@ -1,3 +1,56 @@
+## Full Analytics Demo
+
+1. Pull this repo, cd into the directory
+```
+git clone https://github.com/abarajithan11/vision-traffic-tracker-timer.git
+cd vision-traffic-tracker-timer
+```
+
+2. Make sure NVIDIA-GPUs are setup
+```
+nvidia-smi
+```
+3. Install conda
+4. Create an environment, activate it, install packages
+```
+conda create --name tf -y
+conda activate tf
+conda install tensorflow-gpu matplotlib imgaug tqdm opencv -y
+pip install gdown
+```
+5. Copy the CNN weights (579 MB), sample videos (9 MB) for demo:
+```
+mkdir data/video_input 
+gdown -O data/video_input/stab_tiny.mp4 --id 1DtpYSm1Jf7btRQpyJ0utTNPKYLaF6XoD
+gdown -O data/video_input/angle6_tiny.mp4 --id 16BZyCLLrkvVC91cuZ3YCzSn12A5R0Hu_
+gdown -O cnn/yolov2_weights_oct.h5 --id 1YHJOUJxXOuBuwhr5u40mgt21yj8xdAXt
+```
+6. Run Analytics Demo
+```
+python analytics.py
+```
+## Timing Demo
+```
+python delta_timing_from_videos.py
+```
+
+## Check CNN only
+1. Download test images
+```
+mkdir cnn/test_data/input 
+mkdir cnn/test_data/output
+gdown -O cnn/test_data/input/1.png --id 1f1B6qo4EJSh12Zi7E_ubxIqoLgS2M2oM
+gdown -O cnn/test_data/input/2.png --id 14M9LjQJlBSz2jsMDa7CKukVxjsxae0F4
+gdown -O cnn/test_data/input/3.png --id 1UEYtDo5tJ0c1DEWZ-o2NMTjsXQL7LBDl
+gdown -O cnn/test_data/input/4.jpg --id 1nGV0MxaexoWL4otR-zVQ0Hd7YDFFMtfi
+gdown -O cnn/test_data/input/5.jpg --id 1TEnqKBnphacJGRTOYHJ6Te0R_f8UvRRF
+```
+2. Run test
+```
+cd cnn
+python yolov2.py
+```
+
 ## TODO
 - Multiprocessing for CNN
 - Profiling and optimization
@@ -6,44 +59,3 @@
 - Aggregate dataset
 - Space headways
 - Queue Length
-
-
-## Demo
-
-1. Download the CNN weights from [here](https://drive.google.com/file/d/1b0v3m8O2sNpyrtQXCd73gBwk3nOGazSA/view?usp=sharing) into *cnn/yolov2_weights_oct.h5*
-2. Download sample videos (Bambalapitiya marine drive - unseen test data) from [here](https://uniofmora-my.sharepoint.com/:f:/g/personal/150001c_uom_lk/EsqreN7tAMlDtu3J5U1k2ucBPz2aCCZEEwK5ssLFKhK1aA?e=Ec09Mm) into *data/video_input/*.
-3. To get timing by manually entering lane flows:  
-```
-cd vision_traffic_tracker_timer
-./timing_from_flows.py
-```
-3. To get timing by tracking and counting vehicles in videos:  
-```
-cd vision_traffic_tracker_timer
-./timing_from_phase_videos.py
-```
-## Submodules
-
-#### Video Streamers
-
-Read videos from disk and supply frame by frame
-
-#### CNN
-
-Detects vehicles (using YOLOv2 fine tuned on Sri Lankan dataset) and returns a set of bounding boxes.
-
-#### Tracker
-
-Tracks vehicles and isolates leaving vehicles.
-
-#### Sensor
-
-Counts the leaving vehicles, calculates weighted flows per lane, calculates flow per phase, applies moving average across consecutive cycles.
-
-#### Timer
-
-Calculates green times based on weighted flows, using our delta algorithm.
-
-## Git-ignored files and directories
-
-See *.gitignore*. Only .py, .c, .md and .gitignore files are tracked. CNN weights and sample videos are kept out of the repo.

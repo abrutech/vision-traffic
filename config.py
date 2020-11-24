@@ -25,7 +25,7 @@ class Config():
         '''
         CONFIG OPERATION
         '''
-        self.STREAM_CONFIG_PATH = 'data/video_input/videos_config.json'
+        self.STREAM_CONFIG_PATH = 'data/streams_config.yaml'
         self.LOG_PATH = 'data/log/'
 
         '''

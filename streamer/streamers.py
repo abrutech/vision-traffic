@@ -7,7 +7,7 @@ import os
 import cv2
 import sys
 import numpy as np
-import json
+import yaml
 import logging
 import sys
 import cProfile
@@ -123,7 +123,7 @@ class Streams_Manager:
         '''
         self.config = config
         self.streamers = []
-        self.PARAM_DICT = json.load(open(self.config.STREAM_CONFIG_PATH, 'r'))
+        self.PARAM_DICT = yaml.load(open(self.config.STREAM_CONFIG_PATH, 'r'))
 
         for STREAM_CONFIG_DICT in self.PARAM_DICT['streams']:
             streamer = File_Streamer(STREAM_CONFIG_DICT=STREAM_CONFIG_DICT,
