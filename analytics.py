@@ -18,6 +18,7 @@ from streamer.streamers import File_Streamer, Streams_Manager
 from tracker.iou_tracker import IOU_Tracker
 from sensor.sensor import Analyzer
 from other.drawing import Drawing
+from profiling.profiling import profile
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2020"
@@ -34,11 +35,8 @@ Configure Logging from Command Line Argument
 '''
 time_str = time.strftime('%Y-%m-%d--%H-%M', time.localtime(time.time()))
 parser = argparse.ArgumentParser()
-parser.add_argument("-log",
-                    "--log",
-                    default="INFO",
-                    help=("Provide logging level. "
-                          "Example --log WARNING', default='INFO'"))
+parser.add_argument("-l", "--log", default="INFO",
+                    help=("Provide logging level. Example --log WARNING', default='INFO'"))
 log_level_str = parser.parse_args().log
 log_level_num = getattr(logging, log_level_str.upper())
 log_dir = f"{config.LOG_PATH}logs"
@@ -52,14 +50,12 @@ logging.getLogger().addHandler(logging.StreamHandler())
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
 logging.getLogger('tensorflow').setLevel(logging.FATAL)
 
-
+@profile
 def run_analytics():
     global config
 
     streams_manager = Streams_Manager(config=config)
     cnn = CNN(config)
-
-    start_time = time.time()
 
     '''
     For every stream
@@ -98,10 +94,9 @@ def run_analytics():
                                  sensor=sensor,
                                  video_writer=streamer.video_writer,
                                  config=config)
-    cv2.destroyAllWindows()
-    end_time = time.time()
-    print("Time taken: ", end_time-start_time)
-
+    if config.SHOW_TRACKING:
+        cv2.destroyAllWindows()
 
 if __name__ == "__main__":
     run_analytics()
+    # run_analytics.unwrapped() # disable profile

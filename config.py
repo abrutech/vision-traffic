@@ -33,16 +33,16 @@ class Config():
         '''
         self.H_SHOW = 480
         self.W_SHOW = 640
-        self.SHOW_TRACKING = True
-        self.SAVE_TRACKING_VIDEO = True
-        self.SAVE_TRACKING_FRAMES = True
+        self.SHOW_TRACKING = False
+        self.SAVE_TRACKING_VIDEO = False
+        self.SAVE_TRACKING_FRAMES = False
         self.SAVE_WARPED_FRAMES = False
-        self.SHOW_TRACK = True
-        self.SHOW_DETECTIONS = True
-        self.SHOW_BBOX_LEAVING = True
+        self.SHOW_TRACK = False
+        self.SHOW_DETECTIONS = False
+        self.SHOW_BBOX_LEAVING = False
         self.SHOW_BBOX_GHOST = False
-        self.SHOW_COUNTING_LINES = True
-        self.SHOW_LANES = True
+        self.SHOW_COUNTING_LINES = False
+        self.SHOW_LANES = False
         self.COLOR_LANES = (0, 255, 0)
         self.COLOR_COUNTING_LINES = (0, 0, 255)
         self.COLOR_START_TRACKING_LINES = (255, 0, 255)
