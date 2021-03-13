@@ -4,7 +4,6 @@ Helper class for visual debugging (drawing boxes, tracks, lanes on the frame)
 
 import numpy as np
 import cv2
-import logging
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2020"

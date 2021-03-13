@@ -7,7 +7,6 @@ Given a set of streams with road configuration, get timings
 '''
 
 import os
-import sys
 import logging
 import cv2
 import numpy as np

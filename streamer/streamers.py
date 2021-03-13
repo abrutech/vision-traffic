@@ -10,7 +10,6 @@ import numpy as np
 import yaml
 import logging
 import sys
-import cProfile
 
 
 __author__ = "Abarajithan G"

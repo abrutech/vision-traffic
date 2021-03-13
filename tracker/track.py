@@ -3,7 +3,6 @@ Track Class
 '''
 
 import copy
-import cv2
 import numpy as np
 
 __author__ = "Abarajithan G"

@@ -3,19 +3,12 @@ YOLOv2 CNN trained on Sri Lankan traffic image dataset (september version)
 Any CNN to be used with this module can be packed as a class in this template
 '''
 
-from tensorflow.keras.models import Sequential, Model
-from tensorflow.keras.layers import Reshape, Activation, Conv2D, Input, MaxPooling2D, BatchNormalization, Flatten, Dense, Lambda, LeakyReLU, concatenate
-from tensorflow.keras.callbacks import EarlyStopping, ModelCheckpoint, TensorBoard
-from tensorflow.keras.optimizers import SGD, Adam, RMSprop
-import tensorflow.keras.backend as K
+from tensorflow.keras.models import Model
+from tensorflow.keras.layers import Reshape, Conv2D, Input, MaxPooling2D, BatchNormalization, Lambda, LeakyReLU, concatenate
 import tensorflow as tf
 
 import matplotlib.pyplot as plt
-import imgaug as ia
-from tqdm import tqdm
-from imgaug import augmenters as iaa
 import numpy as np
-import pickle
 import os
 import cv2
 import logging
@@ -25,11 +18,9 @@ When loading from outside the module, __package__ is none and cnn.* is used.
 When loading from inside the module, import directly
 '''
 if __package__ == 'cnn':
-    from cnn.preprocessing import parse_annotation, BatchGenerator
-    from cnn.utils import WeightReader, decode_netout, draw_boxes
+    from cnn.utils import decode_netout, draw_boxes
 else:
-    from preprocessing import parse_annotation, BatchGenerator
-    from utils import WeightReader, decode_netout, draw_boxes
+    from utils import decode_netout, draw_boxes
 
 __author__ = "Tehara Fonseka"
 __copyright__ = "Copyright 2019, Final Year Project"

@@ -15,7 +15,7 @@ nvidia-smi
 ```
 conda create --name tf -y
 conda activate tf
-conda install tensorflow-gpu matplotlib imgaug tqdm opencv -y
+conda install tensorflow-gpu matplotlib opencv -y
 pip install gdown
 ```
 5. Copy the CNN weights (579 MB), sample videos (9 MB) for demo:

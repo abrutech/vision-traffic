@@ -2,9 +2,6 @@
 Creates a configuration object which is then imported and kept in all classes.
 '''
 
-import cv2
-import numpy as np
-import json
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2019, Final Year Project"

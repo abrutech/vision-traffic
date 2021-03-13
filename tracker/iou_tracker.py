@@ -3,7 +3,6 @@ IOU based tracker that tracks vehicles,
 '''
 
 import copy
-import cv2
 import numpy as np
 import logging
 from tracker.track import Track

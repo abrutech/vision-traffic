@@ -4,10 +4,8 @@ Given a directory of videos, print analytics in terminal
 '''
 
 import os
-import sys
 import logging
 import cv2
-import numpy as np
 import time
 import argparse
 import copy
