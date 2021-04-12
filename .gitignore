@@ -8,6 +8,7 @@
 !*.cpp
 !*.md
 !*.json
+!*.yml
 
 #ignore anything in .ipynb folder
 **.ipynb**
@@ -15,3 +16,6 @@
 # in subfolders also
 
 !*/
+
+# requirements file
+!backend/requirements.txt
