@@ -20,7 +20,7 @@ import torchvision.utils as vutils
 
 gpu = -1
 
-def lambda_handler(event, context):
+def echoServer(event, context):
     """
     lambda handler to execute the image transformation
     """
@@ -30,10 +30,32 @@ def lambda_handler(event, context):
         return {}
 
     data = json.loads(event["body"])
+    print('This is my data', data)
 
     return {
         "statusCode": 200,
         "body": json.dumps(data),
+        "headers": {
+            "Content-Type": "application/json",
+            "Access-Control-Allow-Origin": "*",
+        },
+    }
+
+def fuckYouServer(event, context):
+    """
+    lambda handler to execute the image transformation
+    """
+    # warming up the lambda
+    if event.get("source") in ["aws.events", "serverless-plugin-warmup"]:
+        print("Lambda is warm!")
+        return {}
+
+    data = json.loads(event["body"])
+    print('This is my data', data)
+
+    return {
+        "statusCode": 200,
+        "body": "Fuck you Boo!",
         "headers": {
             "Content-Type": "application/json",
             "Access-Control-Allow-Origin": "*",

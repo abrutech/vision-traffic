@@ -51,6 +51,31 @@ cd cnn
 python yolov2.py
 ```
 
+## Deploy Lambda Functions
+1. Modify `handler.py` and `serverless.yml` to accomodate your functions
+2. install serverless
+```
+npm install -g serverless
+```
+3. Create an IAM user on AWS with administrator access and name it `abrutech`. Then configure serverless with this user's credentials:
+```
+serverless config credentials --provider aws \
+                              --key <ACCESS_KEY> \
+                              --secret <SECRET_KEY> \
+                              --profile abrutech
+```
+4. Navigate to `backend` directory
+5. Install the necessary plugins
+```
+sls plugin install -n serverless-python-requirements
+npm install --save-dev serverless-plugin-warmup
+```
+6. Start Docker
+7. Deploy the lambda functions
+```
+sls deploy
+```
+
 ## TODO
 - Multiprocessing for CNN
 - Profiling and optimization
