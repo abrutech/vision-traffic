@@ -57,6 +57,8 @@ for counter in counters_list:
     im_check = cv2.line(im_check, tuple(out_exit_p1_raw),tuple(out_exit_p2_raw), bgr_red, 10)
     im_check = cv2.line(im_check,tuple(out_exit_p1_raw),tuple(out_count_p1_raw), bgr_light_red, 10)
     im_check = cv2.line(im_check,tuple(out_exit_p2_raw),tuple(out_count_p2_raw), bgr_light_red, 10)
-    im_check = cv2.line(im_check,tuple(out_speed_p1_raw),tuple(out_speed_p2_raw), bgr_yellow, 10)
+    
+    if counter['is_speed']:
+        im_check = cv2.line(im_check,tuple(out_speed_p1_raw),tuple(out_speed_p2_raw), bgr_yellow, 10)
 
 imshow(im_check)
