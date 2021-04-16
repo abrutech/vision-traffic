@@ -1,0 +1,17 @@
+# Launch inference server on AWS
+- name: Launch Inference Server
+  hosts: localhost
+  tasks:
+    - name: Launch EC2
+      ec2:
+        key_name: rsa-APKAJO4AB2ZAOTJ2J62A
+        instance_type: t2.micro
+        image: ami-0dacb0c129b49f529
+        region: ap-northeast-1
+        wait: yes
+        group: Ansible
+        count: 1
+        vpc_subnet_id: subnet-1074d758
+        assign_public_ip: yes
+        aws_access_key: AKIASJAAQWS2IWNNBC7C
+        aws_secret_key: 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
