@@ -24,7 +24,7 @@ region = "ap-northeast-1"
 
 # list of inference servers
 instances = ["i-06964e0a602cdd915"]
-host = "ec2-52-194-249-224.ap-northeast-1.compute.amazonaws.com"
+host = "54.178.1.223"
 
 ec2 = boto3.client("ec2", region_name=region)
 
@@ -121,7 +121,7 @@ def triggerPython(event, context):
         "abrutechtest", "secure/inference_key.pem", "/tmp/inference_key.pem"
     )
 
-    k = paramiko.RSAKey.from_private_key_file("/tmp/keyname.pem")
+    k = paramiko.RSAKey.from_private_key_file("/tmp/inference_key.pem")
     c = paramiko.SSHClient()
     c.set_missing_host_key_policy(paramiko.AutoAddPolicy())
 
@@ -129,7 +129,7 @@ def triggerPython(event, context):
     c.connect(hostname=host, username="ec2-user", pkey=k)
     print("Connected to " + host)
 
-    command = "python tester.py"
+    command = "cd testpython tester.py"
     print("Executing {}".format(command))
     stdin, stdout, stderr = c.exec_command(command)
     print(stdout.read())
