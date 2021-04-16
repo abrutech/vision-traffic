@@ -36,6 +36,11 @@ provider:
       Action:
         - "lambda:InvokeFunction"
       Resource: "*"
+    - Effect: Allow
+      Action:
+        - "ec2:Start*"
+        - "ec2:Stop*"
+      Resource: "*"
 
 custom:
   pythonRequirements:
