@@ -23,6 +23,15 @@
 **backend/cache**
 **backend/node_modules**
 **backend/.serverless**
+**backend/bcrypt**
+**backend/cffi**
+**backend/crypto**
+**backend/nacl**
+**backend/paramiko**
+**backend/pyc**
+**backend/__pycache__**
+**backend/PyNaCl**
+**backend/six**
 
 # ansible files
 !ansible/hosts
