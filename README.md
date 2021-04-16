@@ -51,6 +51,27 @@ cd cnn
 python yolov2.py
 ```
 
+## Clone repo without SSH keys
+1. Install git
+```
+sudo yum install git
+```
+2. Generate a personal access token in github
+3. Clone using token
+```
+git clone https://abrutech:<token>@github.com/abrutech/vision-traffic.git
+```
+## Installing serverless prerequisites
+1. Install nodejs
+```
+curl -sL https://rpm.nodesource.com/setup_10.x | sudo bash -
+sudo yum install nodejs
+```
+2. Install Docker
+```
+sudo amazon-linux-extras install docker
+```
+
 ## Deploy Lambda Functions
 1. Modify `handler.py` and `serverless.yml` to accomodate your functions
 2. install serverless
@@ -71,6 +92,9 @@ sls plugin install -n serverless-python-requirements
 npm install --save-dev serverless-plugin-warmup
 ```
 6. Start Docker
+```
+sudo service docker start
+```
 7. Deploy the lambda functions
 ```
 sls deploy

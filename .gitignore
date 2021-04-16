@@ -1,7 +1,6 @@
 *
 
 # only track .py, .md, .c, .cpp
-
 !*.gitignore
 !*.py
 !*.c
@@ -9,12 +8,12 @@
 !*.md
 !*.json
 !*.yml
+!*.sh
 
 #ignore anything in .ipynb folder
 **.ipynb**
 
 # in subfolders also
-
 !*/
 
 # requirements file
