@@ -31,7 +31,7 @@ provider:
     - Effect: Allow
       Action:
         - s3:getObject
-      Resource: arn:aws:s3:::abrutechtest/models/*
+      Resource: arn:aws:s3:::abrutechtest/*
     - Effect: Allow
       Action:
         - "lambda:InvokeFunction"
@@ -107,6 +107,16 @@ functions:
     events:
       - http:
           path: powercycle
+          method: post
+          cors: true
+    warmup: true
+  runScript:
+    handler: src/handler.triggerPython
+    memorySize: 512
+    timeout: 30
+    events:
+      - http:
+          path: runscript
           method: post
           cors: true
     warmup: true
