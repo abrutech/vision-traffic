@@ -19,168 +19,104 @@ class Drawing:
     @staticmethod
     def visual_debug(frame,
                      bboxes,
-                     tracks,
-                     tracks_leaving,
-                     sensor,
-                     video_writer,
+                     streamer,
                      config,
                      frame_name='Tracking'):
 
-        if not __debug__:
-            return
-
-        frame, warped_frame = Drawing.draw_all(frame=frame,
-                                               bboxes=bboxes,
-                                               tracks=tracks,
-                                               tracks_leaving=tracks_leaving,
-                                               sensor=sensor,
-                                               config=config)
+        frame = Drawing.draw_all(frame=frame,
+                                bboxes=bboxes,
+                                tracks=streamer.sensor.tracker.tracks,
+                                counters=streamer.sensor.COUNTERS,
+                                config=config)
 
         if config.SAVE_TRACKING_FRAMES:
-            in_name = sensor.streamer.STREAM_NAME
-            out_name = f"{config.LOG_PATH}debug_frames/{in_name}_{sensor.streamer.save_count}.jpg"
+            in_name = streamer.STREAM_NAME
+            out_name = f"{config.LOG_PATH}debug_frames/{in_name}_{streamer.save_count}.jpg"
             cv2.imwrite(out_name, frame)
 
-        if config.SAVE_WARPED_FRAMES and warped_frame is not None:
-            in_name = sensor.streamer.STREAM_NAME
-            out_name = f"{config.LOG_PATH}warped_frames/{in_name}_{sensor.streamer.save_count}.jpg"
-            cv2.imwrite(out_name, warped_frame)
-
         if config.SAVE_TRACKING_VIDEO:
-            video_writer.write(frame)
+            streamer.video_writer.write(frame)
 
         if config.SHOW_TRACKING:
             cv2.imshow(frame_name, frame)
             cv2.waitKey(25)
 
-        sensor.streamer.save_count += 1
+        streamer.save_count += 1
+        
 
     @staticmethod
     def draw_all(frame,
                  bboxes,
                  tracks,
-                 tracks_leaving,
-                 sensor,
+                 counters,
                  config):
 
         frame = cv2.resize(frame, (config.W_SHOW, config.H_SHOW))
 
-        frame = Drawing.draw_counted_vehicles(frame=frame,
-                                              tracks_leaving=tracks_leaving,
-                                              LANE_LABELS=sensor.LANE_LABELS,
-                                              config=config)
+        frame = Drawing.draw_counters(frame=frame, counters=counters,config=config)
+
         frame = Drawing.draw_tracking(frame=frame,
                                       tracks=tracks,
                                       config=config)
-
-        if config.SHOW_COUNTING_LINES:
-            frame = Drawing.draw_counting_lines(frame=frame,
-                                                PROJ_COUNTING_LINES=sensor.PROJ_COUNTING_LINES,
-                                                PROJ_START_TRACK_LINES=sensor.PROJ_START_TRACK_LINES,
-                                                config=config)
-
-        if config.SHOW_LANES:
-            frame = Drawing.draw_lanes(frame=frame,
-                                       PROJ_LANE_LINES=sensor.PROJ_LANE_LINES,
-                                       config=config)
 
         if config.SHOW_DETECTIONS:
             frame = Drawing.draw_detections(frame=frame,
                                             bboxes=bboxes,
                                             config=config)
 
-        warped_frame = None
-        if sensor.IS_MAPPING:
-            frame, warped_frame = Drawing.draw_mapping(frame=frame,
-                                                       points_in=sensor.POINTS_IN,
-                                                       im_width=config.W_SHOW,
-                                                       im_height=config.H_SHOW,
-                                                       warp_matrix=sensor.WARP_MATRIX,
-                                                       warped_width=sensor.W_WARPED,
-                                                       warped_height=sensor.H_WARPED,
-                                                       config=config)
+        frame = Drawing.draw_counted_boxes(frame=frame,tracks=tracks,config=config)
 
-        return frame, warped_frame
-
-    @staticmethod
-    def draw_counting_lines(frame, PROJ_COUNTING_LINES, PROJ_START_TRACK_LINES, config):
-        for proj_line in PROJ_COUNTING_LINES:
-            Drawing.draw_proj_line(frame=frame,
-                                   proj_line=proj_line,
-                                   im_width=config.W_SHOW,
-                                   im_height=config.H_SHOW,
-                                   color=config.COLOR_COUNTING_LINES,
-                                   thickness=config.LINE_THICKNESS)
-
-        for proj_line in PROJ_START_TRACK_LINES:
-            Drawing.draw_proj_line(frame=frame,
-                                   proj_line=proj_line,
-                                   im_width=config.W_SHOW,
-                                   im_height=config.H_SHOW,
-                                   color=config.COLOR_START_TRACKING_LINES,
-                                   thickness=config.LINE_THICKNESS)
         return frame
 
     @staticmethod
-    def draw_lanes(frame, PROJ_LANE_LINES, config):
-        for lane_lines in PROJ_LANE_LINES:
-            for proj_line in lane_lines:
-                Drawing.draw_proj_line(frame=frame,
-                                       proj_line=proj_line,
-                                       im_width=config.W_SHOW,
-                                       im_height=config.H_SHOW,
-                                       color=config.COLOR_LANES,
-                                       thickness=config.LINE_THICKNESS)
+    def draw_counters(frame, counters, config):
+
+        WH = np.array([config.W_SHOW,config.H_SHOW])
+
+        for counter in counters:
+            
+            count_p1 = counter.count_line[0]*WH
+            count_p2 = counter.count_line[1]*WH
+            exit_p1 = counter.exit_line[0]*WH
+            exit_p2 = counter.exit_line[1]*WH
+            speed_p1 = counter.exit_line[0]*WH
+            speed_p2 = counter.exit_line[1]*WH
+
+            out_count_pc = (count_p1 + count_p2)/2
+            out_count_len = np.sqrt(np.sum((count_p1-count_p2)**2))
+            flow_offset_d = out_count_len/8
+            out_flow_p1, out_flow_p2 = Drawing.get_offset_points(out_count_pc, counter.flow_g, flow_offset_d)
+
+            frame = cv2.line(frame, tuple(np.int32(count_p1)),tuple(np.int32(count_p2)), config.COLOR_COUNT_LINE, 10)
+            frame = cv2.line(frame, tuple(np.int32(exit_p1)),tuple(np.int32(exit_p2)), config.COLOR_EXIT_LINE, 10)
+            frame = cv2.line(frame, tuple(np.int32(speed_p1)),tuple(np.int32(speed_p2)), config.COLOR_SPEED_LINE, 10)
+            frame = cv2.arrowedLine(frame, tuple(np.int32(out_flow_p1)),tuple(np.int32(out_flow_p2)), config.COLOR_FLOW_LINE, 10)
+
+            frame = cv2.line(frame, tuple(np.int32(count_p1)),tuple(np.int32(exit_p1)), config.COLOR_CONNECTING_LINE, 10)
+            frame = cv2.line(frame, tuple(np.int32(count_p2)),tuple(np.int32(exit_p2)), config.COLOR_CONNECTING_LINE, 10)
+    
         return frame
 
     @staticmethod
-    def draw_counted_vehicles(frame, tracks_leaving, LANE_LABELS, config):
-        for track in tracks_leaving:
-            if len(track.archive):
+    def draw_counted_boxes(frame,tracks,config):
+        for track in tracks:
+            if track.is_counted:
+                info = track.counted_info
                 '''
-                GHOST BOXES (White)
+                Show counted boxes in blue, with info
                 '''
-                text = f"{config.LABELS[track.label_i]} {LANE_LABELS[track.leaving_lane_i]}, {track.time_headway_s:.1f}s"
+                text = f"{info['type']} {info['counter']}, {info['time_headway_s']:.1f}s"
 
-                if track.velocity_kmph != 0:
-                    text += f" {track.velocity_kmph} kmph"
-
-                if config.SHOW_BBOX_GHOST:
-                    if track.left_count > 0:
-                        Drawing.draw_bbox(frame,
-                                          bbox=track.archive[-1],
-                                          im_width=config.W_SHOW,
-                                          im_height=config.H_SHOW,
-                                          color=(255, 255, 255),
-                                          thickness=config.LINE_THICKNESS*2,
-                                          text=text)
-                        continue
-                '''
-                LEAVING TRACKS
-                '''
-                if config.SHOW_BBOX_LEAVING:
-                    Drawing.draw_bbox(frame,
-                                      bbox=track.archive[-1],
-                                      im_width=config.W_SHOW,
-                                      im_height=config.H_SHOW,
-                                      color=config.COLOR_BBOX_COUNTED,
-                                      thickness=config.LINE_THICKNESS*2,
-                                      text=text)
-                    if config.SHOW_TRACK:
-                        for i in range(len(track.archive)):
-                            if i != len(track.archive)-1:
-                                c1 = Drawing.get_b_center(track.archive[i],
-                                                          im_width=config.W_SHOW,
-                                                          im_height=config.H_SHOW,
-                                                          config=config)
-                                c2 = Drawing.get_b_center(track.archive[i+1],
-                                                          im_width=config.W_SHOW,
-                                                          im_height=config.H_SHOW,
-                                                          config=config)
-                                cv2.line(frame,
-                                         c1, c2,
-                                         config.COLOR_BBOX_COUNTED,
-                                         config.LINE_THICKNESS*2)
+                if track.counted_info['speed_kmph'] != 0:
+                    text += f", {track.counted_info['speed_kmph']} kmph"
+                
+                Drawing.draw_bbox(frame,
+                                    bbox=track.archive[-1],
+                                    im_width=config.W_SHOW,
+                                    im_height=config.H_SHOW,
+                                    color=config.COLOR_BBOX_COUNTED,
+                                    thickness=config.LINE_THICKNESS*2,
+                                    text=text)
         return frame
 
     @staticmethod
@@ -231,26 +167,6 @@ class Drawing:
         return frame
 
     @staticmethod
-    def draw_mapping(frame, points_in, im_width, im_height, warp_matrix, warped_width, warped_height, config):
-
-        warped_frame = cv2.warpPerspective(frame, warp_matrix,
-                                           (warped_width, warped_height))
-
-        '''
-        Draw quadrangle on frame
-        '''
-        points = points_in * np.array([im_width, im_height])
-        points = points.astype(np.int32).reshape((-1, 1, 2))
-
-        cv2.polylines(img=frame,
-                      pts=[points],
-                      isClosed=True,
-                      color=(153, 153, 255),
-                      thickness=2)
-
-        return frame, warped_frame
-
-    @staticmethod
     def get_b_center(bbox,
                      im_width,
                      im_height,
@@ -297,44 +213,18 @@ class Drawing:
                    thickness=thickness)
 
     @staticmethod
-    def draw_proj_line(frame,
-                       proj_line,
-                       im_width,
-                       im_height,
-                       color,
-                       thickness):
+    def get_offset_points(point_in, line_g, offset_d):
+        line_g_r = np.sqrt(np.sum(line_g**2))
+        line_cos =  line_g[1]/line_g_r
+        line_sin = -line_g[0]/line_g_r
 
-        a, b, c = proj_line
+        offset_x = offset_d * line_cos
+        offset_y = offset_d * line_sin
 
-        '''
-        Handle horizontal and vertical lines
-        '''
+        offset = np.array([offset_x,offset_y])
 
-        if a == 0:
-            p1 = (0, -c/b)
-            p2 = (1, -c/b)
-        elif b == 0:
-            p1 = (-c/a, 0)
-            p2 = (-c/a, 1)
-        else:              # default: set x,y = 0
-            p1 = (0, -c/b)
-            p2 = (-c/a, 0)
+        p1_raw = point_in[:2] + offset
+        p2_raw = point_in[:2] - offset
 
-        '''
-        Handle lines with negative intercepts
-        '''
+        return p1_raw, p2_raw
 
-        if p1[1] < 0:  # was obtained by setting x=0. Hence set x=1
-            p1 = (1, -(c+a)/b)
-
-        if p2[0] < 0:  # was obtained by setting y=0. Hence set y=1
-            p2 = (-(c+b)/a, 1)
-
-        p1 = (int(p1[0] * im_width), int(p1[1] * im_height))
-        p2 = (int(p2[0] * im_width), int(p2[1] * im_height))
-
-        cv2.line(frame,
-                 p1,
-                 p2,
-                 color=color,
-                 thickness=thickness)

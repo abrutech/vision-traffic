@@ -44,8 +44,17 @@ class BoundBox:
         self.ymin = (y - h/2)/HEIGHT
 
     @property
+    def two_corners(self):
+        return np.array([[self.xmin,self.ymin], [self.xmax,self.ymax]])
+
+    @property
+    def point(self):
+        return (self.xmax + self.xmin)/2, (3*self.ymax + self.ymin)/4
+
+    @property
     def proj_point(self):
-        return np.array([(self.xmax + self.xmin)/2, (3*self.ymax + self.ymin)/4, 1])
+        point = self.point
+        return np.array([point[0], point[1], 1])
 
     @property
     def proj_corners(self):

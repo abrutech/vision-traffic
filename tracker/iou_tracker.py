@@ -19,7 +19,6 @@ __status__ = "Research"
 class IOU_Tracker:
     def __init__(self, sensor, config):
         self.tracks = []
-        self.tracks_leaving = []
         self.sensor = sensor
         self.config = config
 
@@ -30,22 +29,15 @@ class IOU_Tracker:
         for track in self.tracks:
 
             bbox, _ = self.get_best_bbox(track, bboxes)
-            bbox_found = bbox is not None
-
-            if bbox_found:
-                track.update(bbox=bbox)
-                bboxes.remove(bbox)
 
             '''
             If best bbox is found, update track.
             Else, handle the broken track
             '''
-            if bbox_found:
-                if self.handle_double(track):
-                    continue
 
-                self.handle_leaving(track)
-
+            if bbox is not None:
+                track.update(bbox=bbox)
+                bboxes.remove(bbox)
             else:
                 self.handle_broken(track)
 
@@ -66,70 +58,6 @@ class IOU_Tracker:
                 bbox = bbox_check
 
         return bbox, iou_max
-
-    def handle_double(self, track):
-        '''
-        If given track overlaps with a track in left_tracks,
-        then, it is a double track. Remove it
-        '''
-        is_double = False
-        for left_track in self.tracks_leaving:
-            if IOU_Tracker.bbox_iou(track.bbox, left_track.bbox) > self.config.DOUBLE_IOU_THRESHOLD:
-                is_double = True
-
-        if is_double:
-            self.tracks.remove(track)
-
-        return is_double
-
-    def handle_leaving(self, track):
-        '''
-        Check if any corner of track is outside counting lines
-        '''
-        leaving_dot = np.einsum('lc,pc->lp',
-                                # (lines,coords=3)
-                                self.sensor.PROJ_COUNTING_LINES,
-                                track.bbox.proj_corners)  # (4,3)
-        is_outside = leaving_dot > 0  # (lines, points)
-        is_outside = np.any(is_outside, axis=1)  # (lines)
-
-        if not np.any(is_outside):
-            return
-
-        '''
-        If yes, get Lane of vehicle
-        '''
-        lane_dot = np.einsum('aic,c->ai',
-                             # (lanes, lines, coords)
-                             self.sensor.PROJ_LANE_LINES,
-                             track.bbox.proj_point)  # (coords)
-
-        lane_result = lane_dot[..., 0] * lane_dot[..., 1] < 0  # (lanes)
-        lane_i = np.argmax(lane_result)
-
-        '''
-        Check if this counting line considers this lane
-
-        NOTE:
-            - Some counting lines consider all lanes:
-                lanes = self.sensor.COUNTING_LINE_LANES[counting_line_i] = []
-                not lanes == True
-            - Some lines consider only specific lanes
-                self.sensor.COUNTING_LINE_LANES[counting_line_i] = [0,2]
-        '''
-        vehicle_leaving = False
-        for check_line, lanes in zip(is_outside, self.sensor.COUNTING_LINE_LANES):
-            if check_line and ((not lanes) or lane_i in lanes):
-                vehicle_leaving = True
-                break
-
-        if vehicle_leaving:
-            track.leaving_lane_i = lane_i
-            self.tracks_leaving += [track]
-            self.tracks.remove(track)
-
-        logging.debug(f"{self.config.LABELS[track.label_i]} is leaving via \
-                        {self.sensor.LANE_LABELS[lane_i]}")
 
     def handle_broken(self, track):
         if track.miss_count > self.config.REMOVE_AFTER_FRAMES:
@@ -156,34 +84,14 @@ class IOU_Tracker:
             '''
             All four corners of bbox should be inside the tracking region
             '''
-            start_track_dot = np.einsum('lc,pc->lp',
-                                        # (lines, 3)
-                                        self.sensor.PROJ_START_TRACK_LINES,
-                                        bbox.proj_corners)  # (4,3)
-
-            if not np.all(start_track_dot < 0):
-                continue
-
-            '''
-            Representative point should be inside ANY lane
-            '''
-            lane_dot = np.einsum('aic,c->ai',
-                                 # (lanes, lines, coords)
-                                 self.sensor.PROJ_LANE_LINES,
-                                 bbox.proj_point)  # (coords)
-
-            inside_lane = lane_dot[..., 0] * lane_dot[..., 1] < 0  # (lanes)
-
-            if not np.any(inside_lane):
+            if not np.all((bbox.two_corners > self.config.TRACKING_REIGION) == np.array([[True,True],[False,False]])):
                 continue
 
             self.tracks += [Track(bbox=bbox,
-                                  frame=frame,
-                                  sensor=self.sensor,
                                   config=self.config)]
 
             logging.debug(f"{self.config.LABELS[bbox.get_label()]}, " +
-                          f"{bbox.c:.2f} is entering, creating track")
+                          f"{bbox.c:.2f} is seen, creating track")
 
     @staticmethod
     def _interval_overlap(interval_a, interval_b):

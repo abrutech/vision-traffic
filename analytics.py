@@ -9,12 +9,11 @@ import cv2
 import time
 import argparse
 import copy
+import json
 
 from cnn.yolov2 import CNN
 from config import Config
-from streamer.streamers import File_Streamer, Streams_Manager
-from tracker.iou_tracker import IOU_Tracker
-from sensor.sensor import Analyzer
+from streamer.streamers import File_Streamer
 from other.drawing import Drawing
 from profiling.profiling import profile
 
@@ -49,21 +48,19 @@ os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
 logging.getLogger('tensorflow').setLevel(logging.FATAL)
 
 @profile
-def run_analytics():
+def run_analytics(streams_dicts):
     global config
 
-    streams_manager = Streams_Manager(config=config)
+    config.STREAMS_DICTS = streams_dicts
+    streamers = [File_Streamer(STREAM_CONFIG_DICT=d,config=config) for d in streams_dicts]
+
     cnn = CNN(config)
 
     '''
     For every stream
     '''
-    for streamer in streams_manager.streamers:
+    for streamer in streamers:
         logging.info(f"Starting new stream: {streamer.STREAM_NAME}")
-
-        sensor = Analyzer(streamer=streamer,
-                          Tracker_Class=IOU_Tracker,
-                          config=config)
 
         '''
         For every frame
@@ -80,21 +77,28 @@ def run_analytics():
 
             bboxes = cnn.predict(image=frame)
 
-            sensor.tracker.track(bboxes=bboxes,
-                                 frame=frame)
+            print(len(bboxes))
 
-            sensor.measure()
+            streamer.sensor.tracker.track(bboxes=bboxes,
+                                          frame=frame)
 
-            Drawing.visual_debug(frame=debug_frame,
-                                 bboxes=bboxes,
-                                 tracks=sensor.tracker.tracks,
-                                 tracks_leaving=sensor.tracker.tracks_leaving,
-                                 sensor=sensor,
-                                 video_writer=streamer.video_writer,
-                                 config=config)
+            streamer.sensor.measure()
+
+            if __debug__:
+                for vehicle in streamer.sensor.counted_infos:
+                    logging.info(vehicle)
+
+                Drawing.visual_debug(frame=debug_frame,
+                                    bboxes=bboxes,
+                                    streamer=streamer,
+                                    config=config)
+                streamer.save_count += 1
+
+            streamer.sensor.counted_infos = []
+
     if config.SHOW_TRACKING:
         cv2.destroyAllWindows()
 
 if __name__ == "__main__":
-    run_analytics()
+    run_analytics(json.load(open('data/angle6.json','r')))
     # run_analytics.unwrapped() # disable profile

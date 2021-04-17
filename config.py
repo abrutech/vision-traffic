@@ -12,6 +12,7 @@ __maintainer__ = "Abarajthan G"
 __email__ = "abarajithan07@gmail.com"
 __status__ = "Research"
 
+import numpy as np
 
 class Config():
     '''
@@ -22,7 +23,8 @@ class Config():
         '''
         CONFIG OPERATION
         '''
-        self.STREAM_CONFIG_PATH = 'data/streams_config.yaml'
+        self.STREAM_PATH = None
+        self.COUNTERS_DICTS = None
         self.LOG_PATH = 'data/log/'
 
         '''
@@ -30,24 +32,22 @@ class Config():
         '''
         self.H_SHOW = 480
         self.W_SHOW = 640
-        self.SHOW_TRACKING = False
+        self.SHOW_TRACKING = True
         self.SAVE_TRACKING_VIDEO = False
         self.SAVE_TRACKING_FRAMES = False
-        self.SAVE_WARPED_FRAMES = False
-        self.SHOW_TRACK = False
-        self.SHOW_DETECTIONS = False
-        self.SHOW_BBOX_LEAVING = False
-        self.SHOW_BBOX_GHOST = False
-        self.SHOW_COUNTING_LINES = False
-        self.SHOW_LANES = False
-        self.COLOR_LANES = (0, 255, 0)
-        self.COLOR_COUNTING_LINES = (0, 0, 255)
-        self.COLOR_START_TRACKING_LINES = (255, 0, 255)
+        self.SHOW_TRACK = True
+        self.SHOW_DETECTIONS = True
         self.COLOR_BBOX_DETECTED = (0, 255, 0)
         self.COLOR_BBOX_PREDICTED = (255, 0, 255)
         self.COLOR_BBOX_COUNTED = (255, 0, 0)
         self.COLOR_TRACK = (0, 255, 255)
         self.COLOR_TRACK_BROKEN = (0, 0, 0)
+
+        self.COLOR_COUNT_LINE = (255,0,0)
+        self.COLOR_EXIT_LINE = (0,0,255)
+        self.COLOR_SPEED_LINE = (0,255,255)
+        self.COLOR_CONNECTING_LINE = (139,139,255)
+        self.COLOR_FLOW_LINE = (0,255,0)
 
         '''
         CONFIG FRAME BY FRAME DEBUGGING
@@ -76,16 +76,13 @@ class Config():
         self.TRACKING_FPS_APPROX = 24  # must be a multiple of detection_fps
         self.START_TRACK_OFFSET = 1/20
         self.IOU_TRACKING_THRESHOLD = 0.2
-        self.DOUBLE_IOU_THRESHOLD = 0.5
         self.START_TRACK_THRESHOLD = 0.3
         self.DETECTION_INITIALIZE_THRESHOLD = 0.9
         self.REMOVE_AFTER_FRAMES = 3
         self.MISSED_BBOX_ENLARGE_FACTOR = 1.5
         self.SPEED_FACTOR_X = 1
         self.SPEED_FACTOR_Y = 1.5
-        self.GHOST_BOX_DURATIONS_SECONDS = [0.2, 0.3, 0.3, 0.5]
-        self.GHOST_BOX_DURATIONS_FRAMES = [sec * self.TRACKING_FPS_APPROX
-                                           for sec in self.GHOST_BOX_DURATIONS_SECONDS]
+        self.TRACKING_REIGION = np.array([[0.05,0.05],[1-0.05,1-0.05]])
 
         '''
         CONFIG MAPPING

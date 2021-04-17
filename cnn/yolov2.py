@@ -3,18 +3,13 @@ YOLOv2 CNN trained on Sri Lankan traffic image dataset (september version)
 Any CNN to be used with this module can be packed as a class in this template
 '''
 
-from tensorflow.contrib.ei.python.keras.ei_keras import EIKerasModel
-from keras.models import Sequential, Model
-from keras.layers import Reshape, Activation, Conv2D, Input, MaxPooling2D, BatchNormalization, Flatten, Dense, Lambda
-from keras.layers.advanced_activations import LeakyReLU
-from keras.callbacks import EarlyStopping, ModelCheckpoint, TensorBoard
-from keras.optimizers import SGD, Adam, RMSprop
-from keras.layers.merge import concatenate
-import matplotlib.pyplot as plt
-import keras.backend as K
+from tensorflow.keras.models import Model
+from tensorflow.keras.layers import Reshape, Conv2D, Input, MaxPooling2D, BatchNormalization, Lambda, LeakyReLU, concatenate
 import tensorflow as tf
+# from ei_for_tf.python.keras.ei_keras import EIKerasModel
+
+import matplotlib.pyplot as plt
 import numpy as np
-import pickle
 import os
 import cv2
 import logging
@@ -40,7 +35,6 @@ __status__ = "Research"
 tf.compat.v1.logging.set_verbosity(tf.compat.v1.logging.ERROR)
 
 
-
 class CNN:
     def __init__(self, config):
 
@@ -63,17 +57,19 @@ class CNN:
         self.TRUE_BOX_BUFFER = 50
 
         self.Yolo_3C_model = None
-
+        
         # Suppress Tensorflow warnings
         os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
         logging.getLogger('tensorflow').setLevel(logging.FATAL)
 
-        self.build()
-        self.Yolo_3C_model = EIKerasModel(self.Yolo_3C_model)
+        self.Yolo_3C_model = self.build()
+        self.Yolo_3C_model.load_weights(self.WEIGHTS_PATH)
+        #self.Yolo_3C_model = EIKerasModel(self.Yolo_3C_Model)
 
     def space_to_depth_x2(self, x):
-        return tf.space_to_depth(x, block_size=2)
+        return tf.nn.space_to_depth(x, block_size=2)
 
+    #@tf.function
     def build(self):
         image = Input(shape=(self.IMAGE_H, self.IMAGE_W, 3))
 
@@ -226,8 +222,7 @@ class CNN:
         output = Reshape(
             (self.GRID_H, self.GRID_W, self.NUM_ANCHORS, 4 + 1 + self.NUM_CLASSES))(x)
 
-        self.Yolo_3C_model = Model(image, output)
-        self.Yolo_3C_model.load_weights(self.WEIGHTS_PATH)
+        return Model(image, output)
 
     def predict(self, image):  # image is a numpy array of shape HWC
         '''
@@ -294,5 +289,3 @@ if __name__ == '__main__':
         print('in_path: ', image_path)
         print('out_path: ', out_path)
         print(f'time for prediction: {time_prediction*1000:.0f} ms\n')
-
-

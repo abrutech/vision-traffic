@@ -15,13 +15,14 @@ __status__ = "Research"
 
 
 class Track:
-    def __init__(self, frame, bbox, sensor, config):
+    def __init__(self, bbox, config):
 
-        self.sensor = sensor
+        self.is_counted = False
         self.bbox = copy.deepcopy(bbox)
         self.archive = [bbox]
         self.config = config
 
+        self.prev_bbox = self.bbox
         self.predicted_bbox = copy.deepcopy(bbox)
         # '''
         # Move first bbox in flow direction for prediction
@@ -38,22 +39,21 @@ class Track:
         self.confidence = bbox.c * bbox.score
         self.label_i = bbox.label
 
-        self.leaving_lane_i = None
-        self.velocity_kmph = 0
-        self.time_headway_s = 0
-        self.space_headway_m = 0
-        self.prev_vehicle_label_text = ''
+        self.log_speed_dict = {}
+        self.log_enter_list = []
+
+        self.counted_info = {}
 
     def update(self, bbox):
 
         self.archive += [self.bbox]
-        prev_bbox = self.bbox
+        self.prev_bbox = self.bbox
 
         '''
         Update predicted bbox by first order
         '''
         self.predicted_bbox = copy.deepcopy(bbox)
-        delta = bbox.center_point - prev_bbox.center_point
+        delta = bbox.center_point - self.prev_bbox.center_point
         self.predicted_bbox.xmin += delta[0]
         self.predicted_bbox.xmax += delta[0]
         self.predicted_bbox.ymin += delta[1]
@@ -71,6 +71,10 @@ class Track:
         self.confidence = np.max(self.cum_confidences) / \
             np.sum(self.cum_confidences)
         self.label_i = np.argmax(self.cum_confidences)
+
+    @property
+    def line_segment(self):
+        return np.array([self.prev_bbox.point,self.bbox.point])
 
     @property
     def label_text(self):

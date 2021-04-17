@@ -6,10 +6,10 @@ Classes that support video streaming from files and streams.
 import os
 import cv2
 import sys
-import numpy as np
-import yaml
 import logging
 import sys
+from sensor.sensor import Analyzer
+from tracker.iou_tracker import IOU_Tracker
 
 
 __author__ = "Abarajithan G"
@@ -67,6 +67,14 @@ class Streamer:
                                  (self.config.W_SHOW, self.config.H_SHOW))  # Size
             self.video_writer = vw
 
+        '''
+        Counters and Sensor
+        '''
+        self.sensor = Analyzer( streamer=self,
+                                Tracker_Class=IOU_Tracker,
+                                counters_dicts = STREAM_CONFIG_DICT['counters'],
+                                config=config)
+
     def get_frame(self):
         pass
 
@@ -109,26 +117,6 @@ class File_Streamer (Streamer):
                 break
 
         return frame
-
-
-class Streams_Manager:
-    '''
-    Processes the JSON file to get parameters and set a list of streamers.
-    '''
-
-    def __init__(self, config):
-        '''
-        Setup Streamers from JSON
-        '''
-        self.config = config
-        self.streamers = []
-        self.PARAM_DICT = yaml.load(open(self.config.STREAM_CONFIG_PATH, 'r'))
-
-        for STREAM_CONFIG_DICT in self.PARAM_DICT['streams']:
-            streamer = File_Streamer(STREAM_CONFIG_DICT=STREAM_CONFIG_DICT,
-                                     config=config)
-            self.streamers += [streamer]
-
 
 def extract_frames_from_video(video_path, save_path, FPS_FACTOR):
 
