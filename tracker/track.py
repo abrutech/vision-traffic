@@ -23,6 +23,7 @@ class Track:
 
         self.bbox = copy.deepcopy(bbox)
         self.predicted_bbox = copy.deepcopy(bbox)
+        self.prev_bbox_point = self.bbox.point
         # '''
         # Move first bbox in flow direction for prediction
         # '''
@@ -49,19 +50,6 @@ class Track:
     def update(self, bbox):
 
         self.bbox = copy.deepcopy(bbox)
-        '''
-        Update predicted bbox by first order
-        '''
-        self.delta_x = self._smooth(old=self.delta_x, new=bbox.point[0] - self.archive[-1][0])
-        self.delta_y = self._smooth(old=self.delta_y, new=bbox.point[1] - self.archive[-1][1])
-
-        self.predicted_bbox = copy.deepcopy(bbox)
-        self.predicted_bbox.xmin += self.delta_x
-        self.predicted_bbox.xmax += self.delta_x
-        self.predicted_bbox.ymin += self.delta_y
-        self.predicted_bbox.ymax += self.delta_y
-
-        self.miss_count = 0
 
         '''
         The class confidences (scaled by object confidence) are accumulated
@@ -72,7 +60,41 @@ class Track:
             np.sum(self.cum_confidences)
         self.label_i = np.argmax(self.cum_confidences)
 
-        self.archive += [bbox.point]
+
+        '''
+        Update predicted bbox by first order
+        '''
+        self.delta_x = self._smooth(old=self.delta_x, new=bbox.point[0] - self.prev_bbox_point[0])
+        self.delta_y = self._smooth(old=self.delta_y, new=bbox.point[1] - self.prev_bbox_point[1])
+        self.prev_bbox_point = self.bbox.point
+
+        self.predicted_bbox = copy.deepcopy(bbox)
+        self.predicted_bbox.xmin += self.delta_x
+        self.predicted_bbox.xmax += self.delta_x
+        self.predicted_bbox.ymin += self.delta_y
+        self.predicted_bbox.ymax += self.delta_y
+
+        self.miss_count = 0
+
+        '''
+        Update representative point: Point where bbox edges intersect the ray denoted by delta
+        '''
+        norm_delta = (self.delta_x**2 + self.delta_y**2)**0.5
+        delta_unit_x = self.delta_x/norm_delta
+        delta_unit_y = self.delta_y/norm_delta
+
+        edge_x = bbox.xmax if delta_unit_x > 0 else bbox.xmin
+        edge_y = bbox.ymax if delta_unit_y > 0 else bbox.ymin
+
+        x_dist = (edge_x - bbox.point[0])/delta_unit_x
+        y_dist = (edge_y - bbox.point[1])/delta_unit_y
+
+        if abs(x_dist) < abs(y_dist):
+            self.point = (edge_x, x_dist * delta_unit_y + bbox.point[1])
+        else:
+            self.point = (y_dist * delta_unit_x + bbox.point[0], edge_y)
+
+        self.archive += [self.point]
 
     @property
     def line_segment(self):

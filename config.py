@@ -36,6 +36,7 @@ class Config():
         self.SAVE_TRACKING_VIDEO = False
         self.SAVE_TRACKING_FRAMES = True
         self.SHOW_TRACK = True
+        self.SHOW_BBOX_PREDICTED = True
         self.SHOW_DETECTIONS = True
         self.COLOR_BBOX_DETECTED = (0, 255, 0)
         self.COLOR_BBOX_PREDICTED = (255, 0, 255)
@@ -83,7 +84,7 @@ class Config():
         self.SPEED_FACTOR_X = 1
         self.SPEED_FACTOR_Y = 1.5
         self.TRACKING_REIGION = np.array([[0.05,0.05],[1-0.05,1-0.05]])
-        self.TRACK_ALPHA = 0.5
+        self.TRACK_ALPHA = 0.01 # smaller the smoother
 
         '''
         CONFIG MAPPING

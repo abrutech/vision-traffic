@@ -146,13 +146,14 @@ class Drawing:
         for track in tracks:
             if len(track.archive):
                 if config.SHOW_TRACK:
-
-                    Drawing.draw_bbox(frame,
-                                      bbox=track.predicted_bbox,
-                                      im_width=config.W_SHOW,
-                                      im_height=config.H_SHOW,
-                                      color=config.COLOR_BBOX_PREDICTED,
-                                      thickness=config.LINE_THICKNESS)
+                    
+                    if config.SHOW_BBOX_PREDICTED:
+                        Drawing.draw_bbox(frame,
+                                        bbox=track.predicted_bbox,
+                                        im_width=config.W_SHOW,
+                                        im_height=config.H_SHOW,
+                                        color=config.COLOR_BBOX_PREDICTED,
+                                        thickness=config.LINE_THICKNESS)
 
                     if track.miss_count:
                         COLOR_TRACK = config.COLOR_TRACK_BROKEN

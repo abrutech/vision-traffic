@@ -49,7 +49,7 @@ class BoundBox:
 
     @property
     def point(self):
-        return (self.xmax + self.xmin)/2, (3*self.ymax + self.ymin)/4
+        return (self.xmax + self.xmin)/2, (6*self.ymax + self.ymin)/7
 
     @property
     def proj_point(self):
