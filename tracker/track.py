@@ -41,6 +41,9 @@ class Track:
         self.log_speed_dict = {}
         self.log_enter_list = []
 
+        self.delta_x = 0
+        self.delta_y = 0
+
         self.counted_info = {}
 
     def update(self, bbox):
@@ -49,14 +52,14 @@ class Track:
         '''
         Update predicted bbox by first order
         '''
-        delta_x = bbox.point[0] - self.archive[-1][0]
-        delta_y = bbox.point[1] - self.archive[-1][1]
+        self.delta_x = self._smooth(old=self.delta_x, new=bbox.point[0] - self.archive[-1][0])
+        self.delta_y = self._smooth(old=self.delta_y, new=bbox.point[1] - self.archive[-1][1])
 
         self.predicted_bbox = copy.deepcopy(bbox)
-        self.predicted_bbox.xmin += delta_x
-        self.predicted_bbox.xmax += delta_x
-        self.predicted_bbox.ymin += delta_y
-        self.predicted_bbox.ymax += delta_y
+        self.predicted_bbox.xmin += self.delta_x
+        self.predicted_bbox.xmax += self.delta_x
+        self.predicted_bbox.ymin += self.delta_y
+        self.predicted_bbox.ymax += self.delta_y
 
         self.miss_count = 0
 
@@ -78,3 +81,6 @@ class Track:
     @property
     def label_text(self):
         return self.config.LABELS[self.label_i]
+
+    def _smooth(self, old, new):
+        return old*(1-self.config.TRACK_ALPHA) + new*self.config.TRACK_ALPHA

@@ -83,6 +83,7 @@ class Config():
         self.SPEED_FACTOR_X = 1
         self.SPEED_FACTOR_Y = 1.5
         self.TRACKING_REIGION = np.array([[0.05,0.05],[1-0.05,1-0.05]])
+        self.TRACK_ALPHA = 0.5
 
         '''
         CONFIG MAPPING
