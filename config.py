@@ -34,7 +34,7 @@ class Config():
         self.W_SHOW = 640
         self.SHOW_TRACKING = True
         self.SAVE_TRACKING_VIDEO = False
-        self.SAVE_TRACKING_FRAMES = False
+        self.SAVE_TRACKING_FRAMES = True
         self.SHOW_TRACK = True
         self.SHOW_DETECTIONS = True
         self.COLOR_BBOX_DETECTED = (0, 255, 0)

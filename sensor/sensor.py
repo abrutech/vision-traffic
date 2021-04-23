@@ -53,21 +53,25 @@ class Sensor:
             Check Line Crossings
             self.crossings.shape = (len(counter_lines), count-exit-speed:3)
             '''
-            crossings = check_oriented_intersection(track.line_segment, self.LINES)
+            crossings = check_oriented_intersection(self.LINES,track.line_segment)
 
             for i_c, counter_arr in enumerate(crossings):
 
                 '''Speed Line Crossing'''
                 if counter_arr[2]: 
                     track.log_speed_dict[i_c] = self.streamer.frame_i
+                    # print(track.label_text, " crossed speed line of counter ", i_c)
 
                 '''Enter line Crossing'''
                 if counter_arr[0]:
                     track.log_enter_list += [i_c]
+                    # print(track.label_text, " crossed enter line of counter ", i_c)
                 
                 '''Exit line Crossing'''
                 if counter_arr[1]:
+                    # print(track.label_text, " crossed exit line of counter ", i_c)
                     if i_c in track.log_enter_list:
+                        # print(track.label_text, " being counted by ", i_c)
 
                         self.do_per_vehicle(track, i_counter=i_c)
 
@@ -189,7 +193,7 @@ class Analyzer(Sensor):
             time_taken_s = frames_taken/self.streamer.VIDEO_FPS
 
             speed_m = counter.speed_distance/time_taken_s
-            speed_kmph = speed_m * 3600/1000
+            speed_kmph = round(speed_m * 3600/1000)
 
         else:
             speed_kmph = 0

@@ -18,11 +18,10 @@ class Track:
     def __init__(self, bbox, config):
 
         self.is_counted = False
-        self.bbox = copy.deepcopy(bbox)
-        self.archive = [bbox]
+        self.archive = [bbox.point, bbox.point]
         self.config = config
 
-        self.prev_bbox = self.bbox
+        self.bbox = copy.deepcopy(bbox)
         self.predicted_bbox = copy.deepcopy(bbox)
         # '''
         # Move first bbox in flow direction for prediction
@@ -46,20 +45,18 @@ class Track:
 
     def update(self, bbox):
 
-        self.archive += [self.bbox]
-        self.prev_bbox = self.bbox
-
+        self.bbox = copy.deepcopy(bbox)
         '''
         Update predicted bbox by first order
         '''
-        self.predicted_bbox = copy.deepcopy(bbox)
-        delta = bbox.center_point - self.prev_bbox.center_point
-        self.predicted_bbox.xmin += delta[0]
-        self.predicted_bbox.xmax += delta[0]
-        self.predicted_bbox.ymin += delta[1]
-        self.predicted_bbox.ymax += delta[1]
+        delta_x = bbox.point[0] - self.archive[-1][0]
+        delta_y = bbox.point[1] - self.archive[-1][1]
 
-        self.bbox = copy.deepcopy(bbox)
+        self.predicted_bbox = copy.deepcopy(bbox)
+        self.predicted_bbox.xmin += delta_x
+        self.predicted_bbox.xmax += delta_x
+        self.predicted_bbox.ymin += delta_y
+        self.predicted_bbox.ymax += delta_y
 
         self.miss_count = 0
 
@@ -72,9 +69,11 @@ class Track:
             np.sum(self.cum_confidences)
         self.label_i = np.argmax(self.cum_confidences)
 
+        self.archive += [bbox.point]
+
     @property
     def line_segment(self):
-        return np.array([self.prev_bbox.point,self.bbox.point])
+        return np.array([self.archive[-2],self.archive[-1]])
 
     @property
     def label_text(self):

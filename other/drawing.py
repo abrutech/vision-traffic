@@ -53,6 +53,8 @@ class Drawing:
 
         frame = cv2.resize(frame, (config.W_SHOW, config.H_SHOW))
 
+        frame = Drawing.draw_tracking_reigion(frame=frame,config=config)
+
         frame = Drawing.draw_counters(frame=frame, counters=counters,config=config)
 
         frame = Drawing.draw_tracking(frame=frame,
@@ -79,23 +81,41 @@ class Drawing:
             count_p2 = counter.count_line[1]*WH
             exit_p1 = counter.exit_line[0]*WH
             exit_p2 = counter.exit_line[1]*WH
-            speed_p1 = counter.exit_line[0]*WH
-            speed_p2 = counter.exit_line[1]*WH
+            speed_p1 = counter.speed_line[0]*WH
+            speed_p2 = counter.speed_line[1]*WH
 
             out_count_pc = (count_p1 + count_p2)/2
             out_count_len = np.sqrt(np.sum((count_p1-count_p2)**2))
             flow_offset_d = out_count_len/8
             out_flow_p1, out_flow_p2 = Drawing.get_offset_points(out_count_pc, counter.flow_g, flow_offset_d)
 
-            frame = cv2.line(frame, tuple(np.int32(count_p1)),tuple(np.int32(count_p2)), config.COLOR_COUNT_LINE, 10)
-            frame = cv2.line(frame, tuple(np.int32(exit_p1)),tuple(np.int32(exit_p2)), config.COLOR_EXIT_LINE, 10)
-            frame = cv2.line(frame, tuple(np.int32(speed_p1)),tuple(np.int32(speed_p2)), config.COLOR_SPEED_LINE, 10)
-            frame = cv2.arrowedLine(frame, tuple(np.int32(out_flow_p1)),tuple(np.int32(out_flow_p2)), config.COLOR_FLOW_LINE, 10)
+            frame = cv2.line(frame, tuple(np.int32(count_p1)),tuple(np.int32(count_p2)), config.COLOR_COUNT_LINE, config.LINE_THICKNESS*2)
+            frame = cv2.line(frame, tuple(np.int32(exit_p1)),tuple(np.int32(exit_p2)), config.COLOR_EXIT_LINE, config.LINE_THICKNESS*2)
+            frame = cv2.line(frame, tuple(np.int32(speed_p1)),tuple(np.int32(speed_p2)), config.COLOR_SPEED_LINE, config.LINE_THICKNESS*2)
+            frame = cv2.arrowedLine(frame, tuple(np.int32(out_flow_p1)),tuple(np.int32(out_flow_p2)), config.COLOR_FLOW_LINE, config.LINE_THICKNESS*2)
 
-            frame = cv2.line(frame, tuple(np.int32(count_p1)),tuple(np.int32(exit_p1)), config.COLOR_CONNECTING_LINE, 10)
-            frame = cv2.line(frame, tuple(np.int32(count_p2)),tuple(np.int32(exit_p2)), config.COLOR_CONNECTING_LINE, 10)
-    
+            frame = cv2.line(frame, tuple(np.int32(count_p1)),tuple(np.int32(exit_p1)), config.COLOR_CONNECTING_LINE, config.LINE_THICKNESS*2)
+            frame = cv2.line(frame, tuple(np.int32(count_p2)),tuple(np.int32(exit_p2)), config.COLOR_CONNECTING_LINE, config.LINE_THICKNESS*2)
+   
         return frame
+
+    @staticmethod
+    def draw_tracking_reigion(frame,config):
+
+        WH = np.array([config.W_SHOW,config.H_SHOW])
+
+        p1 = tuple(np.int32(config.TRACKING_REIGION[0]*WH))
+        p3 = tuple(np.int32(config.TRACKING_REIGION[1]*WH))
+        p2 = (p1[0],p3[1])
+        p4 = (p3[0],p1[1])
+
+        frame = cv2.line(frame, p1,p2, (0,0,0), config.LINE_THICKNESS)
+        frame = cv2.line(frame, p2,p3, (0,0,0), config.LINE_THICKNESS)
+        frame = cv2.line(frame, p3,p4, (0,0,0), config.LINE_THICKNESS)
+        frame = cv2.line(frame, p4,p1, (0,0,0), config.LINE_THICKNESS)
+
+        return frame
+
 
     @staticmethod
     def draw_counted_boxes(frame,tracks,config):
@@ -111,7 +131,7 @@ class Drawing:
                     text += f", {track.counted_info['speed_kmph']} kmph"
                 
                 Drawing.draw_bbox(frame,
-                                    bbox=track.archive[-1],
+                                    bbox=track.bbox,
                                     im_width=config.W_SHOW,
                                     im_height=config.H_SHOW,
                                     color=config.COLOR_BBOX_COUNTED,
@@ -121,6 +141,8 @@ class Drawing:
 
     @staticmethod
     def draw_tracking(frame, tracks, config):
+        WH = np.array([config.W_SHOW,config.H_SHOW])
+
         for track in tracks:
             if len(track.archive):
                 if config.SHOW_TRACK:
@@ -139,14 +161,8 @@ class Drawing:
 
                     for i in range(len(track.archive)):
                         if i != len(track.archive)-1:
-                            c1 = Drawing.get_b_center(track.archive[i],
-                                                      im_width=config.W_SHOW,
-                                                      im_height=config.H_SHOW,
-                                                      config=config)
-                            c2 = Drawing.get_b_center(track.archive[i+1],
-                                                      im_width=config.W_SHOW,
-                                                      im_height=config.H_SHOW,
-                                                      config=config)
+                            c1 = tuple((track.archive[i  ] * WH).astype(np.int32))
+                            c2 = tuple((track.archive[i+1] * WH).astype(np.int32))
                             cv2.line(frame, c1, c2, COLOR_TRACK, 2)
 
         return frame
@@ -165,16 +181,6 @@ class Drawing:
                               text=text,
                               thickness=config.LINE_THICKNESS)
         return frame
-
-    @staticmethod
-    def get_b_center(bbox,
-                     im_width,
-                     im_height,
-                     config):
-        x, y = bbox.proj_point[0:2]
-        x = int(x * im_width)
-        y = int(y * im_height)
-        return x, y
 
     @staticmethod
     def draw_bbox(frame,

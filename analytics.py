@@ -77,8 +77,6 @@ def run_analytics(streams_dicts):
 
             bboxes = cnn.predict(image=frame)
 
-            print(len(bboxes))
-
             streamer.sensor.tracker.track(bboxes=bboxes,
                                           frame=frame)
 
