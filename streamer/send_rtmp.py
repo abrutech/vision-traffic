@@ -2,7 +2,7 @@ import subprocess
 import cv2
 rtmp_url = "rtmp://127.0.0.1:1935/stream/traffic_vid"
 
-path = "../data/video_input/aangle6_tiny.mp4"
+path = "../data/video_input/angle6_tiny.mp4"
 cap = cv2.VideoCapture(path)
 
 # gather video info to ffmpeg
