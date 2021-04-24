@@ -61,15 +61,15 @@ class Config():
         '''
         CONFIG DETECTION
         '''
-        self.GAMMA = 2.2
-        self.WEIGHTS_PATH = 'cnn/yolov2_weights_oct.h5'
-        self.LABELS = ['motorbike', 'three-wheeler', 'car', 'truck']
-        self.W_NN_INPUT = 384
-        self.H_NN_INPUT = 384
-        self.OBJ_THRESHOLD = 0.2
-        self.NMS_THRESHOLD = 0.3
-        self.ANCHORS = [0.57273, 0.677385, 1.87446, 2.06253,
-                        3.33843, 5.47434, 7.88282, 3.52778, 9.77052, 9.16828]
+        self.CNN_WEIGHTS_PATH ='./cnn/yolov5/weights/abrutech_relu_yolo5s.pt'
+        self.CNN_TEST_INPUT_DIR ='./cnn/test_data/input/'
+        self.CNN_TEST_OUTPUT_DIR = './cnn/test_data/output/'
+        self.CNN_W_IN = 640
+        self.CNN_H_IN = 384
+        self.CNN_CONF_THRES = 0.25 
+        self.CNN_IOU_THRES = 0.45
+        self.CNN_AGNOSTIC_NMS = False
+        self.LABELS = None
 
         '''
         CONFIG TRACKING

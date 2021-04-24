@@ -164,8 +164,7 @@ class Drawing:
     @staticmethod
     def draw_detections(frame, bboxes, config):
         for bbox in bboxes:
-            text = config.LABELS[bbox.get_label()] + ' ' + \
-                '{:.2f}'.format(bbox.c)
+            text = f"{config.LABELS[bbox.label_i]} {bbox.conf:.2f}"
 
             Drawing.draw_bbox(frame,
                               bbox=bbox,
@@ -204,7 +203,7 @@ class Drawing:
                     color,
                     thickness//2)
 
-        x, y = bbox.proj_point[0:2]
+        x, y = bbox.point
 
         cv2.circle(frame,
                    (int(x*im_width), int(y*im_height)),

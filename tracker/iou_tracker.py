@@ -64,7 +64,6 @@ class IOU_Tracker:
             self.tracks.remove(track)
         else:
             track.miss_count += 1
-            # track.update_missed(self.config=self.config)
 
     def create_tracks(self, bboxes, frame):
         '''
@@ -72,13 +71,13 @@ class IOU_Tracker:
         '''
 
         for i, bbox in enumerate(bboxes):
-            logging.debug(f"Detected---------{i}------{self.config.LABELS[bbox.get_label()]}, " +
-                          f"{bbox.c:.2f}, ymax = {bbox.ymax:.2f}, xmax = {bbox.xmax:.2f}")
+            logging.debug(f"Detected---------{i}------{self.config.LABELS[bbox.label_i]}, " +
+                          f"{bbox.conf:.2f}, ymax = {bbox.ymax:.2f}, xmax = {bbox.xmax:.2f}")
 
             '''
             Box should have high confidence
             '''
-            if bbox.c < self.config.START_TRACK_THRESHOLD:
+            if bbox.conf < self.config.START_TRACK_THRESHOLD:
                 continue
 
             '''
@@ -90,8 +89,8 @@ class IOU_Tracker:
             self.tracks += [Track(bbox=bbox,
                                   config=self.config)]
 
-            logging.debug(f"{self.config.LABELS[bbox.get_label()]}, " +
-                          f"{bbox.c:.2f} is seen, creating track")
+            logging.debug(f"{self.config.LABELS[bbox.label_i]}, " +
+                          f"{bbox.conf:.2f} is seen, creating track")
 
     @staticmethod
     def _interval_overlap(interval_a, interval_b):

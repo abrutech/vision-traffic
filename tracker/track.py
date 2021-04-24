@@ -4,6 +4,7 @@ Track Class
 
 import copy
 import numpy as np
+import math
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2019, Final Year Project"
@@ -35,9 +36,11 @@ class Track:
         self.miss_count = 0
         self.left_count = 0
 
-        self.cum_confidences = bbox.c * bbox.classes  # Numpy array
-        self.confidence = bbox.c * bbox.score
-        self.label_i = bbox.label
+        # self.cum_confidences = bbox.conf * bbox.classes  # Numpy array
+        # self.confidence = bbox.conf * bbox.score
+        # self.label_i = bbox.label
+        self.confidence = bbox.conf
+        self.label_i = bbox.label_i
 
         self.log_speed_dict = {}
         self.log_enter_list = []
@@ -51,15 +54,17 @@ class Track:
 
         self.bbox = copy.deepcopy(bbox)
 
-        '''
-        The class confidences (scaled by object confidence) are accumulated
-        along the track for better prediction.
-        '''
-        self.cum_confidences += bbox.c * bbox.classes  # Numpy array
-        self.confidence = np.max(self.cum_confidences) / \
-            np.sum(self.cum_confidences)
-        self.label_i = np.argmax(self.cum_confidences)
+        # '''
+        # The class confidences (scaled by object confidence) are accumulated
+        # along the track for better prediction.
+        # '''
+        # self.cum_confidences += bbox.conf * bbox.classes  # Numpy array
+        # self.confidence = np.max(self.cum_confidences) / \
+        #     np.sum(self.cum_confidences)
+        # self.label_i = np.argmax(self.cum_confidences)
 
+        self.confidence = bbox.conf
+        self.label_i = bbox.label_i
 
         '''
         Update predicted bbox by first order
@@ -73,6 +78,7 @@ class Track:
         self.predicted_bbox.xmax += self.delta_x
         self.predicted_bbox.ymin += self.delta_y
         self.predicted_bbox.ymax += self.delta_y
+        self.predicted_bbox.set()
 
         self.miss_count = 0
 
@@ -80,21 +86,24 @@ class Track:
         Update representative point: Point where bbox edges intersect the ray denoted by delta
         '''
         norm_delta = (self.delta_x**2 + self.delta_y**2)**0.5
-        delta_unit_x = self.delta_x/norm_delta
-        delta_unit_y = self.delta_y/norm_delta
 
-        edge_x = bbox.xmax if delta_unit_x > 0 else bbox.xmin
-        edge_y = bbox.ymax if delta_unit_y > 0 else bbox.ymin
+        if norm_delta != 0:
+            
+            delta_unit_x = self.delta_x/norm_delta
+            delta_unit_y = self.delta_y/norm_delta
 
-        x_dist = (edge_x - bbox.point[0])/delta_unit_x
-        y_dist = (edge_y - bbox.point[1])/delta_unit_y
+            edge_x = bbox.xmax if delta_unit_x > 0 else bbox.xmin
+            edge_y = bbox.ymax if delta_unit_y > 0 else bbox.ymin
 
-        if abs(x_dist) < abs(y_dist):
-            self.point = (edge_x, x_dist * delta_unit_y + bbox.point[1])
-        else:
-            self.point = (y_dist * delta_unit_x + bbox.point[0], edge_y)
+            x_dist = math.inf if delta_unit_x == 0 else (edge_x - bbox.point[0])/delta_unit_x
+            y_dist = math.inf if delta_unit_y == 0 else (edge_y - bbox.point[1])/delta_unit_y
 
-        self.archive += [self.point]
+            if abs(x_dist) < abs(y_dist):
+                self.point = (edge_x, x_dist * delta_unit_y + bbox.point[1])
+            else:
+                self.point = (y_dist * delta_unit_x + bbox.point[0], edge_y)
+
+            self.archive += [self.point]
 
     @property
     def line_segment(self):

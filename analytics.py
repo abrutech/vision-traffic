@@ -11,7 +11,7 @@ import argparse
 import copy
 import json
 
-from cnn.yolov2 import CNN
+from cnn.yolov5.yolov5_class import CNN
 from config import Config
 from streamer.streamers import File_Streamer
 from other.drawing import Drawing
@@ -51,10 +51,11 @@ logging.getLogger('tensorflow').setLevel(logging.FATAL)
 def run_analytics(streams_dicts):
     global config
 
+    cnn = CNN(config)
+    config.LABELS = cnn.labels
+
     config.STREAMS_DICTS = streams_dicts
     streamers = [File_Streamer(STREAM_CONFIG_DICT=d,config=config) for d in streams_dicts]
-
-    cnn = CNN(config)
 
     '''
     For every stream
@@ -75,7 +76,7 @@ def run_analytics(streams_dicts):
 
             debug_frame = copy.deepcopy(frame) if __debug__ else None
 
-            bboxes = cnn.predict(image=frame)
+            bboxes = cnn.predict_bboxes(frame)
 
             streamer.sensor.tracker.track(bboxes=bboxes,
                                           frame=frame)
