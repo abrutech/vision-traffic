@@ -1,5 +1,6 @@
-## Demo in EC2
+## Elastic Inference on CNN only
 
+Activate environment, Install Git LFS, Pull. (run these one by one, make sure each completes successfully)
 ```
 source activate amazonei_pytorch_latest_p36
 curl -s https://packagecloud.io/install/repositories/github/git-lfs/script.deb.sh | sudo bash
@@ -7,6 +8,13 @@ sudo apt-get install git-lfs
 git clone https://github.com/abrutech/vision-traffic
 cd vision-traffic/
 git submodule update --init --recursive
+```
+
+Run Demo (size of .pt file should be 14507264)
+```
+cd vision-traffic/cnn/yolov5
+ls -l weights/abrutech_relu_yolo5s_scripted.pt
+python ./yolov5_class.py
 ```
 
 ## Full Analytics Demo
