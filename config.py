@@ -33,7 +33,7 @@ class Config():
         self.WH_SHOW = np.array([640,384])
         self.LINE_THICKNESS = int(max([self.WH_SHOW[1]/500, 1]))
 
-        self.SHOW_TRACKING = True
+        self.SHOW_TRACKING = False
         self.SAVE_TRACKING_VIDEO = True
         self.SAVE_TRACKING_FRAMES = True
         self.SHOW_TRACK = True
@@ -71,7 +71,8 @@ class Config():
         self.CNN_CONF_THRES = 0.25 
         self.CNN_IOU_THRES = 0.45
         self.CNN_AGNOSTIC_NMS = False
-        self.LABELS = None
+        self.CNN_STRIDE = 32
+        self.LABELS = ['MCL:motorcycle', 'TWL:three-wheeler', 'CAR:car/jeep/cab', 'VAN:van', 'MBU:bus_medium/rosa_bus', 'LBU:bus_large', 'LGV:crew_cab/large_cab/lorry_small', 'MG1:lorry_medium/cantor', 'MG2:lorry_large', 'HG3:3_axle_combined', 'AG3:3_axle_articulated', 'AG4:4_axle', 'AG5:5_axle', 'AG6:6_axle', 'FVH:farm_vehicle/tractor/land_master', 'person', 'bicycle', 'train']
 
         '''
         CONFIG TRACKING

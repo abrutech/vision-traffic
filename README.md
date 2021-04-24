@@ -1,3 +1,14 @@
+## Demo in EC2
+
+```
+source activate amazonei_pytorch_latest_p36
+curl -s https://packagecloud.io/install/repositories/github/git-lfs/script.deb.sh | sudo bash
+sudo apt-get install git-lfs
+git clone https://github.com/abrutech/vision-traffic
+cd vision-traffic/
+git submodule update --init --recursive
+```
+
 ## Full Analytics Demo
 
 1. Pull this repo, cd into the directory

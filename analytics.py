@@ -52,7 +52,6 @@ def run_analytics(streams_dicts):
     global config
 
     cnn = CNN(config)
-    config.LABELS = cnn.labels
 
     config.STREAMS_DICTS = streams_dicts
     streamers = [File_Streamer(STREAM_CONFIG_DICT=d,config=config) for d in streams_dicts]
