@@ -105,14 +105,8 @@ class Drawing:
         WH = np.array([config.W_SHOW,config.H_SHOW])
 
         p1 = tuple(np.int32(config.TRACKING_REIGION[0]*WH))
-        p3 = tuple(np.int32(config.TRACKING_REIGION[1]*WH))
-        p2 = (p1[0],p3[1])
-        p4 = (p3[0],p1[1])
-
-        frame = cv2.line(frame, p1,p2, (0,0,0), config.LINE_THICKNESS)
-        frame = cv2.line(frame, p2,p3, (0,0,0), config.LINE_THICKNESS)
-        frame = cv2.line(frame, p3,p4, (0,0,0), config.LINE_THICKNESS)
-        frame = cv2.line(frame, p4,p1, (0,0,0), config.LINE_THICKNESS)
+        p2 = tuple(np.int32(config.TRACKING_REIGION[1]*WH))
+        frame = cv2.rectangle(frame,p1,p2,(0,0,0), config.LINE_THICKNESS)
 
         return frame
 
@@ -141,7 +135,7 @@ class Drawing:
 
     @staticmethod
     def draw_tracking(frame, tracks, config):
-        WH = np.array([config.W_SHOW,config.H_SHOW])
+        WH = np.array([[config.W_SHOW,config.H_SHOW]])
 
         for track in tracks:
             if len(track.archive):
@@ -160,11 +154,10 @@ class Drawing:
                     else:
                         COLOR_TRACK = config.COLOR_TRACK
 
-                    for i in range(len(track.archive)):
-                        if i != len(track.archive)-1:
-                            c1 = tuple((track.archive[i  ] * WH).astype(np.int32))
-                            c2 = tuple((track.archive[i+1] * WH).astype(np.int32))
-                            cv2.line(frame, c1, c2, COLOR_TRACK, 2)
+                    points = (np.array(track.archive)*WH).astype(np.int32)
+                    points = np.expand_dims(points,1)
+
+                    frame = cv2.polylines(frame, pts=[points], isClosed=False, color=COLOR_TRACK, thickness=2)
 
         return frame
 
