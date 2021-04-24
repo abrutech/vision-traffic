@@ -52,7 +52,6 @@ class Track:
 
     def update(self, bbox):
 
-        self.bbox = copy.deepcopy(bbox)
 
         # '''
         # The class confidences (scaled by object confidence) are accumulated
@@ -69,21 +68,27 @@ class Track:
         '''
         Update predicted bbox by first order
         '''
+        self.predicted_bbox = copy.deepcopy(bbox)
+        self.predicted_bbox.xmin += (bbox.xmin - self.bbox.xmin)
+        self.predicted_bbox.ymin += (bbox.ymin - self.bbox.ymin)
+        self.predicted_bbox.xmax += (bbox.xmax - self.bbox.xmax)
+        self.predicted_bbox.ymax += (bbox.ymax - self.bbox.ymax)
+
+        self.predicted_bbox.set()
+        self.bbox = copy.deepcopy(bbox)
+
+        '''
+        Update mean delta
+        '''
+
         self.delta_x = self._smooth(old=self.delta_x, new=bbox.point[0] - self.prev_bbox_point[0])
         self.delta_y = self._smooth(old=self.delta_y, new=bbox.point[1] - self.prev_bbox_point[1])
-        self.prev_bbox_point = self.bbox.point
-
-        self.predicted_bbox = copy.deepcopy(bbox)
-        self.predicted_bbox.xmin += self.delta_x
-        self.predicted_bbox.xmax += self.delta_x
-        self.predicted_bbox.ymin += self.delta_y
-        self.predicted_bbox.ymax += self.delta_y
-        self.predicted_bbox.set()
+        self.prev_bbox_point = bbox.point
 
         self.miss_count = 0
 
         '''
-        Update representative point: Point where bbox edges intersect the ray denoted by delta
+        Update representative point: Point where bbox edges intersect the ray denoted by mean delta
         '''
         norm_delta = (self.delta_x**2 + self.delta_y**2)**0.5
 

@@ -269,8 +269,8 @@ if __name__ == '__main__':
     time_setup = time() - time_start
     print(f"Time setup: {time_setup*1000:.0f} ms\n")
 
-    input_path = 'test_data\\input\\*'
-    output_dir = 'test_data\\output\\'
+    input_path = '../test_data/input/*'
+    output_dir = '../test_data/output/'
 
     for image_path in glob(input_path):
 

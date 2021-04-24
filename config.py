@@ -30,10 +30,10 @@ class Config():
         '''
         CONFIG VISUAL DEBUGGING
         '''
-        self.H_SHOW = 480
+        self.H_SHOW = 384
         self.W_SHOW = 640
         self.SHOW_TRACKING = True
-        self.SAVE_TRACKING_VIDEO = False
+        self.SAVE_TRACKING_VIDEO = True
         self.SAVE_TRACKING_FRAMES = True
         self.SHOW_TRACK = True
         self.SHOW_BBOX_PREDICTED = True
@@ -74,7 +74,7 @@ class Config():
         '''
         CONFIG TRACKING
         '''
-        self.TRACKING_FPS_APPROX = 24  # must be a multiple of detection_fps
+        self.TRACKING_FPS_APPROX = 24 # must be a multiple of detection_fps
         self.START_TRACK_OFFSET = 1/20
         self.IOU_TRACKING_THRESHOLD = 0.2
         self.START_TRACK_THRESHOLD = 0.3
