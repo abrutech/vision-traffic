@@ -72,7 +72,7 @@ class IOU_Tracker:
 
         for i, bbox in enumerate(bboxes):
             logging.debug(f"Detected---------{i}------{self.config.LABELS[bbox.label_i]}, " +
-                          f"{bbox.conf:.2f}, ymax = {bbox.ymax:.2f}, xmax = {bbox.xmax:.2f}")
+                          f"{bbox.conf:.2f}, ymax = {bbox.two_points[1,1]:.2f}, xmax = {bbox.two_points[1,0]:.2f}")
 
             '''
             Box should have high confidence
@@ -83,7 +83,7 @@ class IOU_Tracker:
             '''
             All four corners of bbox should be inside the tracking region
             '''
-            if not np.all((bbox.two_corners > self.config.TRACKING_REIGION) == np.array([[True,True],[False,False]])):
+            if not np.all((bbox.two_points > self.config.TRACKING_REIGION) == np.array([[True,True],[False,False]])):
                 continue
 
             self.tracks += [Track(bbox=bbox,
@@ -111,15 +111,13 @@ class IOU_Tracker:
     @staticmethod
     def bbox_iou(box1, box2):
 
-        intersect_w = IOU_Tracker._interval_overlap([box1.xmin, box1.xmax],
-                                                    [box2.xmin, box2.xmax])
-        intersect_h = IOU_Tracker._interval_overlap([box1.ymin, box1.ymax],
-                                                    [box2.ymin, box2.ymax])
+        intersect_w = IOU_Tracker._interval_overlap(box1.two_points[:,0],box2.two_points[:,0])
+        intersect_h = IOU_Tracker._interval_overlap(box1.two_points[:,1],box2.two_points[:,1])
 
         intersect = intersect_w * intersect_h
 
-        w1, h1 = box1.xmax-box1.xmin, box1.ymax-box1.ymin
-        w2, h2 = box2.xmax-box2.xmin, box2.ymax-box2.ymin
+        w1, h1 = box1.two_points[1]-box1.two_points[0]
+        w2, h2 = box2.two_points[1]-box2.two_points[0]
 
         union = w1*h1 + w2*h2 - intersect
 

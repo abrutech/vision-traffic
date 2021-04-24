@@ -30,8 +30,9 @@ class Config():
         '''
         CONFIG VISUAL DEBUGGING
         '''
-        self.H_SHOW = 384
-        self.W_SHOW = 640
+        self.WH_SHOW = np.array([640,384])
+        self.LINE_THICKNESS = int(max([self.WH_SHOW[1]/500, 1]))
+
         self.SHOW_TRACKING = True
         self.SAVE_TRACKING_VIDEO = True
         self.SAVE_TRACKING_FRAMES = True
@@ -102,7 +103,3 @@ class Config():
         self.GREEN_MIN = 7
         self.GREEN_DELTA = 50  # 20
         self.MIN_TOTAL_MEASURE = 5  # vehicles per minute
-
-    @ property
-    def LINE_THICKNESS(self):
-        return max([self.H_SHOW/500, 1])

@@ -51,7 +51,7 @@ class Drawing:
                  counters,
                  config):
 
-        frame = cv2.resize(frame, (config.W_SHOW, config.H_SHOW))
+        frame = cv2.resize(frame, tuple(config.WH_SHOW))
 
         frame = Drawing.draw_tracking_reigion(frame=frame,config=config)
 
@@ -73,16 +73,14 @@ class Drawing:
     @staticmethod
     def draw_counters(frame, counters, config):
 
-        WH = np.array([config.W_SHOW,config.H_SHOW])
-
         for counter in counters:
             
-            count_p1 = counter.count_line[0]*WH
-            count_p2 = counter.count_line[1]*WH
-            exit_p1 = counter.exit_line[0]*WH
-            exit_p2 = counter.exit_line[1]*WH
-            speed_p1 = counter.speed_line[0]*WH
-            speed_p2 = counter.speed_line[1]*WH
+            count_p1 = counter.count_line[0]*config.WH_SHOW
+            count_p2 = counter.count_line[1]*config.WH_SHOW
+            exit_p1 = counter.exit_line[0]*config.WH_SHOW
+            exit_p2 = counter.exit_line[1]*config.WH_SHOW
+            speed_p1 = counter.speed_line[0]*config.WH_SHOW
+            speed_p2 = counter.speed_line[1]*config.WH_SHOW
 
             out_count_pc = (count_p1 + count_p2)/2
             out_count_len = np.sqrt(np.sum((count_p1-count_p2)**2))
@@ -101,11 +99,9 @@ class Drawing:
 
     @staticmethod
     def draw_tracking_reigion(frame,config):
+        p1 = tuple(np.int32(config.TRACKING_REIGION[0]*config.WH_SHOW))
+        p2 = tuple(np.int32(config.TRACKING_REIGION[1]*config.WH_SHOW))
 
-        WH = np.array([config.W_SHOW,config.H_SHOW])
-
-        p1 = tuple(np.int32(config.TRACKING_REIGION[0]*WH))
-        p2 = tuple(np.int32(config.TRACKING_REIGION[1]*WH))
         frame = cv2.rectangle(frame,p1,p2,(0,0,0), config.LINE_THICKNESS)
 
         return frame
@@ -126,8 +122,7 @@ class Drawing:
                 
                 Drawing.draw_bbox(frame,
                                     bbox=track.bbox,
-                                    im_width=config.W_SHOW,
-                                    im_height=config.H_SHOW,
+                                    im_wh = config.WH_SHOW,
                                     color=config.COLOR_BBOX_COUNTED,
                                     thickness=config.LINE_THICKNESS*2,
                                     text=text)
@@ -135,8 +130,6 @@ class Drawing:
 
     @staticmethod
     def draw_tracking(frame, tracks, config):
-        WH = np.array([[config.W_SHOW,config.H_SHOW]])
-
         for track in tracks:
             if len(track.archive):
                 if config.SHOW_TRACK:
@@ -144,8 +137,7 @@ class Drawing:
                     if config.SHOW_BBOX_PREDICTED:
                         Drawing.draw_bbox(frame,
                                         bbox=track.predicted_bbox,
-                                        im_width=config.W_SHOW,
-                                        im_height=config.H_SHOW,
+                                        im_wh = config.WH_SHOW,
                                         color=config.COLOR_BBOX_PREDICTED,
                                         thickness=config.LINE_THICKNESS)
 
@@ -154,7 +146,7 @@ class Drawing:
                     else:
                         COLOR_TRACK = config.COLOR_TRACK
 
-                    points = (np.array(track.archive)*WH).astype(np.int32)
+                    points = (np.array(track.archive)*config.WH_SHOW).astype(np.int32)
                     points = np.expand_dims(points,1)
 
                     frame = cv2.polylines(frame, pts=[points], isClosed=False, color=COLOR_TRACK, thickness=2)
@@ -168,8 +160,7 @@ class Drawing:
 
             Drawing.draw_bbox(frame,
                               bbox=bbox,
-                              im_width=config.W_SHOW,
-                              im_height=config.H_SHOW,
+                              im_wh = config.WH_SHOW,
                               color=config.COLOR_BBOX_DETECTED,
                               text=text,
                               thickness=config.LINE_THICKNESS)
@@ -178,35 +169,29 @@ class Drawing:
     @staticmethod
     def draw_bbox(frame,
                   bbox,
-                  im_width,
-                  im_height,
+                  im_wh,
                   color,
                   thickness,
                   text=''):
 
-        xmin = int(bbox.xmin * im_width)
-        ymin = int(bbox.ymin * im_height)
-        xmax = int(bbox.xmax * im_width)
-        ymax = int(bbox.ymax * im_height)
+        two_points = (bbox.two_points * im_wh[None,:]).astype(np.int32)
 
         cv2.rectangle(frame,
-                      (xmin, ymin),
-                      (xmax, ymax),
+                      tuple(two_points[0]),
+                      tuple(two_points[1]),
                       color,
                       thickness)
 
         cv2.putText(frame,
                     text,
-                    (xmin, ymin - 13),
+                    (two_points[0][0], two_points[0][1] - 13),
                     cv2.FONT_HERSHEY_SIMPLEX,
-                    1e-3 * im_height,
+                    1e-3 * im_wh[1],
                     color,
                     thickness//2)
 
-        x, y = bbox.point
-
         cv2.circle(frame,
-                   (int(x*im_width), int(y*im_height)),
+                   tuple((bbox.point*im_wh).astype(np.int32)),
                    radius=0,
                    color=color,
                    thickness=thickness)

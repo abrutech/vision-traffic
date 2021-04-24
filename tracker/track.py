@@ -25,13 +25,6 @@ class Track:
         self.bbox = copy.deepcopy(bbox)
         self.predicted_bbox = copy.deepcopy(bbox)
         self.prev_bbox_point = self.bbox.point
-        # '''
-        # Move first bbox in flow direction for prediction
-        # '''
-        # self.predicted_bbox.xmax += self.config.FLOW_DIRECTION[0] * bbox.width/2
-        # self.predicted_bbox.xmin += self.config.FLOW_DIRECTION[0] * bbox.width/2
-        # self.predicted_bbox.ymax += self.config.FLOW_DIRECTION[1] * bbox.height/2
-        # self.predicted_bbox.ymin += self.config.FLOW_DIRECTION[1] * bbox.height/2
 
         self.miss_count = 0
         self.left_count = 0
@@ -69,12 +62,7 @@ class Track:
         Update predicted bbox by first order
         '''
         self.predicted_bbox = copy.deepcopy(bbox)
-        self.predicted_bbox.xmin += (bbox.xmin - self.bbox.xmin)
-        self.predicted_bbox.ymin += (bbox.ymin - self.bbox.ymin)
-        self.predicted_bbox.xmax += (bbox.xmax - self.bbox.xmax)
-        self.predicted_bbox.ymax += (bbox.ymax - self.bbox.ymax)
-
-        self.predicted_bbox.set()
+        self.predicted_bbox.two_points += bbox.two_points - self.bbox.two_points
         self.bbox = copy.deepcopy(bbox)
 
         '''
@@ -97,8 +85,8 @@ class Track:
             delta_unit_x = self.delta_x/norm_delta
             delta_unit_y = self.delta_y/norm_delta
 
-            edge_x = bbox.xmax if delta_unit_x > 0 else bbox.xmin
-            edge_y = bbox.ymax if delta_unit_y > 0 else bbox.ymin
+            edge_x = bbox.two_points[1,0] if delta_unit_x > 0 else bbox.two_points[0,0]
+            edge_y = bbox.two_points[1,1] if delta_unit_y > 0 else bbox.two_points[0,1]
 
             x_dist = math.inf if delta_unit_x == 0 else (edge_x - bbox.point[0])/delta_unit_x
             y_dist = math.inf if delta_unit_y == 0 else (edge_y - bbox.point[1])/delta_unit_y

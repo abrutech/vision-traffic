@@ -64,7 +64,7 @@ class Streamer:
             vw = cv2.VideoWriter(self.config.LOG_PATH + 'out_' + self.STREAM_NAME + '.avi',
                                  cv2.VideoWriter_fourcc(*'XVID'),
                                  self.TRACKING_FPS,  # fractional FPS as float
-                                 (self.config.W_SHOW, self.config.H_SHOW))  # Size
+                                 tuple(self.config.WH_SHOW))  # Size
             self.video_writer = vw
 
         '''
