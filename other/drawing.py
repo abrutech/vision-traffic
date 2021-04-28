@@ -4,6 +4,7 @@ Helper class for visual debugging (drawing boxes, tracks, lanes on the frame)
 
 import numpy as np
 import cv2
+import random
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2020"
@@ -115,7 +116,7 @@ class Drawing:
                 '''
                 Show counted boxes in blue, with info
                 '''
-                text = f"{info['type']} {info['counter']}, {info['time_headway_s']:.1f}s"
+                text = f"{info['type']} {info['counter']}, {info['time_headway_s']:.1f}s, {info['space_headway_m']:.1f}m,"
 
                 if track.counted_info['speed_kmph'] != 0:
                     text += f", {track.counted_info['speed_kmph']} kmph"
@@ -156,7 +157,7 @@ class Drawing:
     @staticmethod
     def draw_detections(frame, bboxes, config):
         for bbox in bboxes:
-            text = f"{config.LABELS[bbox.label_i]} {bbox.conf:.2f}"
+            text = f"{config.LABELS[bbox.label_i].split(':')[0]} {bbox.conf:.2f}"
 
             Drawing.draw_bbox(frame,
                               bbox=bbox,
@@ -167,34 +168,27 @@ class Drawing:
         return frame
 
     @staticmethod
-    def draw_bbox(frame,
-                  bbox,
-                  im_wh,
-                  color,
-                  thickness,
-                  text=''):
+    def draw_bbox(frame, bbox, im_wh, color=None, text=None, thickness=3):
 
         two_points = (bbox.two_points * im_wh[None,:]).astype(np.int32)
 
-        cv2.rectangle(frame,
-                      tuple(two_points[0]),
-                      tuple(two_points[1]),
-                      color,
-                      thickness)
-
-        cv2.putText(frame,
-                    text,
-                    (two_points[0][0], two_points[0][1] - 13),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    1e-3 * im_wh[1],
-                    color,
-                    thickness//2)
+        line_t = thickness or round(0.002 * (frame.shape[0] + frame.shape[1]) / 2) + 1  # line/font thickness
+        color = color or [random.randint(0, 255) for _ in range(3)]
+        c1, c2 = (int(two_points[0,0]), int(two_points[0,1])), (int(two_points[1,0]), int(two_points[1,1]))
+        cv2.rectangle(frame, c1, c2, color, thickness=line_t, lineType=cv2.LINE_AA)
 
         cv2.circle(frame,
                    tuple((bbox.point*im_wh).astype(np.int32)),
                    radius=0,
                    color=color,
                    thickness=thickness)
+                   
+        if text:
+            font_t = max(line_t - 1, 1)
+            t_size = cv2.getTextSize(text, 0, fontScale=line_t / 3, thickness=font_t)[0]
+            c2 = c1[0] + t_size[0], c1[1] - t_size[1] - 3
+            cv2.rectangle(frame, c1, c2, color, -1, cv2.LINE_AA)  # filled
+            cv2.putText(frame, text, (c1[0], c1[1] - 2), 0, line_t / 3, [0, 0, 0], thickness=font_t, lineType=cv2.LINE_AA)
 
     @staticmethod
     def get_offset_points(point_in, line_g, offset_d):

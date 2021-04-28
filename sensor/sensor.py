@@ -123,8 +123,8 @@ class Sensor:
             r_delta_meters = np.sqrt(
                 x_delta_meters**2 + y_delta_meters**2)
 
-            speed_ms1 = r_delta_meters * self.streamer.TRACKING_FPS  # fractional fps
-            speed_kmph = speed_ms1 * 3.6
+            speed_ms1s1 = r_delta_meters * self.streamer.TRACKING_FPS  # fractional fps
+            speed_kmph = speed_ms1s1 * 3.6
 
             speed_kmph = int(speed_kmph)
 
@@ -179,35 +179,47 @@ class Analyzer(Sensor):
         frame_i = self.streamer.frame_i
         timestamp_s = frame_i/self.streamer.VIDEO_FPS
 
+        '''
+        Speed
+        '''
         is_speed = i_counter in track.log_speed_dict
-
-        '''
-        Headway
-        '''
-        frames_between_vehicles = frame_i - counter.prev_vehicle_frame_i
-        time_headway_s = frames_between_vehicles/self.streamer.VIDEO_FPS
 
         if is_speed:
             speed_frame_i = track.log_speed_dict[i_counter]
             frames_taken = frame_i - speed_frame_i
             time_taken_s = frames_taken/self.streamer.VIDEO_FPS
 
-            speed_m = counter.speed_distance/time_taken_s
-            speed_kmph = round(speed_m * 3600/1000)
+            speed_ms1 = counter.speed_distance/time_taken_s
+            speed_kmph = round(speed_ms1 * 3600/1000,1)
 
         else:
             speed_kmph = 0
-        
+
+        '''
+        Headway
+        '''
+        if counter.prev_vehicle_label_text == '':
+            time_headway_s  = 0 
+            space_headway_m = 0
+        else:
+            frames_between_vehicles = frame_i - counter.prev_vehicle_frame_i
+            time_headway_s = frames_between_vehicles/self.streamer.VIDEO_FPS
+            space_headway_m = speed_ms1*time_headway_s if is_speed else 0
+
+        '''
+        Pack into dict
+        '''       
         timestamp_str = time.strftime('%H:%M:%S',
                                       time.gmtime(timestamp_s))
 
-        track.counted_info['type'] = track.label_text
+        track.counted_info['type'] = track.label_text.split(':')[0]
         track.counted_info['frame_i'] = frame_i
         track.counted_info['timestamp'] = timestamp_str
         track.counted_info['counter'] = counter.label
         track.counted_info['speed_kmph'] = speed_kmph
-        track.counted_info['prev_vehicle_type'] = counter.prev_vehicle_label_text
-        track.counted_info['time_headway_s'] = time_headway_s
+        track.counted_info['prev_vehicle_type'] = counter.prev_vehicle_label_text.split(':')[0]
+        track.counted_info['time_headway_s'] = round(time_headway_s,2)
+        track.counted_info['space_headway_m'] = round(space_headway_m)
 
         self.counted_infos += [track.counted_info]
 

@@ -52,7 +52,7 @@ class Streamer:
         * 3.3 should be used to measure velocity and all
 
         '''
-        self.TRACKING_FPS_FACTOR_INT = int(self.VIDEO_FPS /
+        self.TRACKING_FPS_FACTOR_INT = round(self.VIDEO_FPS /
                                            self.config.TRACKING_FPS_APPROX)
         self.TRACKING_FPS = self.VIDEO_FPS / self.TRACKING_FPS_FACTOR_INT
 
@@ -63,7 +63,7 @@ class Streamer:
         if self.config.SAVE_TRACKING_VIDEO:
             vw = cv2.VideoWriter(self.config.LOG_PATH + 'out_' + self.STREAM_NAME + '.avi',
                                  cv2.VideoWriter_fourcc(*'XVID'),
-                                 self.TRACKING_FPS,  # fractional FPS as float
+                                 self.TRACKING_FPS/2,  # fractional FPS as float
                                  tuple(self.config.WH_SHOW))  # Size
             self.video_writer = vw
 

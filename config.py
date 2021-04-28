@@ -39,17 +39,17 @@ class Config():
         self.SHOW_TRACK = True
         self.SHOW_BBOX_PREDICTED = True
         self.SHOW_DETECTIONS = True
-        self.COLOR_BBOX_DETECTED = (0, 255, 0)
-        self.COLOR_BBOX_PREDICTED = (255, 0, 255)
-        self.COLOR_BBOX_COUNTED = (255, 0, 0)
-        self.COLOR_TRACK = (0, 255, 255)
-        self.COLOR_TRACK_BROKEN = (0, 0, 0)
+        self.COLOR_BBOX_DETECTED =  (42,181,0)
+        self.COLOR_BBOX_PREDICTED = (186,0,137)
+        self.COLOR_BBOX_COUNTED =  (5,0,161)
+        self.COLOR_TRACK =  (0,179,214)
+        self.COLOR_TRACK_BROKEN = (20, 20, 20)
 
         self.COLOR_COUNT_LINE = (255,0,0)
         self.COLOR_EXIT_LINE = (0,0,255)
         self.COLOR_SPEED_LINE = (0,255,255)
         self.COLOR_CONNECTING_LINE = (139,139,255)
-        self.COLOR_FLOW_LINE = (0,255,0)
+        self.COLOR_FLOW_LINE = (129,194,0)
 
         '''
         CONFIG FRAME BY FRAME DEBUGGING
@@ -72,7 +72,7 @@ class Config():
         self.CNN_IOU_THRES = 0.45
         self.CNN_AGNOSTIC_NMS = False
         self.CNN_STRIDE = 32
-        self.LABELS = ['MCL:motorcycle', 'TWL:three-wheeler', 'CAR:car/jeep/cab', 'VAN:van', 'MBU:bus_medium/rosa_bus', 'LBU:bus_large', 'LGV:crew_cab/large_cab/lorry_small', 'MG1:lorry_medium/cantor', 'MG2:lorry_large', 'HG3:3_axle_combined', 'AG3:3_axle_articulated', 'AG4:4_axle', 'AG5:5_axle', 'AG6:6_axle', 'FVH:farm_vehicle/tractor/land_master', 'person', 'bicycle', 'train']
+        self.LABELS = ['MCL:motorcycle', 'TWL:three-wheeler', 'CAR:car/jeep/cab', 'VAN:van', 'MBU:bus_medium/rosa_bus', 'LBU:bus_large', 'LGV:crew_cab/large_cab/lorry_small', 'MG1:lorry_medium/cantor', 'MG2:lorry_large', 'HG3:3_axle_combined', 'AG3:3_axle_articulated', 'AG4:4_axle', 'AG5:5_axle', 'AG6:6_axle', 'FVH:farm_vehicle/tractor/land_master', 'PER:person', 'BCL:bicycle', 'TRN:train']
 
         '''
         CONFIG TRACKING
