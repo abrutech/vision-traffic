@@ -116,7 +116,7 @@ class Drawing:
                 '''
                 Show counted boxes in blue, with info
                 '''
-                text = f"{info['type']} {info['counter']}, {info['time_headway_s']:.1f}s, {info['space_headway_m']:.1f}m,"
+                text = f"{info['type']} {info['counter']}, {info['time_headway_s']:.1f}s, {info['space_headway_m']:.1f}m"
 
                 if track.counted_info['speed_kmph'] != 0:
                     text += f", {track.counted_info['speed_kmph']} kmph"

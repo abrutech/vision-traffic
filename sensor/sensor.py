@@ -172,6 +172,12 @@ class Analyzer(Sensor):
     def do_per_vehicle(self, track, i_counter):
 
         '''
+        If blocked classes
+        '''
+        if track.label_i in self.config.UNTRACKED_CLASSES:
+            return
+
+        '''
         Overidden from superclass
         '''
         track.is_counted = True
