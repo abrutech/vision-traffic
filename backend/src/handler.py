@@ -154,15 +154,12 @@ def getSignedS3url(event, context):
 
     # Generate a presigned S3 POST URL
     s3_client = boto3.client('s3')
-    try:
-        response = s3.generate_presigned_url(
+    
+    response = s3_client.generate_presigned_url(
         ClientMethod='put_object',
         Params={'Bucket': bucket_name, 'Key': object_name},
         ExpiresIn=3600,
     )
-    except ClientError as e:
-        logging.error(e)
-        return None
 
     return {
         "statusCode": 200,
