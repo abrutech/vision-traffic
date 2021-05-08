@@ -21,6 +21,8 @@ import torchvision.utils as vutils
 
 gpu = -1
 region = "ap-northeast-1"
+bucket_name = 'abrutechtest'
+object_name = 'uploads'
 
 # list of inference servers
 instances = ["i-06964e0a602cdd915"]
@@ -139,3 +141,32 @@ def triggerPython(event, context):
         "message": "Script execution completed. See Cloudwatch logs for complete output"
     }
 
+def getSignedS3url(event, context):
+    """
+    lambda handler to execute the image transformation
+    """
+    # warming up the lambda
+    if event.get("source") in ["aws.events", "serverless-plugin-warmup"]:
+        print("Lambda is warm!")
+        return {}
+
+    data = json.loads(event["body"])
+
+    # Generate a presigned S3 POST URL
+    s3_client = boto3.client('s3')
+    try:
+        response = s3_client.generate_presigned_post(bucket_name,
+                                                     object_name,
+                                                     ExpiresIn=3600)
+    except ClientError as e:
+        logging.error(e)
+        return None
+
+    return {
+        "statusCode": 200,
+        "body": response
+        "headers": {
+            "Content-Type": "application/json",
+            "Access-Control-Allow-Origin": "*",
+        },
+    }

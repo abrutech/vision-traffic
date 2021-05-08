@@ -31,6 +31,7 @@ provider:
     - Effect: Allow
       Action:
         - s3:getObject
+        - s3:putObject
       Resource: arn:aws:s3:::abrutechtest/*
     - Effect: Allow
       Action:
@@ -117,6 +118,16 @@ functions:
     events:
       - http:
           path: runscript
+          method: post
+          cors: true
+    warmup: true
+  geturl:
+    handler: src/handler.getSignedS3url
+    memorySize: 512
+    timeout: 30
+    events:
+      - http:
+          path: geturl
           method: post
           cors: true
     warmup: true
