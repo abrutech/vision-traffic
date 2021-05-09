@@ -159,6 +159,7 @@ def getSignedS3url(event, context):
         ClientMethod='put_object',
         Params={'Bucket': bucket_name, 'Key': object_name},
         ExpiresIn=3600,
+        HttpMethod='PUT'
     )
 
     return {
