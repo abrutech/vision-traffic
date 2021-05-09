@@ -10,6 +10,7 @@ import os
 import base64
 
 import boto3
+from botocore.client import Config
 import paramiko
 import numpy as np
 from PIL import Image
@@ -28,7 +29,7 @@ object_name = 'uploads'
 instances = ["i-06964e0a602cdd915"]
 host = "54.178.1.223"
 
-ec2 = boto3.client("ec2", region_name=region)
+ec2 = boto3.client("ec2", region_name=region, config=Config(signature_version='s3v4'))
 
 
 def echoServer(event, context):
