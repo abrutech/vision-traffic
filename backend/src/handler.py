@@ -22,14 +22,17 @@ import torchvision.utils as vutils
 
 gpu = -1
 region = "ap-northeast-1"
-bucket_name = 'abrutechtest'
-object_name = 'uploads'
+bucket_name = "abrutechtest"
+object_name = "uploads"
 
 # list of inference servers
 instances = ["i-06964e0a602cdd915"]
 host = "54.178.1.223"
 
-ec2 = boto3.client("ec2", region_name=region, config=Config(signature_version='s3v4'))
+ec2 = boto3.client(
+    "ec2",
+    region_name=region,
+)
 
 
 def echoServer(event, context):
@@ -154,13 +157,19 @@ def getSignedS3url(event, context):
     data = json.loads(event["body"])
 
     # Generate a presigned S3 POST URL
-    s3_client = boto3.client('s3')
-    
+    s3_client = boto3.client(
+        "s3",
+        config=Config(signature_version="s3v4"),
+        aws_access_key_id="AKIASJAAQWS2GQQNXQH6",
+        aws_secret_access_key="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",
+    )
+    print("uploaded file: {}".format(data.get('body', {}).get('filename')))
+
     response = s3_client.generate_presigned_url(
-        ClientMethod='put_object',
-        Params={'Bucket': bucket_name, 'Key': object_name},
-        ExpiresIn=3600,
-        HttpMethod='PUT'
+        ClientMethod="put_object",
+        Params={"Bucket": bucket_name, "Key": "uploads/{}".format(data.get('body', {}).get('filename'))},
+        ExpiresIn=3600, 
+        HttpMethod="PUT",
     )
 
     return {

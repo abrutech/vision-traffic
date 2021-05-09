@@ -35,3 +35,4 @@
 
 # ansible files
 !ansible/hosts
+backend/unzip_requirements.py
