@@ -24,3 +24,14 @@
 **backend/cache**
 **backend/node_modules**
 **backend/.serverless**
+
+# frontend
+**frontend/node_modules**
+!*.ico
+!*.html
+!*.png
+!*.js
+!*.css
+!*.svg
+!*.txt
+frontend/node_modules/**
