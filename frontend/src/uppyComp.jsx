@@ -54,7 +54,7 @@
 import React from "react";
 import Uppy from "@uppy/core";
 import axios from "axios";
-import { DragDrop } from "@uppy/react";
+import { DragDrop, StatusBar } from "@uppy/react";
 import AwsS3 from "@uppy/aws-s3";
 
 const uppy = new Uppy({
@@ -116,6 +116,13 @@ const UppyComp = ({ currentAvatar }) => {
           },
         }}
       />
+      <StatusBar
+      uppy={uppy}
+      hideUploadButton
+      hideAfterFinish={false}
+      showProgressDetails
+    />
+    
     </div>
   );
 };
