@@ -57,6 +57,9 @@ import axios from "axios";
 import { DragDrop, StatusBar } from "@uppy/react";
 import AwsS3 from "@uppy/aws-s3";
 
+import '@uppy/core/dist/style.css'
+import '@uppy/status-bar/dist/style.css'
+
 const uppy = new Uppy({
   meta: { type: "avatar" },
   restrictions: { maxNumberOfFiles: 1 },
