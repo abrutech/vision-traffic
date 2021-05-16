@@ -34,4 +34,5 @@
 !*.css
 !*.svg
 !*.txt
+!*.jsx
 frontend/node_modules/**
