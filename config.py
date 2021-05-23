@@ -62,7 +62,7 @@ class Config():
         '''
         CONFIG DETECTION
         '''
-        self.CNN_DEVICE = 'cuda'
+        self.CNN_DEVICE = 'cpu'
         self.CNN_WEIGHTS_CUDA_GDRIVE_ID = '1YLJWz_FneUfuK441E7thyF7fAKpkax9Q'
         self.CNN_WEIGHTS_CPU_GDRIVE_ID = '18rvPhT_WqcWiG7zc2bUkkHJff-ScXwEr'
         self.CNN_WEIGHTS_CUDA_PATH ='./cnn/yolov5s_scripted_half.pt'
@@ -75,7 +75,7 @@ class Config():
         self.CNN_IOU_THRES = 0.45
         self.CNN_AGNOSTIC_NMS = False
         self.CNN_STRIDE = 32
-        self.LABELS = ['MCL:motorcycle', 'TWL:three-wheeler', 'CAR:car/jeep/cab', 'VAN:van', 'MBU:bus_medium/rosa_bus', 'LBU:bus_large', 'LGV:crew_cab/large_cab/lorry_small', 'MG1:lorry_medium/cantor', 'MG2:lorry_large', 'HG3:3_axle_combined', 'AG3:3_axle_articulated', 'AG4:4_axle', 'AG5:5_axle', 'AG6:6_axle', 'FVH:farm_vehicle/tractor/land_master', 'PER:person', 'BCL:bicycle', 'TRN:train']
+        self.LABELS = ['MCL', 'TWL', 'CAR', 'VAN', 'MBU', 'LBU', 'LGV', 'MG1', 'MG2', 'HG3', 'AG3', 'AG4', 'AG5', 'AG6', 'FVH', 'PER', 'BCL', 'TRN']
 
         '''
         CONFIG TRACKING

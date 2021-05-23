@@ -43,7 +43,7 @@ class Sensor:
 
         self.counted_infos = []
 
-    def measure(self):
+    def measure(self, acc_dict):
 
         for track in self.tracker.tracks:
             if track.is_counted:
@@ -73,7 +73,7 @@ class Sensor:
                     if i_c in track.log_enter_list:
                         # print(track.label_text, " being counted by ", i_c)
 
-                        self.do_per_vehicle(track, i_counter=i_c)
+                        self.do_per_vehicle(track, i_counter=i_c, acc_dict=acc_dict)
 
 
     def do_per_vehicle(self, track, i_counter):
@@ -169,17 +169,16 @@ class Analyzer(Sensor):
                          counters_dicts=counters_dicts,
                          config=config)
 
-    def do_per_vehicle(self, track, i_counter):
+    def do_per_vehicle(self, track, i_counter, acc_dict):
 
         '''
         If blocked classes
         '''
         if track.label_i in self.config.UNTRACKED_CLASSES:
             return
+        else:
+            label_text = track.label_text
 
-        '''
-        Overidden from superclass
-        '''
         track.is_counted = True
         counter = self.COUNTERS[i_counter]
         frame_i = self.streamer.frame_i
@@ -213,25 +212,33 @@ class Analyzer(Sensor):
             space_headway_m = speed_ms1*time_headway_s if is_speed else 0
 
         '''
-        Pack into dict
+        If debug pack into vehicle dict
         '''       
-        timestamp_str = time.strftime('%H:%M:%S',
-                                      time.gmtime(timestamp_s))
-
-        track.counted_info['type'] = track.label_text.split(':')[0]
-        track.counted_info['frame_i'] = frame_i
-        track.counted_info['timestamp'] = timestamp_str
-        track.counted_info['counter'] = counter.label
-        track.counted_info['speed_kmph'] = speed_kmph
-        track.counted_info['prev_vehicle_type'] = counter.prev_vehicle_label_text.split(':')[0]
-        track.counted_info['time_headway_s'] = round(time_headway_s,2)
-        track.counted_info['space_headway_m'] = round(space_headway_m)
-
-        self.counted_infos += [track.counted_info]
+        if __debug__:
+            timestamp_str = time.strftime('%H:%M:%S',
+                                        time.gmtime(timestamp_s))
+            track.counted_info['type'] = label_text
+            track.counted_info['frame_i'] = frame_i
+            track.counted_info['timestamp'] = timestamp_str
+            track.counted_info['counter'] = counter.label
+            track.counted_info['speed_kmph'] = speed_kmph
+            track.counted_info['prev_vehicle_type'] = counter.prev_vehicle_label_text
+            track.counted_info['time_headway_s'] = round(time_headway_s,2)
+            track.counted_info['space_headway_m'] = round(space_headway_m)
+            
+            self.counted_infos += [track.counted_info]
+        
+        '''
+        Accumulate into frame dict
+        '''
+        acc_dict[counter.label][label_text]['count'] += 1
+        acc_dict[counter.label][label_text]['speed_avg_kmph'] += speed_kmph
+        acc_dict[counter.label][label_text]['time_headway_avg_s'] += time_headway_s
+        acc_dict[counter.label][label_text]['space_headway_avg_m'] += space_headway_m
 
         '''
         Update counter
         '''
-        counter.prev_vehicle_label_text = track.label_text
+        counter.prev_vehicle_label_text = label_text
         counter.prev_vehicle_frame_i = frame_i
         counter.type_counts[track.label_i] += 1

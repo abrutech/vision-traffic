@@ -89,6 +89,7 @@ class File_Streamer (Streamer):
                  config):
 
         d = STREAM_CONFIG_DICT
+        self.label = d['label']
         self.video = cv2.VideoCapture(d['path'])
         self.config = config
 
