@@ -148,7 +148,7 @@ if __name__ == "__main__":
         while streams_config_dict is not None:
             pass
     else:
-        streams_config_dict = json.load(open('data/angle6.json','r'))
+        streams_config_dict = json.load(open('data/side.json','r'))
 
     run_analytics(streams_config_dict)
     # run_analytics.unwrapped() # disable profile
