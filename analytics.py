@@ -11,7 +11,7 @@ import argparse
 import copy
 import json
 
-from cnn.yolov5.yolov5_class import CNN
+from cnn.yolov5 import CNN
 from config import Config
 from streamer.streamers import File_Streamer
 from other.drawing import Drawing
