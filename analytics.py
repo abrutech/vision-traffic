@@ -98,7 +98,11 @@ def run_analytics(streams_dicts):
         cv2.destroyAllWindows()
 
 if __name__ == "__main__":
-    print("Started in mode: ", args.is_server)
+    if args.is_server:
+        print("Started in server mode")
+    else:
+        print("Started in local mode")
+
 
     if args.is_server:
         while streams_config_dict is not None:
