@@ -10,11 +10,9 @@ from time import time
 import os
 
 if __package__ == 'cnn':
-    from cnn.bbox_utils import BoundBox, draw_boxes
-    from cnn.general import non_max_suppression
+    from cnn.bbox_utils import BoundBox, draw_boxes, non_max_suppression
 else:
-    from bbox_utils import BoundBox, draw_boxes
-    from general import non_max_suppression
+    from bbox_utils import BoundBox, draw_boxes, non_max_suppression
 
 
 class Config:
@@ -38,19 +36,38 @@ class CNN:
         '''
 
         self.config = config
-        self.device = 'cuda' if torch.cuda.is_available() else 'cpu'
-        self.half = self.device != 'cpu'  # half precision only supported on CUDA
-        self.dtype = torch.half if self.half else torch.float
-        self.norm_tensor = torch.tensor([config.CNN_W_IN,config.CNN_H_IN,config.CNN_W_IN,config.CNN_H_IN,1,1], device=self.device, dtype=torch.half if self.half else self.float)
+        self.device = config.CNN_DEVICE
 
-        if not os.path.exists(self.config.CNN_WEIGHTS_PATH):
+        if self.device == 'cuda' and not torch.cuda.is_available():
+            print("ERROR: cuda not available, but specified in config")
+            exit()
+
+        self.dtype = torch.float if self.device == 'cpu' else torch.half # half is supported only on cuda
+        self.norm_tensor = torch.tensor([config.CNN_W_IN,config.CNN_H_IN,config.CNN_W_IN,config.CNN_H_IN,1,1], device=self.device, dtype=self.dtype)
+
+        '''
+        Download weights from Google Drive
+        '''
+        if self.device == 'cuda':
+            weights_path = self.config.CNN_WEIGHTS_CUDA_PATH
+            gdrive_id = self.config.CNN_WEIGHTS_CUDA_GDRIVE_ID
+        else: 
+            weights_path = self.config.CNN_WEIGHTS_CPU_PATH
+            gdrive_id = self.config.CNN_WEIGHTS_CPU_GDRIVE_ID
+
+        if not os.path.exists(weights_path):
             os.system('pip install gdown')
             import gdown
-            url = f'https://drive.google.com/uc?id={self.config.CNN_WEIGHTS_GDRIVE_ID}'
-            output = self.config.CNN_WEIGHTS_PATH
-            gdown.download(url, output, quiet=False)
+            url = f'https://drive.google.com/uc?id={gdrive_id}'
+            gdown.download(url, weights_path, quiet=False)
 
-        self.model = torch.jit.load(self.config.CNN_WEIGHTS_PATH).cuda().half()
+        '''
+        Load Model
+        '''
+        if self.device == 'cuda':
+            self.model = torch.jit.load(weights_path).to('cuda').half()
+        else:
+            self.model = torch.jit.load(weights_path).to('cpu')
 
     def predict_bboxes(self, img):
         '''
@@ -59,14 +76,13 @@ class CNN:
             output: list[BoundBox()] 
         '''
         img = cv2.resize(img, (self.config.CNN_W_IN,self.config.CNN_H_IN))
-        img = torch.from_numpy(img).to(self.device)
+        img = torch.from_numpy(img).to(self.device).to(self.dtype)
         img = img.permute(2,0,1).flip(0) # channel first, BGR->RGB
-        img = img.half() if self.half else img.float()  # uint8 to fp16/32
         img /= 255.0  # 0 - 255 to 0.0 - 1.0
         img = img.unsqueeze(0)
         
         pred = self.model.forward(img)[0]
-        pred = non_max_suppression(pred, self.config.CNN_CONF_THRES, self.config.CNN_IOU_THRES, classes=None, agnostic=self.config.CNN_AGNOSTIC_NMS, multi_label=True)
+        pred = non_max_suppression(pred, self.config.CNN_CONF_THRES, self.config.CNN_IOU_THRES, classes=None, agnostic=self.config.CNN_AGNOSTIC_NMS, multi_label=True, dtype=self.dtype)
         
         return [BoundBox(tensor/self.norm_tensor) for tensor in pred[0]]
 
@@ -82,12 +98,12 @@ class CNN:
             output: tensor 
         '''
         img = torch.from_numpy(img).to(self.device)
-        img = img.half() if self.half else img.float()  # uint8 to fp16/32
+        img = img.to(self.dtype)
         img /= 255.0  # 0 - 255 to 0.0 - 1.0
         img = img.unsqueeze(0)
 
         pred = self.model.forward(img)[0]
-        pred = non_max_suppression(pred, self.config.CNN_CONF_THRES, self.config.CNN_IOU_THRES, classes=None, agnostic=self.config.CNN_AGNOSTIC_NMS)
+        pred = non_max_suppression(pred, self.config.CNN_CONF_THRES, self.config.CNN_IOU_THRES, classes=None, agnostic=self.config.CNN_AGNOSTIC_NMS, dtype=self.dtype)
         return pred[0]
 
     def detect_tensors(self):
