@@ -80,6 +80,7 @@ class Config():
         '''
         CONFIG TRACKING
         '''
+        self.UNTRACKED_CLASSES = [15]
         self.TRACKING_FPS_APPROX = 24 # must be a multiple of detection_fps
         self.START_TRACK_OFFSET = 1/20
         self.IOU_TRACKING_THRESHOLD = 0.2
