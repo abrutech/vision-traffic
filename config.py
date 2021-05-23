@@ -62,7 +62,8 @@ class Config():
         '''
         CONFIG DETECTION
         '''
-        self.CNN_WEIGHTS_PATH ='./cnn/yolov5_aws_scripted_half.pt'
+        self.CNN_WEIGHTS_GDRIVE_ID = '1YLJWz_FneUfuK441E7thyF7fAKpkax9Q'
+        self.CNN_WEIGHTS_PATH ='./cnn/yolov5s_scripted_half.pt'
         self.CNN_TEST_INPUT_DIR ='./cnn/test_data/input/'
         self.CNN_TEST_OUTPUT_DIR = './cnn/test_data/output/'
         self.CNN_W_IN = 640

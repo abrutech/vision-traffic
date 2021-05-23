@@ -1,22 +1,3 @@
-## Elastic Inference on CNN only
-
-Activate environment, Install Git LFS, Pull. (run these one by one, make sure each completes successfully)
-```
-source activate amazonei_pytorch_latest_p36
-curl -s https://packagecloud.io/install/repositories/github/git-lfs/script.deb.sh | sudo bash
-sudo apt-get install git-lfs
-git clone https://github.com/abrutech/vision-traffic
-cd vision-traffic/
-git submodule update --init --recursive
-```
-
-Run Demo (size of .pt file should be 14507264)
-```
-cd vision-traffic/cnn/yolov5
-ls -l weights/abrutech_relu_yolo5s_scripted.pt
-python ./yolov5_class.py
-```
-
 ## Full Analytics Demo
 
 1. Pull this repo, cd into the directory
@@ -25,32 +6,40 @@ git clone https://github.com/abrutech/vision-traffic.git
 cd vision-traffic
 ```
 
-2. Make sure NVIDIA-GPUs are setup
-```
-nvidia-smi
-```
-3. Install conda
-4. Create an environment, activate it, install packages
-```
-conda create --name torch -y
-conda activate torch
-conda install pytorch matplotlib opencv -y
-pip install gdown
-```
-5. Copy the sample videos (9 MB) for demo:
-```
-mkdir data/video_input 
-gdown -O data/video_input/stab_tiny.mp4 --id 1DtpYSm1Jf7btRQpyJ0utTNPKYLaF6XoD
-gdown -O data/video_input/angle6_tiny.mp4 --id 16BZyCLLrkvVC91cuZ3YCzSn12A5R0Hu_
-```
-6. Run Analytics Demo
+2. Setup environment
+  - if AWS:
+    ```
+    source activate amazonei_pytorch_latest_p36
+    ```
+  - else:
+    - Make sure NVIDIA-GPUs are setup
+      ```
+      nvidia-smi
+      ```
+    - Install conda
+    - Create an environment, activate it, install packages
+      ```
+      conda create --name torch -y
+      conda activate torch
+      conda install pytorch matplotlib opencv -y
+      ```
+3. Run Analytics Demo
 ```
 python analytics.py
 ```
-## Check CNN only
+
+## Demo CNN only
+
+Activate environment, Install Git LFS, Pull. (run these one by one, make sure each completes successfully)
 ```
-cd cnn/yolov5
-python yolov5_class.py
+source activate amazonei_pytorch_latest_p36
+git clone https://github.com/abrutech/vision-traffic
+```
+
+Run Demo (size of .pt file should be 14507264)
+```
+cd vision-traffic/cnn
+python ./yolov5.py
 ```
 
 ## Deploy Lambda Functions

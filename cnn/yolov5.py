@@ -20,7 +20,7 @@ else:
 class Config:
     def __init__(self):
 
-        self.CNN_WEIGHTS_PATH ='yolov5_scripted_half.pt'
+        self.CNN_WEIGHTS_PATH ='yolov5s_scripted_half.pt'
         self.CNN_TEST_INPUT_DIR ='../test_data/input/'
         self.CNN_TEST_OUTPUT_DIR = '../test_data/output/'
         self.CNN_W_IN = 640
@@ -43,7 +43,14 @@ class CNN:
         self.dtype = torch.half if self.half else torch.float
         self.norm_tensor = torch.tensor([config.CNN_W_IN,config.CNN_H_IN,config.CNN_W_IN,config.CNN_H_IN,1,1], device=self.device, dtype=torch.half if self.half else self.float)
 
-        self.model = torch.load(self.config.CNN_WEIGHTS_PATH).cuda().half()
+        if not os.path.exists(self.config.CNN_WEIGHTS_PATH):
+            os.system('pip install gdown')
+            import gdown
+            url = f'https://drive.google.com/uc?id={self.config.CNN_WEIGHTS_GDRIVE_ID}'
+            output = self.config.CNN_WEIGHTS_PATH
+            gdown.download(url, output, quiet=False)
+
+        self.model = torch.jit.load(self.config.CNN_WEIGHTS_PATH).cuda().half()
 
     def predict_bboxes(self, img):
         '''
