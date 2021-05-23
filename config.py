@@ -62,8 +62,7 @@ class Config():
         '''
         CONFIG DETECTION
         '''
-        self.CNN_SCRIPTED_MODEL_PATH ='./cnn/yolov5/weights/abrutech_relu_yolo5s_scripted.pt'
-        self.CNN_WEIGHTS_PATH ='./cnn/yolov5/weights/abrutech_relu_yolo5s.pt'
+        self.CNN_WEIGHTS_PATH ='./cnn/yolov5_aws_scripted_half.pt'
         self.CNN_TEST_INPUT_DIR ='./cnn/test_data/input/'
         self.CNN_TEST_OUTPUT_DIR = './cnn/test_data/output/'
         self.CNN_W_IN = 640
