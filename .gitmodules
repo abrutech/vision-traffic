@@ -1,3 +1,0 @@
-[submodule "cnn/yolov5"]
-	path = cnn/yolov5
-	url = https://github.com/abrutech/yolov5
