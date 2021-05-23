@@ -4,7 +4,7 @@ app = flask.Flask(__name__)
 app.config["DEBUG"] = True
 
 
-instance_id = "i-06964e0a602cdd915"
+instance_id = "i-066a03a5a6fd280f1"
 region = "ap-northeast-1"
 
 ec2_resource = boto3.resource('ec2', region_name=region)

@@ -33,7 +33,7 @@ class Config():
         self.WH_SHOW = np.array([640,384])
         self.LINE_THICKNESS = int(max([self.WH_SHOW[1]/500, 1]))
 
-        self.SHOW_TRACKING = False
+        self.SHOW_TRACKING = True
         self.SAVE_TRACKING_VIDEO = True
         self.SAVE_TRACKING_FRAMES = True
         self.SHOW_TRACK = True
@@ -77,6 +77,7 @@ class Config():
         '''
         CONFIG TRACKING
         '''
+        self.UNTRACKED_CLASSES = [15]
         self.TRACKING_FPS_APPROX = 24 # must be a multiple of detection_fps
         self.START_TRACK_OFFSET = 1/20
         self.IOU_TRACKING_THRESHOLD = 0.2

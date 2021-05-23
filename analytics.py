@@ -28,17 +28,26 @@ __status__ = "Development"
 config = Config()
 
 '''
-Configure Logging from Command Line Argument
+Command line arguments
 '''
-time_str = time.strftime('%Y-%m-%d--%H-%M', time.localtime(time.time()))
 parser = argparse.ArgumentParser()
+parser.add_argument('--server', dest='is_server', action='store_const',
+                    const=True, default=False,
+                    help='To be given when runnign from server')
 parser.add_argument("-l", "--log", default="INFO",
                     help=("Provide logging level. Example --log WARNING', default='INFO'"))
-log_level_str = parser.parse_args().log
+
+args = parser.parse_args()
+
+'''
+Configure Logging
+'''
+log_level_str = args.log
 log_level_num = getattr(logging, log_level_str.upper())
 log_dir = f"{config.LOG_PATH}logs"
 if not os.path.exists(log_dir):
     os.makedirs(log_dir)
+time_str = time.strftime('%Y-%m-%d--%H-%M', time.localtime(time.time()))
 logging.basicConfig(filename=f"{log_dir}/{time_str}_{log_level_str}.log",
                     level=log_level_num)
 logging.getLogger().addHandler(logging.StreamHandler())
@@ -46,6 +55,41 @@ logging.getLogger().addHandler(logging.StreamHandler())
 # Suppress Tensorflow warnings
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
 logging.getLogger('tensorflow').setLevel(logging.FATAL)
+
+streams_config_dict = None
+'''
+Server
+'''
+if args.is_server:
+    config.SHOW_TRACKING = False
+
+    import flask, boto3, time
+
+    app = flask.Flask(__name__)
+    app.config["DEBUG"] = True
+
+    instance_id = "i-066a03a5a6fd280f1"
+    region = "ap-northeast-1"
+
+    ec2_resource = boto3.resource('ec2', region_name=region)
+    instance = ec2_resource.Instance(instance_id)
+
+    @app.route('/', methods=['GET'])
+    def home():
+        return "<h1>Use API endpoints instead</h1>"
+
+    @app.route('/api/v1/echo', methods=['GET'])
+    def echo():
+        request = flask.request.get_json()
+        return request
+
+    @app.route('/api/v1/streams_config', methods=['GET'])
+    def streams_config():
+        global streams_config_dict
+        streams_config_dict = flask.request.get_json()
+        return "OK"
+
+    app.run(host='0.0.0.0')
 
 @profile
 def run_analytics(streams_dicts):
@@ -98,5 +142,13 @@ def run_analytics(streams_dicts):
         cv2.destroyAllWindows()
 
 if __name__ == "__main__":
-    run_analytics(json.load(open('data/angle6.json','r')))
+    print("Started in mode: ", args.is_server)
+
+    if args.is_server:
+        while streams_config_dict is not None:
+            pass
+    else:
+        streams_config_dict = json.load(open('data/angle6.json','r'))
+
+    run_analytics(streams_config_dict)
     # run_analytics.unwrapped() # disable profile
