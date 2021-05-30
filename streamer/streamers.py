@@ -55,6 +55,7 @@ class Streamer:
         self.TRACKING_FPS_FACTOR_INT = round(self.VIDEO_FPS /
                                            self.config.TRACKING_FPS_APPROX)
         self.TRACKING_FPS = self.VIDEO_FPS / self.TRACKING_FPS_FACTOR_INT
+        self.COUNT_RESET_FRAMES = self.VIDEO_FPS * self.config.COUNT_RESET_MINUTES * 60
 
         self.frame_i = -1
         self.video_writer = None

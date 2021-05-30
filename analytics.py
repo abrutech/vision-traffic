@@ -58,7 +58,6 @@ logging.getLogger().addHandler(logging.StreamHandler())
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
 logging.getLogger('tensorflow').setLevel(logging.FATAL)
 
-streams_config_dict = None
 '''
 Server
 '''
@@ -91,28 +90,33 @@ if args.is_server:
         streams_config_dict = flask.request.get_json()
         return "OK"
 
+    @app.route('/api/v1/info_all_time', methods=['GET'])
+    def streams_config():
+        global info_all_time
+        return get_avg_dict(info_all_time)
+
     app.run(host='0.0.0.0')
 
 @profile
 def run_analytics(streams_dicts):
-    global config
+    global config, info_all_time, info_period
 
     cnn = CNN(config)
 
     config.STREAMS_DICTS = streams_dicts
     streamers = [File_Streamer(STREAM_CONFIG_DICT=d,config=config) for d in streams_dicts]
 
-    frame_acc_format_dict = {
+    info_template = {
         streamer.label: {
             counter.label: {
-                vehicle_label:{
-                    'count': 0,
-                    'speed_avg_kmph': 0,
-                    'time_headway_avg_s': 0,
-                    'space_headway_avg_m': 0
-                } for vehicle_label in config.LABELS
+                'counts': {vehicle_label: 0 for vehicle_label in config.LABELS},
+                'sum_speed_kmph': 0,
+                'sum_time_headway_s': 0,
+                'sum_space_headway_m': 0
             } for counter in streamer.sensor.COUNTERS
     } for streamer in streamers}
+
+    info_all_time = copy.deepcopy(info_template)
 
     '''
     For every stream
@@ -124,7 +128,6 @@ def run_analytics(streams_dicts):
         For every frame
         '''
         while True:
-            acc_dict = copy.deepcopy(frame_acc_format_dict)
 
             frame = streamer.get_frame()
 
@@ -140,33 +143,55 @@ def run_analytics(streams_dicts):
             streamer.sensor.tracker.track(bboxes=bboxes,
                                           frame=frame)
 
-            streamer.sensor.measure(acc_dict=acc_dict[streamer.label])
+            info_frame = copy.deepcopy(info_template)
+            streamer.sensor.measure(acc_dict=info_frame[streamer.label])
 
             '''
-            Average over frame and remove dicts with zeros
+            Accumulate counts
             '''
-            for counter in streamer.sensor.COUNTERS:
-                for label_text in config.LABELS:
+            if not streamer.frame_i % streamer.COUNT_RESET_FRAMES:
+                info_period[streamer.label] = copy.deepcopy(info_template[streamer.label])
 
-                    infos = acc_dict[streamer.label][counter.label][label_text]
-                    count = infos['count']
-
-                    if count == 0:
-                        acc_dict[streamer.label][counter.label].pop(label_text)
+            for c in info_all_time[streamer.label]:
+                for key in info_all_time[streamer.label][c]:
+                    if key == 'counts':
+                        for v in info_all_time[streamer.label][c][key]:
+                            info_all_time[streamer.label][c][key][v] += info_frame[streamer.label][c][key][v]
+                            info_period[streamer.label][c][key][v] += info_frame[streamer.label][c][key][v]
                     else:
-                        infos['speed_avg_kmph']      = round(infos['speed_avg_kmph'] / count,2)
-                        infos['time_headway_avg_s']  = round(infos['time_headway_avg_s'] / count,2)
-                        infos['space_headway_avg_m'] = round(infos['space_headway_avg_m'] / count,2)
-                
-                if acc_dict[streamer.label][counter.label] == {}:
-                    acc_dict[streamer.label].pop(counter.label)
-            if acc_dict[streamer.label] == {}:
-                acc_dict.pop(streamer.label)
+                        info_all_time[streamer.label][c][key] += info_frame[streamer.label][c][key]
+                        info_period[streamer.label][c][key] += info_frame[streamer.label][c][key]                
 
             if __debug__:
                 for vehicle in streamer.sensor.counted_infos:
                     logging.info(vehicle)
-                pprint.pprint(acc_dict)
+
+                '''
+                Print non zero values of all time count dictionary
+                '''
+                print_dict = {}
+                for s in info_all_time:
+                    ds = {}
+                    for c in info_all_time[s]:
+                        dsc = {}
+                        for key in info_all_time[s][c]:
+                            if key == 'counts':
+                                dsck_counts = {}
+                                for v in info_all_time[s][c][key]:
+                                    if info_all_time[s][c][key][v] != 0:
+                                        dsck_counts[v] = info_all_time[s][c][key][v]
+                                if dsck_counts != {}:
+                                    dsc['counts'] = dsck_counts
+                            else:
+                                if info_all_time[s][c][key] != 0:
+                                    dsc[key] = info_all_time[s][c][key]
+                        if dsc != {}:
+                            ds[c] = dsc
+                    if ds != {}:
+                        print_dict[s] = ds
+                pprint.pprint(print_dict)
+
+                json.dump(get_avg_dict(info_all_time), open('avg_dict.json', 'w'))
 
                 Drawing.visual_debug(frame=debug_frame,
                                     bboxes=bboxes,
@@ -176,19 +201,38 @@ def run_analytics(streams_dicts):
                 
                 streamer.sensor.counted_infos = []
 
-
     if config.SHOW_TRACKING:
         cv2.destroyAllWindows()
 
+def get_avg_dict(sum_dict):
+    avg_dict = {}
+    for s in sum_dict:
+        avg_dict[s] = {}
+        for c in sum_dict[s]:
+            avg_dict[s][c] = {}
+
+            avg_dict[s][c]['counts'] = copy.deepcopy(sum_dict[s][c]['counts'])
+            sum_c = sum(sum_dict[s][c]['counts'].values())
+
+            if sum_c != 0:
+                for key in sum_dict[s][c]:
+                    if key != 'counts':
+                        avg_dict[s][c][key.replace('sum_', 'avg_')] = sum_dict[s][c][key]/sum_c
+    return avg_dict
+
 if __name__ == "__main__":
+    global streams_config_dict, info_all_time, info_period
+
+    info_all_time = {}
+    info_period = {}
+
     if args.is_server:
         print("Started in SERVER mode")
     else:
         print("Started in LOCAL mode")
 
-
     if args.is_server:
-        while streams_config_dict is not None:
+        while streams_config_dict is None:
             pass
     else:
         streams_config_dict = json.load(open('data/side.json','r'))

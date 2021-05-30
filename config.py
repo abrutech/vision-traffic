@@ -109,3 +109,8 @@ class Config():
         self.GREEN_MIN = 7
         self.GREEN_DELTA = 50  # 20
         self.MIN_TOTAL_MEASURE = 5  # vehicles per minute
+
+        '''
+        CONFIG COUNTING
+        '''
+        self.COUNT_RESET_MINUTES = 15
