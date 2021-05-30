@@ -3,6 +3,7 @@
 Given a directory of videos, print analytics in terminal
 '''
 
+from cProfile import label
 import os
 import logging
 import cv2
@@ -10,6 +11,7 @@ import time
 import argparse
 import copy
 import json
+import pprint
 
 from cnn.yolov5 import CNN
 from config import Config
@@ -100,6 +102,18 @@ def run_analytics(streams_dicts):
     config.STREAMS_DICTS = streams_dicts
     streamers = [File_Streamer(STREAM_CONFIG_DICT=d,config=config) for d in streams_dicts]
 
+    frame_acc_format_dict = {
+        streamer.label: {
+            counter.label: {
+                vehicle_label:{
+                    'count': 0,
+                    'speed_avg_kmph': 0,
+                    'time_headway_avg_s': 0,
+                    'space_headway_avg_m': 0
+                } for vehicle_label in config.LABELS
+            } for counter in streamer.sensor.COUNTERS
+    } for streamer in streamers}
+
     '''
     For every stream
     '''
@@ -110,6 +124,8 @@ def run_analytics(streams_dicts):
         For every frame
         '''
         while True:
+            acc_dict = copy.deepcopy(frame_acc_format_dict)
+
             frame = streamer.get_frame()
 
             if frame is None:  # Done
@@ -124,28 +140,51 @@ def run_analytics(streams_dicts):
             streamer.sensor.tracker.track(bboxes=bboxes,
                                           frame=frame)
 
-            streamer.sensor.measure()
+            streamer.sensor.measure(acc_dict=acc_dict[streamer.label])
+
+            '''
+            Average over frame and remove dicts with zeros
+            '''
+            for counter in streamer.sensor.COUNTERS:
+                for label_text in config.LABELS:
+
+                    infos = acc_dict[streamer.label][counter.label][label_text]
+                    count = infos['count']
+
+                    if count == 0:
+                        acc_dict[streamer.label][counter.label].pop(label_text)
+                    else:
+                        infos['speed_avg_kmph']      = round(infos['speed_avg_kmph'] / count,2)
+                        infos['time_headway_avg_s']  = round(infos['time_headway_avg_s'] / count,2)
+                        infos['space_headway_avg_m'] = round(infos['space_headway_avg_m'] / count,2)
+                
+                if acc_dict[streamer.label][counter.label] == {}:
+                    acc_dict[streamer.label].pop(counter.label)
+            if acc_dict[streamer.label] == {}:
+                acc_dict.pop(streamer.label)
 
             if __debug__:
                 for vehicle in streamer.sensor.counted_infos:
                     logging.info(vehicle)
+                pprint.pprint(acc_dict)
 
                 Drawing.visual_debug(frame=debug_frame,
                                     bboxes=bboxes,
                                     streamer=streamer,
                                     config=config)
                 streamer.save_count += 1
+                
+                streamer.sensor.counted_infos = []
 
-            streamer.sensor.counted_infos = []
 
     if config.SHOW_TRACKING:
         cv2.destroyAllWindows()
 
 if __name__ == "__main__":
     if args.is_server:
-        print("Started in server mode")
+        print("Started in SERVER mode")
     else:
-        print("Started in local mode")
+        print("Started in LOCAL mode")
 
 
     if args.is_server:
