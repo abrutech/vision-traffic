@@ -64,7 +64,8 @@ Server
 if args.is_server:
     config.SHOW_TRACKING = False
 
-    import flask, boto3, time
+    import flask, boto3, threading, ast
+    from flask_cors import CORS, cross_origin
 
     app = flask.Flask(__name__)
     app.config["DEBUG"] = True
@@ -75,27 +76,52 @@ if args.is_server:
     ec2_resource = boto3.resource('ec2', region_name=region)
     instance = ec2_resource.Instance(instance_id)
 
-    @app.route('/', methods=['GET'])
+    s3_client = boto3.client('s3', 
+                      aws_access_key_id="AKIASJAAQWS2GQQNXQH6", 
+                      aws_secret_access_key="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", 
+                      region_name=region
+                      )
+
+
+    app.config["CORS_HEADERS"] = "Content-Type"
+    cors = CORS(app, resources={r"/api/*": {"origins": "*"}})
+
+    def run_flask_app():
+        app.run(host='0.0.0.0', debug=True, use_reloader=False)
+
+    @app.route("/", methods=["POST"])
     def home():
         return "<h1>Use API endpoints instead</h1>"
 
-    @app.route('/api/v1/echo', methods=['GET'])
+    @app.route("/api/v1/echo", methods=["POST"])
     def echo():
-        request = flask.request.get_json()
-        return request
+        return ast.literal_eval(flask.request.data.decode("UTF-8"))
 
-    @app.route('/api/v1/streams_config', methods=['GET'])
+    @app.route("/api/v1/streams_config", methods=["POST"])
     def streams_config():
         global streams_config_dict
-        streams_config_dict = flask.request.get_json()
-        return "OK"
 
-    @app.route('/api/v1/info_all_time', methods=['GET'])
-    def streams_config():
+        try:
+            data = flask.request.data.decode("UTF-8")
+
+            s3_dict = json.loads(data)
+            for stream in s3_dict:
+                local_path = f"data/video_input/uploads/{stream['path']}"
+                s3_client.download_file("abrutechtest", f"uploads/{stream['path']}", local_path)
+                stream['path'] = local_path
+
+            streams_config_dict = s3_dict
+            return "OK"
+        
+        except Exception as e:
+            return str(e)
+
+    @app.route('/api/v1/get_info_all_time', methods=['POST'])
+    def get_info_all_time():
         global info_all_time
+        while info_all_time == {}:
+            pass
         return get_avg_dict(info_all_time)
-
-    app.run(host='0.0.0.0')
 
 @profile
 def run_analytics(streams_dicts):
@@ -128,6 +154,7 @@ def run_analytics(streams_dicts):
         For every frame
         '''
         while True:
+            time.sleep(0.5)
 
             frame = streamer.get_frame()
 
@@ -223,10 +250,13 @@ def get_avg_dict(sum_dict):
 if __name__ == "__main__":
     global streams_config_dict, info_all_time, info_period
 
+    streams_config_dict = None
     info_all_time = {}
     info_period = {}
 
     if args.is_server:
+        flask_thread = threading.Thread(target=run_flask_app, daemon=True)
+        flask_thread.start()
         print("Started in SERVER mode")
     else:
         print("Started in LOCAL mode")
