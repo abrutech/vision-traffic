@@ -68,7 +68,7 @@ if args.is_server:
     from flask_cors import CORS, cross_origin
 
     app = flask.Flask(__name__)
-    app.config["DEBUG"] = True
+    app.config["DEBUG"] = __debug__
 
     s3_client = boto3.client('s3', 
                       aws_access_key_id=config.AWS_ACCESS_KEY_ID, 
@@ -90,7 +90,7 @@ if args.is_server:
 
     @app.route("/api/v1/echo", methods=["POST"])
     def echo():
-        return ast.literal_eval(flask.request.data.decode("UTF-8"))
+        return flask.request.data.decode("UTF-8")
 
     @app.route("/api/v1/get_thumbnails", methods=["POST"])
     def get_thumbnails():
@@ -138,17 +138,28 @@ if args.is_server:
 
     @app.route('/api/v1/get_info_all_time', methods=['POST'])
     def get_info_all_time():
-        global info_all_time
+        global info_all_time, streams_config_dict
         while info_all_time == {}:
             pass
-        return get_avg_dict(info_all_time)
+        
+        if streams_config_dict is None:
+            print('all done')
+            print('all done')
+            return 'done'
+        else:
+            return get_avg_dict(info_all_time)
 
     @app.route('/api/v1/get_info_period', methods=['POST'])
     def get_info_period():
-        global info_period
+        global info_period, streams_config_dict
         while info_period == {}:
             pass
-        return get_avg_dict(info_period)
+    
+        if streams_config_dict is None:
+            print('period done')
+            return 'done'
+        else:
+            return get_avg_dict(info_period)
 
 @profile
 def run_analytics(streams_dicts):
@@ -181,8 +192,6 @@ def run_analytics(streams_dicts):
         For every frame
         '''
         while True:
-            time.sleep(0.5)
-
             frame = streamer.get_frame()
 
             if frame is None:  # Done
@@ -277,23 +286,24 @@ def get_avg_dict(sum_dict):
 if __name__ == "__main__":
     global streams_config_dict, info_all_time, info_period
 
+    if args.is_server:
+        flask_thread = threading.Thread(target=run_flask_app, daemon=True)
+        flask_thread.start()
+        print("Started in SERVER mode")
+    else:
+        print("Started in LOCAL mode")
+
     while True:
         streams_config_dict = None
         info_all_time = {}
         info_period = {}
 
         if args.is_server:
-            flask_thread = threading.Thread(target=run_flask_app, daemon=True)
-            flask_thread.start()
-            print("Started in SERVER mode")
-        else:
-            print("Started in LOCAL mode")
-
-        if args.is_server:
             while streams_config_dict is None:
                 pass
+            run_analytics.unwrapped(streams_config_dict) # disable profile
         else:
             streams_config_dict = json.load(open('data/side.json','r'))
+            run_analytics(streams_config_dict)
 
-        run_analytics(streams_config_dict)
-        # run_analytics.unwrapped() # disable profile
+        print("Restarting loop")
