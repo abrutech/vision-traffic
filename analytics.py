@@ -123,6 +123,13 @@ if args.is_server:
             pass
         return get_avg_dict(info_all_time)
 
+    @app.route('/api/v1/get_info_period', methods=['POST'])
+    def get_info_period():
+        global info_period
+        while info_period == {}:
+            pass
+        return get_avg_dict(info_period)
+
 @profile
 def run_analytics(streams_dicts):
     global config, info_all_time, info_period
@@ -250,22 +257,23 @@ def get_avg_dict(sum_dict):
 if __name__ == "__main__":
     global streams_config_dict, info_all_time, info_period
 
-    streams_config_dict = None
-    info_all_time = {}
-    info_period = {}
+    while True:
+        streams_config_dict = None
+        info_all_time = {}
+        info_period = {}
 
-    if args.is_server:
-        flask_thread = threading.Thread(target=run_flask_app, daemon=True)
-        flask_thread.start()
-        print("Started in SERVER mode")
-    else:
-        print("Started in LOCAL mode")
+        if args.is_server:
+            flask_thread = threading.Thread(target=run_flask_app, daemon=True)
+            flask_thread.start()
+            print("Started in SERVER mode")
+        else:
+            print("Started in LOCAL mode")
 
-    if args.is_server:
-        while streams_config_dict is None:
-            pass
-    else:
-        streams_config_dict = json.load(open('data/side.json','r'))
+        if args.is_server:
+            while streams_config_dict is None:
+                pass
+        else:
+            streams_config_dict = json.load(open('data/side.json','r'))
 
-    run_analytics(streams_config_dict)
-    # run_analytics.unwrapped() # disable profile
+        run_analytics(streams_config_dict)
+        # run_analytics.unwrapped() # disable profile
