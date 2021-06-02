@@ -1,43 +1,63 @@
 import copy
 
-def get_avg_dict(sum_dict):
-    avg_dict = {}
-    for s in sum_dict:
-        avg_dict[s] = {}
-        for c in sum_dict[s]:
-            avg_dict[s][c] = {}
+class Data_Dict:
+    template = {}
 
-            avg_dict[s][c]['counts'] = copy.deepcopy(sum_dict[s][c]['counts'])
-            sum_c = sum(sum_dict[s][c]['counts'].values())
+    def __init__(self):
+        self.d = copy.deepcopy(Data_Dict.template)
 
-            if sum_c != 0:
-                for key in sum_dict[s][c]:
-                    if key != 'counts':
-                        avg_dict[s][c][key.replace('sum_', 'avg_')] = sum_dict[s][c][key]/sum_c
-    return avg_dict
+    @classmethod
+    def set_template(cls,streamers,config):
+        cls.template = {
+                streamer.label: {
+                    counter.label: {
+                        'counts': {vehicle_label: 0 for vehicle_label in config.LABELS},
+                        'sum_speed_kmph': 0,
+                        'sum_time_headway_s': 0,
+                        'sum_space_headway_m': 0
+                    } for counter in streamer.sensor.COUNTERS
+            } for streamer in streamers}
 
-def remove_zeros_dict(in_dict):
-    '''
-    Print non zero values of all time count dictionary
-    '''
-    print_dict = {}
-    for s in in_dict:
-        ds = {}
-        for c in in_dict[s]:
-            dsc = {}
-            for key in in_dict[s][c]:
-                if key == 'counts':
-                    dsck_counts = {}
-                    for v in in_dict[s][c][key]:
-                        if in_dict[s][c][key][v] != 0:
-                            dsck_counts[v] = in_dict[s][c][key][v]
-                    if dsck_counts != {}:
-                        dsc['counts'] = dsck_counts
-                else:
-                    if in_dict[s][c][key] != 0:
-                        dsc[key] = in_dict[s][c][key]
-            if dsc != {}:
-                ds[c] = dsc
-        if ds != {}:
-            print_dict[s] = ds
-    return print_dict
+    @property
+    def avg(self):
+        avg_dict = {}
+        for s in self.d:
+            avg_dict[s] = {}
+            for c in self.d[s]:
+                avg_dict[s][c] = {}
+
+                avg_dict[s][c]['counts'] = copy.deepcopy(self.d[s][c]['counts'])
+                sum_c = sum(self.d[s][c]['counts'].values())
+
+                if sum_c != 0:
+                    for key in self.d[s][c]:
+                        if key != 'counts':
+                            avg_dict[s][c][key.replace('sum_', 'avg_')] = self.d[s][c][key]/sum_c
+        return avg_dict
+
+    @property
+    def zeroless(self):
+        '''
+        Print non zero values of all time count dictionary
+        '''
+        zeroless = {}
+        for s in self.d:
+            ds = {}
+            for c in self.d[s]:
+                dsc = {}
+                for key in self.d[s][c]:
+                    if key == 'counts':
+                        dsck_counts = {}
+                        for v in self.d[s][c][key]:
+                            if self.d[s][c][key][v] != 0:
+                                dsck_counts[v] = self.d[s][c][key][v]
+                        if dsck_counts != {}:
+                            dsc['counts'] = dsck_counts
+                    else:
+                        if self.d[s][c][key] != 0:
+                            dsc[key] = self.d[s][c][key]
+                if dsc != {}:
+                    ds[c] = dsc
+            if ds != {}:
+                zeroless[s] = ds
+        return zeroless

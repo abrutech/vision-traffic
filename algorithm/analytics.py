@@ -6,24 +6,15 @@ import pprint
 from cnn.yolov5 import CNN
 from other.drawing import Drawing
 from profiling.profiling import profile
-from .interface import remove_zeros_dict
+from .interface import Data_Dict
 
 @profile
-def run_analytics(streamers, info_all_time, info_period, config):
+def run_analytics(streamers, config, info_all_time, info_period):
 
     cnn = CNN(config)
 
-    info_template = {
-        streamer.label: {
-            counter.label: {
-                'counts': {vehicle_label: 0 for vehicle_label in config.LABELS},
-                'sum_speed_kmph': 0,
-                'sum_time_headway_s': 0,
-                'sum_space_headway_m': 0
-            } for counter in streamer.sensor.COUNTERS
-    } for streamer in streamers}
-
-    info_all_time = copy.deepcopy(info_template)
+    Data_Dict.set_template(streamers,config)
+    info_all_time.__init__()
 
     '''
     For every stream
@@ -49,30 +40,30 @@ def run_analytics(streamers, info_all_time, info_period, config):
             streamer.sensor.tracker.track(bboxes=bboxes,
                                           frame=frame)
 
-            info_frame = copy.deepcopy(info_template)
-            streamer.sensor.measure(acc_dict=info_frame[streamer.label])
+            info_frame = Data_Dict()
+            streamer.sensor.measure(acc_dict=info_frame.d[streamer.label])
 
             '''
             Accumulate counts
             '''
             if not streamer.frame_i % streamer.COUNT_RESET_FRAMES:
-                info_period[streamer.label] = copy.deepcopy(info_template[streamer.label])
+                info_period.d[streamer.label] = copy.deepcopy(Data_Dict.template[streamer.label])
 
-            for c in info_all_time[streamer.label]:
-                for key in info_all_time[streamer.label][c]:
+            for c in info_all_time.d[streamer.label]:
+                for key in info_all_time.d[streamer.label][c]:
                     if key == 'counts':
-                        for v in info_all_time[streamer.label][c][key]:
-                            info_all_time[streamer.label][c][key][v] += info_frame[streamer.label][c][key][v]
-                            info_period[streamer.label][c][key][v] += info_frame[streamer.label][c][key][v]
+                        for v in info_all_time.d[streamer.label][c][key]:
+                            info_all_time.d[streamer.label][c][key][v] += info_frame.d[streamer.label][c][key][v]
+                            info_period.d[streamer.label][c][key][v] += info_frame.d[streamer.label][c][key][v]
                     else:
-                        info_all_time[streamer.label][c][key] += info_frame[streamer.label][c][key]
-                        info_period[streamer.label][c][key] += info_frame[streamer.label][c][key]                
+                        info_all_time.d[streamer.label][c][key] += info_frame.d[streamer.label][c][key]
+                        info_period.d[streamer.label][c][key] += info_frame.d[streamer.label][c][key]                
 
             if __debug__:
                 for vehicle in streamer.sensor.counted_infos:
                     logging.info(vehicle)                
 
-                pprint.pprint(remove_zeros_dict(info_all_time))
+                pprint.pprint(info_all_time.zeroless)
 
                 Drawing.visual_debug(frame=debug_frame,
                                     bboxes=bboxes,

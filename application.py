@@ -13,7 +13,7 @@ import json
 from config import Config
 from algorithm.streamers import Streamer
 from algorithm.analytics import run_analytics
-from algorithm.interface import get_avg_dict
+from algorithm.interface import Data_Dict
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2020"
@@ -135,36 +135,26 @@ if args.is_server:
 
     @app.route('/api/v1/get_info_all_time', methods=['POST'])
     def get_info_all_time():
-        global info_all_time, streamers
-        while info_all_time == {}:
-            pass
+        global streamers
         
         if streamers is None:
-            print('all done')
-            print('all done')
             return 'done'
         else:
-            return get_avg_dict(info_all_time)
+            return app.info_all_time.avg
 
     @app.route('/api/v1/get_info_period', methods=['POST'])
     def get_info_period():
-        global info_period, streamers
-        while info_period == {}:
-            pass
+        global streamers
     
         if streamers is None:
-            print('period done')
             return 'done'
         else:
-            return get_avg_dict(info_period)
+            return app.info_period.avg
 
 if __name__ == "__main__":
-    global streamers, info_all_time, info_period
+    global streamers
 
     streamers = None
-    info_all_time = {}
-    info_period = {}
-
     if args.is_server:
         flask_thread = threading.Thread(target=run_flask_app, daemon=True)
         flask_thread.start()
@@ -174,11 +164,12 @@ if __name__ == "__main__":
             while streamers is None:
                 pass
 
-            run_analytics.unwrapped(streamers,info_all_time,info_period,config) # disable profile
+            app.info_all_time = Data_Dict()
+            app.info_period = Data_Dict()
+
+            run_analytics.unwrapped(streamers, config, app.info_all_time, app.info_period) # disable profile
 
             streamers = None
-            info_all_time = {}
-            info_period = {}
             print("Restarting loop")
     else:
         print("Started in LOCAL mode")
@@ -186,7 +177,7 @@ if __name__ == "__main__":
 
         try:
             streamers = [Streamer(STREAM_CONFIG_DICT=d,config=config) for d in streams_config_dict]
-            run_analytics(streamers,info_all_time,info_period,config)
+            run_analytics(streamers, config, Data_Dict(), Data_Dict())
         except Exception as e:
             logging.critical(str(e))
 

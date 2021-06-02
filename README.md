@@ -1,3 +1,21 @@
+## Run the server demo
+
+Server side:
+- nohup: run in background (can close the SSH terminal)
+- -O: optimized (not in debug mode) 
+```
+source activate pytorch_latest_p37
+git clone https://github.com/abrutech/vision-traffic.git
+cd vision-traffic
+nohup python -O application.py --server
+```
+
+Client side:
+```
+cd conductor
+python test_requests.py
+```
+
 ## Full Analytics Demo
 
 1. Pull this repo, cd into the directory
