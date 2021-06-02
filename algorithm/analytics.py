@@ -49,15 +49,8 @@ def run_analytics(streamers, config, info_all_time, info_period):
             if not streamer.frame_i % streamer.COUNT_RESET_FRAMES:
                 info_period.d[streamer.label] = copy.deepcopy(Data_Dict.template[streamer.label])
 
-            for c in info_all_time.d[streamer.label]:
-                for key in info_all_time.d[streamer.label][c]:
-                    if key == 'counts':
-                        for v in info_all_time.d[streamer.label][c][key]:
-                            info_all_time.d[streamer.label][c][key][v] += info_frame.d[streamer.label][c][key][v]
-                            info_period.d[streamer.label][c][key][v] += info_frame.d[streamer.label][c][key][v]
-                    else:
-                        info_all_time.d[streamer.label][c][key] += info_frame.d[streamer.label][c][key]
-                        info_period.d[streamer.label][c][key] += info_frame.d[streamer.label][c][key]                
+            info_all_time += info_frame
+            info_period += info_frame              
 
             if __debug__:
                 for vehicle in streamer.sensor.counted_infos:

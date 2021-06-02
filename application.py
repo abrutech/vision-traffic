@@ -75,10 +75,6 @@ if args.is_server:
     def run_flask_app():
         app.run(host='0.0.0.0', debug=True, use_reloader=False)
 
-    @app.route("/", methods=["POST"])
-    def home():
-        return "<h1>Use API endpoints instead</h1>"
-
     @app.route("/api/v1/echo", methods=["POST"])
     def echo():
         return flask.request.data.decode("UTF-8")
@@ -86,36 +82,54 @@ if args.is_server:
     @app.route("/api/v1/get_thumbnails", methods=["POST"])
     def get_thumbnails():
         import boto3
-        
-        filename =  flask.request.data.decode("UTF-8")
+
+        try:
+            req_dict =  json.loads(flask.request.data.decode("UTF-8"))
+
+            filenames = req_dict['filenames']
+            height = req_dict['height']
+            width = req_dict['width']
+            frames_between = req_dict['frames_between']
+            num_thumbnails = req_dict['num_thumbnails']
+        except:
+            return "Format is \{ filenames:['f1.mp4', 'f2.mp4'], 'height':384, 'width':640, 'num_thumbnails':10, 'frames_between':10\} "
 
         s3_client = boto3.client('s3', 
                       aws_access_key_id=config.AWS_ACCESS_KEY_ID, 
                       aws_secret_access_key=config.AWS_SECRET_ACCESS_KEY, 
                       region_name=config.AWS_REGION)
+        
+        s3_paths_dict = {}
+        for filename in filenames:
+            '''
+            Download each file from s3 to ec2, check if videos
+            '''
+            s3_client.download_file("abrutechtest", f"uploads/{filename}", config.USER_UPLOAD_PATH+filename)
 
-        s3_client.download_file("abrutechtest", f"uploads/{filename}", config.USER_UPLOAD_PATH+filename)
+            cap = cv2.VideoCapture(config.USER_UPLOAD_PATH+filename)
 
-        cap = cv2.VideoCapture(config.USER_UPLOAD_PATH+filename)
-        frame_i = 0
-        s3_paths = []
-        while(cap.isOpened()):
-            ret, frame = cap.read()
-            if ret:
-                frame_i += 1
-                if not frame_i % 100:
-                    break
-                elif not frame_i % 10:
-                    frame = cv2.resize(frame, (640,384))
-                    local_path = f"{config.USER_UPLOAD_PATH}{filename}_{frame_i}.jpg"
-                    cv2.imwrite(local_path,frame)
+            if cap is None or not cap.isOpened():
+                s3_paths_dict[filename] = "not_video"
+                continue
 
-                    s3_path = f"thumbnails/{filename}_{frame_i}.jpg"
+            frame_i = 0
+            s3_paths_dict[filename] = []
+            while(cap.isOpened()):
+                ret, frame = cap.read()
+                if ret:
+                    frame_i += 1
+                    if not frame_i % (frames_between*num_thumbnails):
+                        break
+                    elif not frame_i % frames_between:
+                        frame = cv2.resize(frame, (width,height))
+                        local_path = f"{config.USER_UPLOAD_PATH}{filename}_{frame_i}.jpg"
+                        cv2.imwrite(local_path,frame)
 
-                    s3_client.upload_file(local_path, "abrutechtest", s3_path)
-                    s3_paths += [s3_path]
-                
-        return {'paths': s3_paths}
+                        s3_path = f"thumbnails/{filename}_{frame_i}.jpg"
+
+                        s3_client.upload_file(local_path, "abrutechtest", s3_path)
+                        s3_paths_dict[filename] += [s3_path]
+        return s3_paths_dict
 
     @app.route("/api/v1/streams_config", methods=["POST"])
     def streams_config():
@@ -133,23 +147,26 @@ if args.is_server:
         except Exception as e:
             return str(e)
 
-    @app.route('/api/v1/get_info_all_time', methods=['POST'])
-    def get_info_all_time():
+        
+    @app.route('/api/v1/get_data_dict', methods=['POST'])
+    def get_data_dict():
         global streamers
+
+        req = flask.request.data.decode("UTF-8")
         
         if streamers is None:
             return 'done'
         else:
-            return app.info_all_time.avg
+            if req == 'all_time':
+                return app.info_all_time.avg
+            elif req == 'period':
+                return app.info_period.avg
+            else:
+                return "Ask only 'all_time' or 'period' "
 
-    @app.route('/api/v1/get_info_period', methods=['POST'])
-    def get_info_period():
-        global streamers
-    
-        if streamers is None:
-            return 'done'
-        else:
-            return app.info_period.avg
+    @app.route('/api/v1/get_classes', methods=['POST'])
+    def get_classes():
+        return {'classes': config.LABELS}
 
 if __name__ == "__main__":
     global streamers
