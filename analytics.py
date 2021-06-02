@@ -70,18 +70,13 @@ if args.is_server:
     app = flask.Flask(__name__)
     app.config["DEBUG"] = True
 
-    instance_id = "i-066a03a5a6fd280f1"
-    region = "ap-northeast-1"
-
-    ec2_resource = boto3.resource('ec2', region_name=region)
-    instance = ec2_resource.Instance(instance_id)
-
     s3_client = boto3.client('s3', 
-                      aws_access_key_id="AKIASJAAQWS2GQQNXQH6", 
-                      aws_secret_access_key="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", 
-                      region_name=region
-                      )
+                      aws_access_key_id=config.AWS_ACCESS_KEY_ID, 
+                      aws_secret_access_key=config.AWS_SECRET_ACCESS_KEY, 
+                      region_name=config.AWS_REGION)
 
+    if not os.path.exists(config.USER_UPLOAD_PATH):
+        os.makedirs(config.USER_UPLOAD_PATH)
 
     app.config["CORS_HEADERS"] = "Content-Type"
     cors = CORS(app, resources={r"/api/*": {"origins": "*"}})
@@ -97,6 +92,33 @@ if args.is_server:
     def echo():
         return ast.literal_eval(flask.request.data.decode("UTF-8"))
 
+    @app.route("/api/v1/get_thumbnails", methods=["POST"])
+    def get_thumbnails():
+        
+        filename =  flask.request.data.decode("UTF-8")
+        s3_client.download_file("abrutechtest", f"uploads/{filename}", config.USER_UPLOAD_PATH+filename)
+
+        cap = cv2.VideoCapture(config.USER_UPLOAD_PATH+filename)
+        frame_i = 0
+        s3_paths = []
+        while(cap.isOpened()):
+            ret, frame = cap.read()
+            if ret:
+                frame_i += 1
+                if not frame_i % 100:
+                    break
+                elif not frame_i % 10:
+                    frame = cv2.resize(frame, (640,384))
+                    local_path = f"{config.USER_UPLOAD_PATH}{filename}_{frame_i}.jpg"
+                    cv2.imwrite(local_path,frame)
+
+                    s3_path = f"thumbnails/{filename}_{frame_i}.jpg"
+
+                    s3_client.upload_file(local_path, "abrutechtest", s3_path)
+                    s3_paths += [s3_path]
+                
+        return {'paths': s3_paths}
+
     @app.route("/api/v1/streams_config", methods=["POST"])
     def streams_config():
         global streams_config_dict
@@ -106,9 +128,7 @@ if args.is_server:
 
             s3_dict = json.loads(data)
             for stream in s3_dict:
-                local_path = f"data/video_input/uploads/{stream['path']}"
-                s3_client.download_file("abrutechtest", f"uploads/{stream['path']}", local_path)
-                stream['path'] = local_path
+                stream['path'] = config.USER_UPLOAD_PATH + stream['path']
 
             streams_config_dict = s3_dict
             return "OK"

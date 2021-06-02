@@ -28,6 +28,14 @@ class Config():
         self.LOG_PATH = 'data/log/'
 
         '''
+        AWS
+        '''
+        self.AWS_ACCESS_KEY_ID = "AKIASJAAQWS2GQQNXQH6"
+        self.AWS_SECRET_ACCESS_KEY = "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"
+        self.AWS_REGION = "ap-northeast-1"
+        self.USER_UPLOAD_PATH = "data/video_input/uploads/"
+
+        '''
         CONFIG VISUAL DEBUGGING
         '''
         self.WH_SHOW = np.array([640,384])
