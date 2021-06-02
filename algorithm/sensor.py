@@ -1,9 +1,7 @@
 import cv2
 import numpy as np
 import time
-import logging
-from sensor.counter import Counter, check_oriented_intersection
-from collections import namedtuple
+from .counter import Counter, check_oriented_intersection
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2019, Final Year Project"
@@ -74,100 +72,6 @@ class Sensor:
                         # print(track.label_text, " being counted by ", i_c)
 
                         self.do_per_vehicle(track, i_counter=i_c, acc_dict=acc_dict)
-
-
-    def do_per_vehicle(self, track, i_counter):
-        pass
-
-    def get_lane(self, track):
-        return self.LANES[track.leaving_lane_i]
-
-    def get_speed_kmph(self, track):
-        '''
-        Speed
-
-        * After every tracking update, representative point of bbox is transformed
-            to warped space where pixels are propotional to meters
-        * Warped_point (x,y) is subtrated from previous warped point to get delta_meters
-        * Last N delta_meters are stored in a track
-        * Median filter is applied to x, y coordinates seperately to find average
-        * m/s is converted to kmph
-
-        NOTE:
-        * Experimented with applying median filter to r = sqrt(x**2 + y**2)
-        * That gives slightly more error than applying median filter to (x,y) seperately
-
-        '''
-        deltas_meters = []
-        point_warped_prev = None
-        point_warped = None
-        speed_kmph = 0
-
-        if self.IS_MAPPING:
-            for bbox in track.archive[-self.config.NUM_LAST_FRAMES_SPEED:]:
-                point_warped_prev = point_warped
-                point_warped = cv2.perspectiveTransform(np.float32([[bbox.proj_point[0:2]]]),
-                                                        self.MAP_MATRIX)[0]
-                if point_warped_prev is None:
-                    continue
-
-                delta_warped = (point_warped-point_warped_prev) / \
-                    (track.miss_count+1)
-                delta_meters = delta_warped/self.config.PIXELS_PER_METER
-
-                deltas_meters += [delta_meters]
-
-            x_delta_meters = np.median(deltas_meters[0])
-            y_delta_meters = np.median(deltas_meters[1])
-
-            r_delta_meters = np.sqrt(
-                x_delta_meters**2 + y_delta_meters**2)
-
-            speed_ms1s1 = r_delta_meters * self.streamer.TRACKING_FPS  # fractional fps
-            speed_kmph = speed_ms1s1 * 3.6
-
-            speed_kmph = int(speed_kmph)
-
-        return speed_kmph
-
-    def get_time_headway_s(self, track, lane):
-        '''
-        TIME HEADWAY
-
-        * Time elapsed (seconds) between front bumper of previous vehicle
-            and front bumper of this vehicle crossing counting line
-        * In the same lane
-        '''
-        time_headway_s = track.timestamp_s - lane.prev_vehicle_timestamp_s
-        lane.prev_vehicle_timestamp_s = track.timestamp_s
-
-        return time_headway_s
-
-    def prev_vehicle_type(self, track, lane):
-        prev_vehicle_type = lane.prev_vehicle_label_text
-        lane.prev_vehicle_label_text = track.label_text
-
-        return prev_vehicle_type
-
-    def get_space_headway_m(self):
-        return 0
-
-
-class Analyzer(Sensor):
-    '''
-    Get all analytics information from the Sensor. To be used for the service.
-    '''
-
-    def __init__(self,
-                 streamer,
-                 Tracker_Class,
-                 counters_dicts,
-                 config):
-
-        super().__init__(streamer=streamer,
-                         Tracker_Class=Tracker_Class,
-                         counters_dicts=counters_dicts,
-                         config=config)
 
     def do_per_vehicle(self, track, i_counter, acc_dict):
 
