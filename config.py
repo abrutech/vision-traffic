@@ -23,8 +23,7 @@ class Config():
         '''
         CONFIG OPERATION
         '''
-        self.STREAM_PATH = None
-        self.COUNTERS_DICTS = None
+        self.TEST_DICT_PATH = 'data/side.json'
         self.LOG_PATH = 'data/log/'
 
         '''

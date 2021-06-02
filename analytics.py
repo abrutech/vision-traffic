@@ -227,33 +227,9 @@ def run_analytics(streams_dicts):
 
             if __debug__:
                 for vehicle in streamer.sensor.counted_infos:
-                    logging.info(vehicle)
+                    logging.info(vehicle)                
 
-                '''
-                Print non zero values of all time count dictionary
-                '''
-                print_dict = {}
-                for s in info_all_time:
-                    ds = {}
-                    for c in info_all_time[s]:
-                        dsc = {}
-                        for key in info_all_time[s][c]:
-                            if key == 'counts':
-                                dsck_counts = {}
-                                for v in info_all_time[s][c][key]:
-                                    if info_all_time[s][c][key][v] != 0:
-                                        dsck_counts[v] = info_all_time[s][c][key][v]
-                                if dsck_counts != {}:
-                                    dsc['counts'] = dsck_counts
-                            else:
-                                if info_all_time[s][c][key] != 0:
-                                    dsc[key] = info_all_time[s][c][key]
-                        if dsc != {}:
-                            ds[c] = dsc
-                    if ds != {}:
-                        print_dict[s] = ds
-                pprint.pprint(print_dict)
-
+                pprint.pprint(info_all_time)
                 json.dump(get_avg_dict(info_all_time), open('avg_dict.json', 'w'))
 
                 Drawing.visual_debug(frame=debug_frame,
@@ -283,27 +259,56 @@ def get_avg_dict(sum_dict):
                         avg_dict[s][c][key.replace('sum_', 'avg_')] = sum_dict[s][c][key]/sum_c
     return avg_dict
 
+def remove_zeros_dict(in_dict):
+    '''
+    Print non zero values of all time count dictionary
+    '''
+    print_dict = {}
+    for s in in_dict:
+        ds = {}
+        for c in in_dict[s]:
+            dsc = {}
+            for key in in_dict[s][c]:
+                if key == 'counts':
+                    dsck_counts = {}
+                    for v in in_dict[s][c][key]:
+                        if in_dict[s][c][key][v] != 0:
+                            dsck_counts[v] = in_dict[s][c][key][v]
+                    if dsck_counts != {}:
+                        dsc['counts'] = dsck_counts
+                else:
+                    if in_dict[s][c][key] != 0:
+                        dsc[key] = in_dict[s][c][key]
+            if dsc != {}:
+                ds[c] = dsc
+        if ds != {}:
+            print_dict[s] = ds
+    return print_dict
+
 if __name__ == "__main__":
     global streams_config_dict, info_all_time, info_period
+
+    streams_config_dict = None
+    info_all_time = {}
+    info_period = {}
 
     if args.is_server:
         flask_thread = threading.Thread(target=run_flask_app, daemon=True)
         flask_thread.start()
         print("Started in SERVER mode")
-    else:
-        print("Started in LOCAL mode")
 
-    while True:
-        streams_config_dict = None
-        info_all_time = {}
-        info_period = {}
-
-        if args.is_server:
+        while True:
             while streams_config_dict is None:
                 pass
+
             run_analytics.unwrapped(streams_config_dict) # disable profile
-        else:
-            streams_config_dict = json.load(open('data/side.json','r'))
-            run_analytics(streams_config_dict)
+
+            streams_config_dict = None
+            info_all_time = {}
+            info_period = {}
+    else:
+        print("Started in LOCAL mode")
+        streams_config_dict = json.load(open(config.TEST_DICT_PATH,'r'))
+        run_analytics(streams_config_dict)
 
         print("Restarting loop")
