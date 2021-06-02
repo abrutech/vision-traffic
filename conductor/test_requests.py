@@ -3,6 +3,7 @@ import json
 import time
 
 PUBLIC_IP = "103.4.10.233"
+# PUBLIC_IP = "120.0.0.1"
 filename = 'side_tiny.mp4'
 
 '''
@@ -35,14 +36,16 @@ print("Response: ", r.text)
 Get counts
 '''
 input("")
-while True:
-  r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/get_info_all_time", data="", timeout=5)
+while r.text != 'done':
+  time.sleep(1)
+
+  r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/get_info_all_time", data="")
   try:
     print("All Time: ", r.json())
   except:
     print("All Time: ", r.text)
 
-  r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/get_info_period", data="", timeout=5)
+  r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/get_info_period", data="")
   try:
     print("Period: ", r.json())
   except:

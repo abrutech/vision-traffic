@@ -6,10 +6,8 @@ Classes that support video streaming from files and streams.
 import os
 import cv2
 import sys
-import logging
-import sys
-from sensor.sensor import Analyzer
-from tracker.iou_tracker import IOU_Tracker
+from .sensor import Sensor
+from .iou_tracker import IOU_Tracker
 
 
 __author__ = "Abarajithan G"
@@ -28,17 +26,22 @@ class Streamer:
     '''
 
     def __init__(self,
-                 STREAM_NAME,
-                 WIDTH,
-                 HEIGHT,
-                 VIDEO_FPS,
                  STREAM_CONFIG_DICT,
                  config):
 
-        self.STREAM_NAME = STREAM_NAME
-        self.WIDTH = WIDTH
-        self.HEIGHT = HEIGHT
-        self.VIDEO_FPS = VIDEO_FPS
+        d = STREAM_CONFIG_DICT
+        self.label = d['label']
+        self.video = cv2.VideoCapture(d['path'])
+        self.config = config
+
+        if not self.video.isOpened():
+            error_text = f"Stream {d['path']} cannot be opened"
+            raise Exception(error_text)
+
+        self.STREAM_NAME = os.path.splitext(os.path.basename(d['path']))[0]
+        self.WIDTH = self.video.get(cv2.CAP_PROP_FRAME_WIDTH)
+        self.HEIGHT = self.video.get(cv2.CAP_PROP_FRAME_HEIGHT)
+        self.VIDEO_FPS = self.video.get(cv2.CAP_PROP_FPS)
         self.STREAM_CONFIG_DICT = STREAM_CONFIG_DICT
         self.config = config
 
@@ -71,40 +74,10 @@ class Streamer:
         '''
         Counters and Sensor
         '''
-        self.sensor = Analyzer( streamer=self,
+        self.sensor = Sensor( streamer=self,
                                 Tracker_Class=IOU_Tracker,
                                 counters_dicts = STREAM_CONFIG_DICT['counters'],
                                 config=config)
-
-    def get_frame(self):
-        pass
-
-
-class File_Streamer (Streamer):
-    '''
-    Reads a video from given path and returns a frame at a specified approx frame rate whenever requested. 
-    '''
-
-    def __init__(self,
-                 STREAM_CONFIG_DICT,
-                 config):
-
-        d = STREAM_CONFIG_DICT
-        self.label = d['label']
-        self.video = cv2.VideoCapture(d['path'])
-        self.config = config
-
-        if not self.video.isOpened():
-            logging.critical("Input video file not found at path: " +
-                             d['path'])
-            sys.exit()
-
-        super().__init__(STREAM_NAME=os.path.splitext(os.path.basename(d['path']))[0],
-                         WIDTH=self.video.get(cv2.CAP_PROP_FRAME_WIDTH),
-                         HEIGHT=self.video.get(cv2.CAP_PROP_FRAME_HEIGHT),
-                         VIDEO_FPS=self.video.get(cv2.CAP_PROP_FPS),
-                         STREAM_CONFIG_DICT=STREAM_CONFIG_DICT,
-                         config=config)
 
     def get_frame(self):
         '''
@@ -119,6 +92,7 @@ class File_Streamer (Streamer):
                 break
 
         return frame
+
 
 def extract_frames_from_video(video_path, save_path, FPS_FACTOR):
 

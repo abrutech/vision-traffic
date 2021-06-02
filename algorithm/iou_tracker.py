@@ -5,7 +5,7 @@ IOU based tracker that tracks vehicles,
 import copy
 import numpy as np
 import logging
-from tracker.track import Track
+from .track import Track
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2019, Final Year Project"
