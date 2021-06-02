@@ -39,14 +39,9 @@ input("")
 while r.text != 'done':
   time.sleep(1)
 
-  r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/get_info_all_time", data="")
-  try:
-    print("All Time: ", r.json())
-  except:
-    print("All Time: ", r.text)
-
-  r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/get_info_period", data="")
-  try:
-    print("Period: ", r.json())
-  except:
-    print("Period: ", r.text)
+  for text in ["all_time", "period"]:
+    r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/get_data_dict", data=text)
+    try:
+      print(text, r.json())
+    except:
+      print(text, r.text)

@@ -135,7 +135,7 @@ class Sensor:
         '''
         Accumulate into frame dict
         '''
-        acc_dict[counter.label]['counts'][label_text] += 1
+        acc_dict[counter.label]['counts'][track.label_i] += 1
         acc_dict[counter.label]['sum_speed_kmph'] += speed_kmph
         acc_dict[counter.label]['sum_time_headway_s'] += time_headway_s
         acc_dict[counter.label]['sum_space_headway_m'] += space_headway_m

@@ -1,4 +1,5 @@
 import copy
+import numpy as np
 
 class Data_Dict:
     template = {}
@@ -6,12 +7,19 @@ class Data_Dict:
     def __init__(self):
         self.d = copy.deepcopy(Data_Dict.template)
 
+    def __iadd__(self, other):
+        for s in self.d:
+            for c in self.d[s]:
+                for key in self.d[s][c]:
+                    self.d[s][c][key] += other.d[s][c][key]
+        return self
+
     @classmethod
     def set_template(cls,streamers,config):
         cls.template = {
                 streamer.label: {
                     counter.label: {
-                        'counts': {vehicle_label: 0 for vehicle_label in config.LABELS},
+                        'counts': np.zeros(len(config.LABELS),dtype=np.int),
                         'sum_speed_kmph': 0,
                         'sum_time_headway_s': 0,
                         'sum_space_headway_m': 0
@@ -26,12 +34,14 @@ class Data_Dict:
             for c in self.d[s]:
                 avg_dict[s][c] = {}
 
-                avg_dict[s][c]['counts'] = copy.deepcopy(self.d[s][c]['counts'])
-                sum_c = sum(self.d[s][c]['counts'].values())
+                sum_c = np.sum(self.d[s][c]['counts'])
+                avg_dict[s][c]['counts'] = self.d[s][c]['counts'].tolist()
 
-                if sum_c != 0:
-                    for key in self.d[s][c]:
-                        if key != 'counts':
+                for key in self.d[s][c]:
+                    if key != 'counts':
+                        if sum_c == 0:
+                            avg_dict[s][c][key.replace('sum_', 'avg_')] = 0
+                        else:
                             avg_dict[s][c][key.replace('sum_', 'avg_')] = self.d[s][c][key]/sum_c
         return avg_dict
 
@@ -46,14 +56,8 @@ class Data_Dict:
             for c in self.d[s]:
                 dsc = {}
                 for key in self.d[s][c]:
-                    if key == 'counts':
-                        dsck_counts = {}
-                        for v in self.d[s][c][key]:
-                            if self.d[s][c][key][v] != 0:
-                                dsck_counts[v] = self.d[s][c][key][v]
-                        if dsck_counts != {}:
-                            dsc['counts'] = dsck_counts
-                    else:
+                    dsc['counts'] = self.d[s][c]['counts']
+                    if key != 'counts':
                         if self.d[s][c][key] != 0:
                             dsc[key] = self.d[s][c][key]
                 if dsc != {}:
