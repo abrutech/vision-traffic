@@ -26,7 +26,6 @@ class Counter:
         '''
         self.label = counter_dict['label']
         self.is_speed = counter_dict['is_speed']
-        self.flow_g = np.array(counter_dict['flow_g'])
 
         self.count_line = np.array([
             counter_dict['count_line_p1'], 

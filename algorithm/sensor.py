@@ -35,7 +35,6 @@ class Sensor:
 
         self.COUNTERS = tuple([Counter(d,config=config) for d in counters_dicts])
         self.LINES = Counter.pack_lines(self.COUNTERS)
-        self.FLOW_G = np.mean([c.flow_g for c in self.COUNTERS],axis=0)
 
         self.tracker = Tracker_Class(sensor=self, config=config)
 
@@ -63,7 +62,7 @@ class Sensor:
                 '''Enter line Crossing'''
                 if counter_arr[0]:
                     track.log_enter_list += [i_c]
-                    # print(track.label_text, " crossed enter line of counter ", i_c)
+                    # print(track.label_text, " crossed enter line of counter ", i_c, 'frame_i', self.streamer.frame_i)
                 
                 '''Exit line Crossing'''
                 if counter_arr[1]:

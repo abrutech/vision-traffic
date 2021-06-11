@@ -74,6 +74,14 @@ class Drawing:
     @staticmethod
     def draw_counters(frame, counters, config):
 
+        def get_perp(p2,p1):
+            pc = (np.array(p1) + np.array(p2))/2
+            line = np.cross(np.array([*p1,1]),np.array([*p2,1]))
+            # perp_g = np.array([-line[1],line[0]])
+            perp_g = np.array([line[0],line[1]])
+            perp_g /= np.linalg.norm(perp_g)
+            return pc, pc + 5*perp_g
+
         for counter in counters:
             
             count_p1 = counter.count_line[0]*config.WH_SHOW
@@ -83,15 +91,17 @@ class Drawing:
             speed_p1 = counter.speed_line[0]*config.WH_SHOW
             speed_p2 = counter.speed_line[1]*config.WH_SHOW
 
-            out_count_pc = (count_p1 + count_p2)/2
-            out_count_len = np.sqrt(np.sum((count_p1-count_p2)**2))
-            flow_offset_d = out_count_len/8
-            out_flow_p1, out_flow_p2 = Drawing.get_offset_points(out_count_pc, counter.flow_g, flow_offset_d)
-
             frame = cv2.line(frame, tuple(np.int32(count_p1)),tuple(np.int32(count_p2)), config.COLOR_COUNT_LINE, config.LINE_THICKNESS*2)
+            count_perp = get_perp(count_p1, count_p2)
+            frame = cv2.arrowedLine(frame, tuple(np.int32(count_perp[0])),tuple(np.int32(count_perp[1])), config.COLOR_COUNT_LINE, config.LINE_THICKNESS*2, tipLength=2)
+
             frame = cv2.line(frame, tuple(np.int32(exit_p1)),tuple(np.int32(exit_p2)), config.COLOR_EXIT_LINE, config.LINE_THICKNESS*2)
+            exit_perp = get_perp(exit_p1, exit_p2)
+            frame = cv2.arrowedLine(frame, tuple(np.int32(exit_perp[0])),tuple(np.int32(exit_perp[1])), config.COLOR_EXIT_LINE, config.LINE_THICKNESS*2, tipLength=2)
+            
             frame = cv2.line(frame, tuple(np.int32(speed_p1)),tuple(np.int32(speed_p2)), config.COLOR_SPEED_LINE, config.LINE_THICKNESS*2)
-            frame = cv2.arrowedLine(frame, tuple(np.int32(out_flow_p1)),tuple(np.int32(out_flow_p2)), config.COLOR_FLOW_LINE, config.LINE_THICKNESS*2)
+            speed_perp = get_perp(speed_p1, speed_p2)
+            frame = cv2.arrowedLine(frame, tuple(np.int32(speed_perp[0])),tuple(np.int32(speed_perp[1])), config.COLOR_SPEED_LINE, config.LINE_THICKNESS*2, tipLength=2)
 
             frame = cv2.line(frame, tuple(np.int32(count_p1)),tuple(np.int32(exit_p1)), config.COLOR_CONNECTING_LINE, config.LINE_THICKNESS*2)
             frame = cv2.line(frame, tuple(np.int32(count_p2)),tuple(np.int32(exit_p2)), config.COLOR_CONNECTING_LINE, config.LINE_THICKNESS*2)
@@ -125,7 +135,7 @@ class Drawing:
                                     bbox=track.bbox,
                                     im_wh = config.WH_SHOW,
                                     color=config.COLOR_BBOX_COUNTED,
-                                    thickness=config.LINE_THICKNESS*2,
+                                    thickness=config.LINE_THICKNESS,
                                     text=text)
         return frame
 

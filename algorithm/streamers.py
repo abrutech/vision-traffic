@@ -86,7 +86,7 @@ class Streamer:
         while True:
             self.frame_i += 1
             _, frame = self.video.read()
-            is_track = self.frame_i % self.TRACKING_FPS_FACTOR_INT == 0
+            is_track = (self.frame_i > self.config.START_FRAME_I) and (self.frame_i % self.TRACKING_FPS_FACTOR_INT == 0)
 
             if is_track:
                 break

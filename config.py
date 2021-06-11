@@ -37,15 +37,16 @@ class Config():
         '''
         CONFIG VISUAL DEBUGGING
         '''
-        self.WH_SHOW = np.array([640,384])
-        self.LINE_THICKNESS = int(max([self.WH_SHOW[1]/500, 1]))
+        self.WH_SHOW = np.array([1280,720])
+        self.LINE_THICKNESS = int(max([self.WH_SHOW[1]/500, 2]))
 
+        self.START_FRAME_I = 0
         self.SHOW_TRACKING = False
         self.SAVE_TRACKING_VIDEO = True
         self.SAVE_TRACKING_FRAMES = True
         self.SHOW_TRACK = True
-        self.SHOW_BBOX_PREDICTED = True
-        self.SHOW_DETECTIONS = True
+        self.SHOW_BBOX_PREDICTED = False
+        self.SHOW_DETECTIONS = False
         self.COLOR_BBOX_DETECTED =  (42,181,0)
         self.COLOR_BBOX_PREDICTED = (186,0,137)
         self.COLOR_BBOX_COUNTED =  (5,0,161)
@@ -78,9 +79,9 @@ class Config():
         self.CNN_TEST_OUTPUT_DIR = './cnn/test_data/output/'
         self.CNN_W_IN = 640
         self.CNN_H_IN = 384
-        self.CNN_CONF_THRES = 0.25 
-        self.CNN_IOU_THRES = 0.45
-        self.CNN_AGNOSTIC_NMS = False
+        self.CNN_CONF_THRES = 0.2
+        self.CNN_IOU_THRES = 0.4
+        self.CNN_AGNOSTIC_NMS = True
         self.CNN_STRIDE = 32
         self.LABELS = ['MCL', 'TWL', 'CAR', 'VAN', 'MBU', 'LBU', 'LGV', 'MG1', 'MG2', 'HG3', 'AG3', 'AG4', 'AG5', 'AG6', 'FVH', 'PER', 'BCL', 'TRN']
 
@@ -90,14 +91,14 @@ class Config():
         self.UNTRACKED_CLASSES = [15]
         self.TRACKING_FPS_APPROX = 24 # must be a multiple of detection_fps
         self.START_TRACK_OFFSET = 1/20
-        self.IOU_TRACKING_THRESHOLD = 0.2
+        self.IOU_TRACKING_THRESHOLD = self.CNN_CONF_THRES
         self.START_TRACK_THRESHOLD = 0.3
         self.DETECTION_INITIALIZE_THRESHOLD = 0.9
         self.REMOVE_AFTER_FRAMES = 3
         self.MISSED_BBOX_ENLARGE_FACTOR = 1.5
         self.SPEED_FACTOR_X = 1
         self.SPEED_FACTOR_Y = 1.5
-        self.TRACKING_REIGION = np.array([[0.05,0.05],[1-0.05,1-0.05]])
+        self.TRACKING_REIGION = np.array([[0,0],[1,1]])
         self.TRACK_ALPHA = 0.01 # smaller the smoother
 
         '''
