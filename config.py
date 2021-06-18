@@ -45,8 +45,8 @@ class Config():
         self.SAVE_TRACKING_VIDEO = True
         self.SAVE_TRACKING_FRAMES = True
         self.SHOW_TRACK = True
-        self.SHOW_BBOX_PREDICTED = False
-        self.SHOW_DETECTIONS = False
+        self.SHOW_BBOX_PREDICTED = True
+        self.SHOW_DETECTIONS = True
         self.COLOR_BBOX_DETECTED =  (42,181,0)
         self.COLOR_BBOX_PREDICTED = (186,0,137)
         self.COLOR_BBOX_COUNTED =  (5,0,161)
@@ -93,7 +93,7 @@ class Config():
         self.START_TRACK_OFFSET = 1/20
         self.IOU_TRACKING_THRESHOLD = self.CNN_CONF_THRES
         self.START_TRACK_THRESHOLD = 0.3
-        self.DETECTION_INITIALIZE_THRESHOLD = 0.9
+        self.MOVE_RATIO_THRESHOLD = 0.005
         self.REMOVE_AFTER_FRAMES = 3
         self.MISSED_BBOX_ENLARGE_FACTOR = 1.5
         self.SPEED_FACTOR_X = 1

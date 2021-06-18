@@ -2,6 +2,7 @@
 Track Class
 '''
 
+from cnn.bbox_utils import BoundBox
 import copy
 import numpy as np
 import math
@@ -43,6 +44,7 @@ class Track:
 
     def update(self, bbox):
 
+        self.miss_count = 0
 
         '''
         The class confidences (scaled by object confidence) are accumulated
@@ -52,33 +54,31 @@ class Track:
         self.confidence = np.max(self.cum_confidences) / np.sum(self.cum_confidences)
         self.label_i = np.argmax(self.cum_confidences)
 
-        # self.confidence = bbox.conf
-        # self.label_i = bbox.label_i
-
         '''
-        Update predicted bbox by first order
-        '''
-        self.predicted_bbox = copy.deepcopy(bbox)
-        self.predicted_bbox.two_points += bbox.two_points - self.bbox.two_points
-        self.bbox = copy.deepcopy(bbox)
-
-        '''
-        Update mean delta
+        Update mean delta, check if moving
         '''
 
         self.delta_x = self._smooth(old=self.delta_x, new=bbox.point[0] - self.prev_bbox_point[0])
         self.delta_y = self._smooth(old=self.delta_y, new=bbox.point[1] - self.prev_bbox_point[1])
-        self.prev_bbox_point = bbox.point
 
-        self.miss_count = 0
-
-        '''
-        Update representative point: Point where bbox edges intersect the ray denoted by mean delta
-        '''
         norm_delta = (self.delta_x**2 + self.delta_y**2)**0.5
+        max_size = np.max(self.bbox.wh)
+        is_moving = norm_delta > max_size * self.config.MOVE_RATIO_THRESHOLD
 
-        if norm_delta != 0:
-            
+        if is_moving:
+            '''
+            Update predicted bbox by first order
+            '''
+            self.predicted_bbox = copy.deepcopy(bbox)
+            self.predicted_bbox.two_points += bbox.two_points - self.bbox.two_points
+            self.bbox = copy.deepcopy(bbox)
+
+            self.prev_bbox_point = bbox.point
+
+            '''
+            Update representative point: Point where bbox edges intersect the ray denoted by mean delta
+            '''
+
             delta_unit_x = self.delta_x/norm_delta
             delta_unit_y = self.delta_y/norm_delta
 

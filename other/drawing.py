@@ -198,7 +198,7 @@ class Drawing:
             t_size = cv2.getTextSize(text, 0, fontScale=line_t / 3, thickness=font_t)[0]
             c2 = c1[0] + t_size[0], c1[1] - t_size[1] - 3
             cv2.rectangle(frame, c1, c2, color, -1, cv2.LINE_AA)  # filled
-            cv2.putText(frame, text, (c1[0], c1[1] - 2), 0, line_t / 3, [0, 0, 0], thickness=font_t, lineType=cv2.LINE_AA)
+            cv2.putText(frame, text, (c1[0], c1[1] - 2), 0, line_t / 3, [255, 255, 255], thickness=font_t, lineType=cv2.LINE_AA)
 
     @staticmethod
     def get_offset_points(point_in, line_g, offset_d):

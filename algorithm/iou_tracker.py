@@ -2,6 +2,7 @@
 IOU based tracker that tracks vehicles,
 '''
 
+from cnn.bbox_utils import BoundBox
 import copy
 import numpy as np
 import logging
@@ -51,7 +52,7 @@ class IOU_Tracker:
         '''
         for bbox_check in bboxes:
 
-            iou = IOU_Tracker.bbox_iou(track.predicted_bbox, bbox_check)
+            iou = BoundBox.get_iou(track.predicted_bbox, bbox_check)
 
             if iou > iou_max:
                 iou_max = iou
@@ -92,33 +93,4 @@ class IOU_Tracker:
             logging.debug(f"{self.config.LABELS[bbox.label_i]}, " +
                           f"{bbox.conf:.2f} is seen, creating track")
 
-    @staticmethod
-    def _interval_overlap(interval_a, interval_b):
-        x1, x2 = interval_a
-        x3, x4 = interval_b
 
-        if x3 < x1:
-            if x4 < x1:
-                return 0
-            else:
-                return min(x2, x4) - x1
-        else:
-            if x2 < x3:
-                return 0
-            else:
-                return min(x2, x4) - x3
-
-    @staticmethod
-    def bbox_iou(box1, box2):
-
-        intersect_w = IOU_Tracker._interval_overlap(box1.two_points[:,0],box2.two_points[:,0])
-        intersect_h = IOU_Tracker._interval_overlap(box1.two_points[:,1],box2.two_points[:,1])
-
-        intersect = intersect_w * intersect_h
-
-        w1, h1 = box1.two_points[1]-box1.two_points[0]
-        w2, h2 = box2.two_points[1]-box2.two_points[0]
-
-        union = w1*h1 + w2*h2 - intersect
-
-        return float(intersect) / union
