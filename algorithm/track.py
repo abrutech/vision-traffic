@@ -29,9 +29,7 @@ class Track:
         self.miss_count = 0
         self.left_count = 0
 
-        # self.cum_confidences = bbox.conf * bbox.classes  # Numpy array
-        # self.confidence = bbox.conf * bbox.score
-        # self.label_i = bbox.label
+        self.cum_confidences = bbox.conf_classes
         self.confidence = bbox.conf
         self.label_i = bbox.label_i
 
@@ -46,17 +44,16 @@ class Track:
     def update(self, bbox):
 
 
-        # '''
-        # The class confidences (scaled by object confidence) are accumulated
-        # along the track for better prediction.
-        # '''
-        # self.cum_confidences += bbox.conf * bbox.classes  # Numpy array
-        # self.confidence = np.max(self.cum_confidences) / \
-        #     np.sum(self.cum_confidences)
-        # self.label_i = np.argmax(self.cum_confidences)
+        '''
+        The class confidences (scaled by object confidence) are accumulated
+        along the track for better prediction.
+        '''
+        self.cum_confidences = self.cum_confidences*0.7 + bbox.conf_classes*0.3  # Numpy array
+        self.confidence = np.max(self.cum_confidences) / np.sum(self.cum_confidences)
+        self.label_i = np.argmax(self.cum_confidences)
 
-        self.confidence = bbox.conf
-        self.label_i = bbox.label_i
+        # self.confidence = bbox.conf
+        # self.label_i = bbox.label_i
 
         '''
         Update predicted bbox by first order
