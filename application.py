@@ -135,14 +135,18 @@ if args.is_server:
     def streams_config():
         global streamers
 
-        data = flask.request.data.decode("UTF-8")
-
-        s3_dict = json.loads(data)
-        for stream in s3_dict:
-            stream['path'] = config.USER_UPLOAD_PATH + stream['path']
+        if streamers is not None:
+            return "BUSY"
 
         try:
+            data = flask.request.data.decode("UTF-8")
+
+            s3_dict = json.loads(data)
+            for stream in s3_dict:
+                stream['path'] = config.USER_UPLOAD_PATH + stream['path']
+
             streamers = [Streamer(STREAM_CONFIG_DICT=d,config=config) for d in s3_dict]
+            print(f"s3_dict={s3_dict}")
             return "OK"
         except Exception as e:
             return str(e)
@@ -180,11 +184,16 @@ if __name__ == "__main__":
         while True:
             while streamers is None:
                 pass
+            try:
+                app.info_all_time = Data_Dict(streamers, config)
+                app.info_period = Data_Dict(streamers, config)
 
-            app.info_all_time = Data_Dict()
-            app.info_period = Data_Dict()
-
-            run_analytics.unwrapped(streamers, config, app.info_all_time, app.info_period) # disable profile
+                run_analytics.unwrapped(streamers, config, app.info_all_time, app.info_period) # disable profile
+            except Exception as e:
+                logging.critical(str(e))
+                print(str(e))
+                print(app.info_all_time)
+                print(app.info_period)
 
             streamers = None
             print("Restarting loop")
@@ -194,7 +203,7 @@ if __name__ == "__main__":
 
         try:
             streamers = [Streamer(STREAM_CONFIG_DICT=d,config=config) for d in streams_config_dict]
-            run_analytics(streamers, config, Data_Dict(), Data_Dict())
+            run_analytics(streamers, config, Data_Dict(streamers, config), Data_Dict(streamers, config))
         except Exception as e:
             logging.critical(str(e))
 

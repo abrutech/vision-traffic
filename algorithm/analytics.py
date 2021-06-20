@@ -12,9 +12,7 @@ from .interface import Data_Dict
 def run_analytics(streamers, config, info_all_time, info_period):
 
     cnn = CNN(config)
-
-    Data_Dict.set_template(streamers,config)
-    info_all_time.__init__()
+    info_frame = Data_Dict(streamers, config)
 
     '''
     For every stream
@@ -39,18 +37,18 @@ def run_analytics(streamers, config, info_all_time, info_period):
 
             streamer.sensor.tracker.track(bboxes=bboxes,
                                           frame=frame)
+            info_frame.reset()
 
-            info_frame = Data_Dict()
             streamer.sensor.measure(acc_dict=info_frame.d[streamer.label])
 
             '''
             Accumulate counts
             '''
             if not streamer.frame_i % streamer.COUNT_RESET_FRAMES:
-                info_period.d[streamer.label] = copy.deepcopy(Data_Dict.template[streamer.label])
+                info_period.d[streamer.label] = copy.deepcopy(info_period.sum_template[streamer.label])
 
             info_all_time += info_frame
-            info_period += info_frame              
+            info_period += info_frame  
 
             if __debug__:
                 for vehicle in streamer.sensor.counted_infos:
