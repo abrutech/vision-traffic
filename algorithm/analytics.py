@@ -4,8 +4,8 @@ import copy
 import pprint
 
 from cnn.yolov5 import CNN
-from other.drawing import Drawing
-from profiling.profiling import profile
+from .drawing import Drawing
+from .profiling import profile
 from .interface import Data_Dict
 
 @profile
