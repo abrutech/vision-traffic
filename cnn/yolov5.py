@@ -19,9 +19,11 @@ class Config:
     def __init__(self):
         self.CNN_DEVICE = 'cpu'
         self.CNN_WEIGHTS_CPU_PATH ='./yolov5s_scripted_cpu.pt'
+        self.CNN_WEIGHTS_CPU_EIA_PATH ='./yolov5s_scripted_cpu_eia.pt'
         self.CNN_WEIGHTS_CUDA_PATH ='./yolov5s_scripted_half.pt'
         self.CNN_WEIGHTS_CPU_GDRIVE_ID = ''
         self.CNN_WEIGHTS_CUDA_GDRIVE_ID = ''
+        self.CNN_WEIGHTS_CPU_EIA_GDRIVE_ID = ''
         self.CNN_TEST_INPUT_DIR ='../test_data/input/'
         self.CNN_TEST_OUTPUT_DIR = '../test_data/output/'
         self.CNN_W_IN = 640
@@ -52,12 +54,17 @@ class CNN:
         '''
         Download weights from Google Drive
         '''
-        if self.device == 'cuda':
-            weights_path = self.config.CNN_WEIGHTS_CUDA_PATH
-            gdrive_id = self.config.CNN_WEIGHTS_CUDA_GDRIVE_ID
-        else: 
-            weights_path = self.config.CNN_WEIGHTS_CPU_PATH
-            gdrive_id = self.config.CNN_WEIGHTS_CPU_GDRIVE_ID
+        try:
+            import torcheia
+            weights_path = self.config.CNN_WEIGHTS_CPU_EIA_PATH
+            gdrive_id = self.config.CNN_WEIGHTS_CPU_EIA_GDRIVE_ID
+        except:
+            if self.device == 'cuda':
+                weights_path = self.config.CNN_WEIGHTS_CUDA_PATH
+                gdrive_id = self.config.CNN_WEIGHTS_CUDA_GDRIVE_ID
+            else: 
+                weights_path = self.config.CNN_WEIGHTS_CPU_PATH
+                gdrive_id = self.config.CNN_WEIGHTS_CPU_GDRIVE_ID
 
         if not os.path.exists(weights_path):
             os.system('pip install gdown')
@@ -68,10 +75,21 @@ class CNN:
         '''
         Load Model
         '''
-        if self.device == 'cuda':
-            self.model = torch.jit.load(weights_path).to('cuda').half()
-        else:
-            self.model = torch.jit.load(weights_path).to('cpu')
+        try:
+            import torcheia
+            print("---------USING EIA-------")
+            self.model = torch.jit.load(weights_path, map_location=torch.device('cpu'))
+            torch._C._jit_set_profiling_executor(False)
+            self.model = torcheia.jit.attach_eia(self.model, 0)
+        except Exception as e:
+            raise e
+            print("--------EIA NOT FOUND-------")
+            if self.device == 'cuda':
+                self.model = torch.jit.load(weights_path).to('cuda').half()
+            else:
+                self.model = torch.jit.load(weights_path).to('cpu')
+        torch.set_grad_enabled(False)
+        torch.jit.optimized_execution(True).__enter__()
 
     def predict_bboxes(self, img):
         '''
