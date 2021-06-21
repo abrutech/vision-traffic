@@ -53,11 +53,12 @@ class Config():
         self.COLOR_TRACK =  (0,179,214)
         self.COLOR_TRACK_BROKEN = (20, 20, 20)
 
-        self.COLOR_COUNT_LINE = (255,0,0)
-        self.COLOR_EXIT_LINE = (0,0,255)
-        self.COLOR_SPEED_LINE = (0,255,255)
-        self.COLOR_CONNECTING_LINE = (139,139,255)
-        self.COLOR_FLOW_LINE = (129,194,0)
+        self.COLOR_COUNT_LINE = (255,102,0)
+        self.COLOR_EXIT_LINE = (0,0,204)
+        self.COLOR_SPEED_LINE = (0,204,255)
+        self.COLOR_COUNT_LINE_COUNTED = (255,204,51)
+        self.COLOR_EXIT_LINE_COUNTED = (0,51,255)
+        self.COLOR_SPEED_LINE_COUNTED = (0,255,255)
 
         '''
         CONFIG FRAME BY FRAME DEBUGGING

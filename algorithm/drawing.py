@@ -74,38 +74,53 @@ class Drawing:
     @staticmethod
     def draw_counters(frame, counters, config):
 
-        def get_perp(p2,p1):
-            pc = (np.array(p1) + np.array(p2))/2
-            line = np.cross(np.array([*p1,1]),np.array([*p2,1]))
-            # perp_g = np.array([-line[1],line[0]])
+        def get_triangle(p1, p2, size):
+            pc = (np.array(p2) + np.array(p1))/2
+
+            line = np.cross(np.array([*p2,1]),np.array([*p1,1]))
+            line_g = np.array([-line[1],line[0]])
+            line_g /= np.linalg.norm(line_g)
+
+            pA = pc + size * line_g
+            pB = pc - size * line_g
+
             perp_g = np.array([line[0],line[1]])
             perp_g /= np.linalg.norm(perp_g)
-            return pc, pc + 5*perp_g
+            pC = pc + size * perp_g
+
+            return pA, pB, pC
+
+        def draw_counter_line(frame, p1p2, WH, color, thickness):
+            p1 = p1p2[0]*WH
+            p2 = p1p2[1]*WH
+            frame = cv2.line(frame, tuple(np.int32(p1)),tuple(np.int32(p2)), color, thickness, cv2.LINE_AA)
+
+            triangle = np.array([get_triangle(p1,p2,thickness*3)])
+            triangle = (triangle).astype(np.int)            
+            cv2.fillPoly(frame, pts = [triangle], color=color)
+
+            return frame
 
         for counter in counters:
             
-            count_p1 = counter.count_line[0]*config.WH_SHOW
-            count_p2 = counter.count_line[1]*config.WH_SHOW
-            exit_p1 = counter.exit_line[0]*config.WH_SHOW
-            exit_p2 = counter.exit_line[1]*config.WH_SHOW
-            speed_p1 = counter.speed_line[0]*config.WH_SHOW
-            speed_p2 = counter.speed_line[1]*config.WH_SHOW
+            if counter.frames_after_count:
+                counter.frames_after_count -= 1
+                color_count_line = config.COLOR_COUNT_LINE_COUNTED
+                color_exit_line = config.COLOR_EXIT_LINE_COUNTED
+                color_speed_line = config.COLOR_SPEED_LINE_COUNTED
+                thickness = config.LINE_THICKNESS*4
+            else:
+                color_count_line = config.COLOR_COUNT_LINE
+                color_exit_line = config.COLOR_EXIT_LINE
+                color_speed_line = config.COLOR_SPEED_LINE
+                thickness = config.LINE_THICKNESS*2
 
-            frame = cv2.line(frame, tuple(np.int32(count_p1)),tuple(np.int32(count_p2)), config.COLOR_COUNT_LINE, config.LINE_THICKNESS*2)
-            count_perp = get_perp(count_p1, count_p2)
-            frame = cv2.arrowedLine(frame, tuple(np.int32(count_perp[0])),tuple(np.int32(count_perp[1])), config.COLOR_COUNT_LINE, config.LINE_THICKNESS*2, tipLength=2)
-
-            frame = cv2.line(frame, tuple(np.int32(exit_p1)),tuple(np.int32(exit_p2)), config.COLOR_EXIT_LINE, config.LINE_THICKNESS*2)
-            exit_perp = get_perp(exit_p1, exit_p2)
-            frame = cv2.arrowedLine(frame, tuple(np.int32(exit_perp[0])),tuple(np.int32(exit_perp[1])), config.COLOR_EXIT_LINE, config.LINE_THICKNESS*2, tipLength=2)
+            frame = draw_counter_line(frame, counter.count_line, config.WH_SHOW, color_count_line, thickness)
+            frame = draw_counter_line(frame, counter.exit_line,  config.WH_SHOW, color_exit_line,  thickness)
             
-            frame = cv2.line(frame, tuple(np.int32(speed_p1)),tuple(np.int32(speed_p2)), config.COLOR_SPEED_LINE, config.LINE_THICKNESS*2)
-            speed_perp = get_perp(speed_p1, speed_p2)
-            frame = cv2.arrowedLine(frame, tuple(np.int32(speed_perp[0])),tuple(np.int32(speed_perp[1])), config.COLOR_SPEED_LINE, config.LINE_THICKNESS*2, tipLength=2)
+            if counter.is_speed:
+                frame = draw_counter_line(frame, counter.speed_line, config.WH_SHOW, color_speed_line, thickness)
 
-            frame = cv2.line(frame, tuple(np.int32(count_p1)),tuple(np.int32(exit_p1)), config.COLOR_CONNECTING_LINE, config.LINE_THICKNESS*2)
-            frame = cv2.line(frame, tuple(np.int32(count_p2)),tuple(np.int32(exit_p2)), config.COLOR_CONNECTING_LINE, config.LINE_THICKNESS*2)
-   
         return frame
 
     @staticmethod
@@ -154,13 +169,15 @@ class Drawing:
 
                     if track.miss_count:
                         COLOR_TRACK = config.COLOR_TRACK_BROKEN
+                        thickness = 1
                     else:
                         COLOR_TRACK = config.COLOR_TRACK
+                        thickness = 2
 
                     points = (np.array(track.archive)*config.WH_SHOW).astype(np.int32)
                     points = np.expand_dims(points,1)
 
-                    frame = cv2.polylines(frame, pts=[points], isClosed=False, color=COLOR_TRACK, thickness=2)
+                    frame = cv2.polylines(frame, pts=[points], isClosed=False, color=COLOR_TRACK, thickness=thickness, lineType=cv2.LINE_AA)
 
         return frame
 

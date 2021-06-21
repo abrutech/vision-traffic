@@ -43,6 +43,8 @@ class Counter:
             self.speed_line = np.zeros((2,2))
             self.speed_distance = None
 
+        self.frames_after_count = 0
+
     @staticmethod
     def pack_lines(counters):
         '''

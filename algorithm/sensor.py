@@ -79,8 +79,10 @@ class Sensor:
         else:
             label_text = track.label_text
 
-        track.log_exit_list += [i_counter]
         counter = self.COUNTERS[i_counter]
+        track.log_exit_list += [i_counter]
+        counter.frames_after_count = self.streamer.COUNTER_FRAMES
+
         frame_i = self.streamer.frame_i
         timestamp_s = frame_i/self.streamer.VIDEO_FPS
 

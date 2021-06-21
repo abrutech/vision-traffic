@@ -71,6 +71,8 @@ class Streamer:
                                  tuple(self.config.WH_SHOW))  # Size
             self.video_writer = vw
 
+        self.COUNTER_FRAMES = self.TRACKING_FPS//4
+
         '''
         Counters and Sensor
         '''
