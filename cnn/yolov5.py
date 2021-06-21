@@ -81,8 +81,7 @@ class CNN:
             self.model = torch.jit.load(weights_path, map_location=torch.device('cpu'))
             torch._C._jit_set_profiling_executor(False)
             self.model = torcheia.jit.attach_eia(self.model, 0)
-        except Exception as e:
-            raise e
+        except:
             print("--------EIA NOT FOUND-------")
             if self.device == 'cuda':
                 self.model = torch.jit.load(weights_path).to('cuda').half()
