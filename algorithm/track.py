@@ -19,7 +19,6 @@ __status__ = "Research"
 class Track:
     def __init__(self, bbox, config):
 
-        self.is_counted = False
         self.archive = [bbox.point, bbox.point]
         self.config = config
 
@@ -36,6 +35,7 @@ class Track:
 
         self.log_speed_dict = {}
         self.log_enter_list = []
+        self.log_exit_list  = []
 
         self.delta_x = 0
         self.delta_y = 0

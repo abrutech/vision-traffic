@@ -121,7 +121,7 @@ class Drawing:
     @staticmethod
     def draw_counted_boxes(frame,tracks,config):
         for track in tracks:
-            if track.is_counted:
+            if len(track.log_exit_list):
                 info = track.counted_info
                 '''
                 Show counted boxes in blue, with info

@@ -43,9 +43,6 @@ class Sensor:
     def measure(self, acc_dict):
 
         for track in self.tracker.tracks:
-            if track.is_counted:
-                continue
-
             '''
             Check Line Crossings
             self.crossings.shape = (len(counter_lines), count-exit-speed:3)
@@ -67,7 +64,7 @@ class Sensor:
                 '''Exit line Crossing'''
                 if counter_arr[1]:
                     # print(track.label_text, " crossed exit line of counter ", i_c)
-                    if i_c in track.log_enter_list:
+                    if (i_c in track.log_enter_list) and (i_c not in track.log_exit_list):
                         # print(track.label_text, " being counted by ", i_c)
 
                         self.do_per_vehicle(track, i_counter=i_c, acc_dict=acc_dict)
@@ -82,7 +79,7 @@ class Sensor:
         else:
             label_text = track.label_text
 
-        track.is_counted = True
+        track.log_exit_list += [i_counter]
         counter = self.COUNTERS[i_counter]
         frame_i = self.streamer.frame_i
         timestamp_s = frame_i/self.streamer.VIDEO_FPS
