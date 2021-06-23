@@ -9,6 +9,7 @@ import cv2
 import time
 import argparse
 import json
+import numpy as np
 
 from config import Config
 from algorithm.streamers import Streamer
@@ -183,16 +184,16 @@ if args.is_server:
                                     tracks=app.data['visual']['streamer'].sensor.tracker.tracks,
                                     counters=app.data['visual']['streamer'].sensor.COUNTERS,
                                     config=config)
-            print('frame.shape: ', frame.shape)
             result, encimg = cv2.imencode('.webp', frame, [int(cv2.IMWRITE_WEBP_QUALITY), 5])
 
-            print('enc_len: ', len(encimg))
             response = (b'--frame\r\n'
                         b'Content-Type: image/webp\r\n'
                         b'Content-Length: ' + str(len(encimg)).encode() + b'\r\n'
                         b'\r\n'+ bytearray(encimg) + b'\r\n')
 
             yield response
+            if cv2.waitKey(25) & 0xFF == ord('q'):
+                break
 
     @app.route('/api/v1/get_tracking_frame', methods=['GET'])
     def get_tracking_frame():
@@ -215,7 +216,7 @@ if __name__ == "__main__":
         flask_thread.start()
         print("Started in SERVER mode")
         
-        self.WH_SHOW = np.array([640,360])
+        config.WH_SHOW = np.array([640,360])
         config.START_FRAME_I = 0
         config.SHOW_TRACKING = False
         config.SAVE_TRACKING_VIDEO = False

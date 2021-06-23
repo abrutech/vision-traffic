@@ -114,21 +114,20 @@ class Sensor:
             space_headway_m = speed_ms1*time_headway_s if is_speed else 0
 
         '''
-        If debug pack into vehicle dict
+        Pack into vehicle dict
         '''       
-        if __debug__:
-            timestamp_str = time.strftime('%H:%M:%S',
-                                        time.gmtime(timestamp_s))
-            track.counted_info['type'] = label_text
-            track.counted_info['frame_i'] = frame_i
-            track.counted_info['timestamp'] = timestamp_str
-            track.counted_info['counter'] = counter.label
-            track.counted_info['speed_kmph'] = speed_kmph
-            track.counted_info['prev_vehicle_type'] = counter.prev_vehicle_label_text
-            track.counted_info['time_headway_s'] = round(time_headway_s,2)
-            track.counted_info['space_headway_m'] = round(space_headway_m)
-            
-            self.counted_infos += [track.counted_info]
+        timestamp_str = time.strftime('%H:%M:%S',
+                                    time.gmtime(timestamp_s))
+        track.counted_info['type'] = label_text
+        track.counted_info['frame_i'] = frame_i
+        track.counted_info['timestamp'] = timestamp_str
+        track.counted_info['counter'] = counter.label
+        track.counted_info['speed_kmph'] = speed_kmph
+        track.counted_info['prev_vehicle_type'] = counter.prev_vehicle_label_text
+        track.counted_info['time_headway_s'] = round(time_headway_s,2)
+        track.counted_info['space_headway_m'] = round(space_headway_m)
+        
+        self.counted_infos += [track.counted_info]
         
         '''
         Accumulate into frame dict
