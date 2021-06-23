@@ -14,6 +14,7 @@ from config import Config
 from algorithm.streamers import Streamer
 from algorithm.analytics import run_analytics
 from algorithm.interface import Data_Dict
+from algorithm.drawing import Drawing
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2020"
@@ -65,6 +66,10 @@ if args.is_server:
 
     app = flask.Flask(__name__)
     app.config["DEBUG"] = __debug__
+    app.data = { 
+        'info_all_time': None,'info_period': None,
+        'visual': {'frame' : None,'bboxes' : None, 'streamer' : None}
+        }
 
     if not os.path.exists(config.USER_UPLOAD_PATH):
         os.makedirs(config.USER_UPLOAD_PATH)
@@ -168,6 +173,35 @@ if args.is_server:
             else:
                 return "Ask only 'all_time' or 'period' "
 
+    def make_tracking_frame():
+        while True:
+            if app.data['visual']['frame'] is None:
+                yield None
+
+            frame = Drawing.draw_all(frame=app.data['visual']['frame'],
+                                    bboxes=app.data['visual']['bboxes'],
+                                    tracks=app.data['visual']['streamer'].sensor.tracker.tracks,
+                                    counters=app.data['visual']['streamer'].sensor.COUNTERS,
+                                    config=config)
+            print('frame.shape: ', frame.shape)
+            result, encimg = cv2.imencode('.webp', frame, [int(cv2.IMWRITE_WEBP_QUALITY), 5])
+
+            print('enc_len: ', len(encimg))
+            response = (b'--frame\r\n'
+                        b'Content-Type: image/webp\r\n'
+                        b'Content-Length: ' + str(len(encimg)).encode() + b'\r\n'
+                        b'\r\n'+ bytearray(encimg) + b'\r\n')
+
+            yield response
+
+    @app.route('/api/v1/get_tracking_frame', methods=['GET'])
+    def get_tracking_frame():
+
+        while app.data['visual']['frame'] is None:
+            pass
+
+        return flask.Response(make_tracking_frame(), mimetype='multipart/x-mixed-replace; boundary=frame')
+
     @app.route('/api/v1/get_classes', methods=['POST'])
     def get_classes():
         return {'classes': config.LABELS}
@@ -180,9 +214,10 @@ if __name__ == "__main__":
         flask_thread = threading.Thread(target=run_flask_app, daemon=True)
         flask_thread.start()
         print("Started in SERVER mode")
-
+        
+        self.WH_SHOW = np.array([640,360])
         config.START_FRAME_I = 0
-        config.SHOW_TRACKING = True
+        config.SHOW_TRACKING = False
         config.SAVE_TRACKING_VIDEO = False
         config.SAVE_TRACKING_FRAMES = False
         config.SHOW_TRACK = True
