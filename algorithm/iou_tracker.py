@@ -23,7 +23,7 @@ class IOU_Tracker:
         self.sensor = sensor
         self.config = config
 
-    def track(self, bboxes, frame):
+    def track(self, bboxes):
         '''Deepcopy to keep the original boxes intact for drawing'''
         bboxes = copy.deepcopy(bboxes)
 
@@ -42,7 +42,7 @@ class IOU_Tracker:
             else:
                 self.handle_broken(track)
 
-        self.create_tracks(bboxes, frame)
+        self.create_tracks(bboxes)
 
     def get_best_bbox(self, track, bboxes):
         bbox = None
@@ -66,7 +66,7 @@ class IOU_Tracker:
         else:
             track.miss_count += 1
 
-    def create_tracks(self, bboxes, frame):
+    def create_tracks(self, bboxes):
         '''
         Create tracks for unassigned bboxes that have entered
         '''

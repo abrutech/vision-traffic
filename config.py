@@ -41,12 +41,12 @@ class Config():
         self.LINE_THICKNESS = int(max([self.WH_SHOW[1]/500, 2]))
 
         self.START_FRAME_I = 0
-        self.SHOW_TRACKING = False
+        self.SHOW_TRACKING = True
         self.SAVE_TRACKING_VIDEO = True
         self.SAVE_TRACKING_FRAMES = True
         self.SHOW_TRACK = True
-        self.SHOW_BBOX_PREDICTED = True
-        self.SHOW_DETECTIONS = True
+        self.SHOW_BBOX_PREDICTED = False
+        self.SHOW_DETECTIONS = False
         self.COLOR_BBOX_DETECTED =  (42,181,0)
         self.COLOR_BBOX_PREDICTED = (186,0,137)
         self.COLOR_BBOX_COUNTED =  (5,0,161)

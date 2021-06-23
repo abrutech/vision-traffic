@@ -8,6 +8,8 @@ import math
 from glob import glob
 from time import time
 import os
+from torch._C import device
+from torchvision import transforms
 
 if __package__ == 'cnn':
     from cnn.bbox_utils import BoundBox, draw_boxes, non_max_suppression
@@ -35,6 +37,7 @@ class Config:
         self.LABELS = ['MCL:motorcycle', 'TWL:three-wheeler', 'CAR:car/jeep/cab', 'VAN:van', 'MBU:bus_medium/rosa_bus', 'LBU:bus_large', 'LGV:crew_cab/large_cab/lorry_small', 'MG1:lorry_medium/cantor', 'MG2:lorry_large', 'HG3:3_axle_combined', 'AG3:3_axle_articulated', 'AG4:4_axle', 'AG5:5_axle', 'AG6:6_axle', 'FVH:farm_vehicle/tractor/land_master', 'person', 'bicycle', 'train']
 
 class CNN:
+    prep_tensor = None
     def __init__(self, config):
         '''
         Initialize
@@ -90,42 +93,40 @@ class CNN:
         torch.set_grad_enabled(False)
         torch.jit.optimized_execution(True).__enter__()
 
-    def predict_bboxes(self, img):
+        '''
+        Transforms to preprocess image
+        '''
+        class Prep(torch.nn.Module):
+            def __init__(self,H,W):
+                super(Prep, self).__init__()
+                self.resize = transforms.Resize((H,W))
+
+            def forward(self, x):
+                x = x.permute(2,0,1)
+                x = x[None,[2,1,0],:,:]
+                x = self.resize(x)
+                x = x/255.0
+                return x
+
+        tf = torch.nn.Sequential(Prep(H=self.config.CNN_H_IN,W=self.config.CNN_W_IN))
+        scripted_transforms = torch.jit.script(tf)
+        CNN.prep_tensor = lambda img : scripted_transforms(torch.tensor(img,dtype=self.dtype,device=self.device))
+
+    def predict_bboxes(self, tensor):
         '''
         Custom predict function
-            input : BGR (H,W,C)
+            input : torch.Tensor - (1,3,H,W)
             output: list[BoundBox()] 
         '''
-        img = cv2.resize(img, (self.config.CNN_W_IN,self.config.CNN_H_IN))
-        img = torch.from_numpy(img).to(self.device).to(self.dtype)
-        img = img.permute(2,0,1).flip(0) # channel first, BGR->RGB
-        img /= 255.0  # 0 - 255 to 0.0 - 1.0
-        img = img.unsqueeze(0)
-        
-        pred = self.model.forward(img)[0]
-        pred = non_max_suppression(pred, self.config.CNN_CONF_THRES, self.config.CNN_IOU_THRES, classes=None, agnostic=self.config.CNN_AGNOSTIC_NMS, multi_label=True, dtype=self.dtype)
+
+        pred = self.model.forward(tensor)
+        pred = non_max_suppression(pred[0], self.config.CNN_CONF_THRES, self.config.CNN_IOU_THRES, classes=None, agnostic=self.config.CNN_AGNOSTIC_NMS, multi_label=True, dtype=self.dtype)
         
         return [BoundBox(tensor/self.norm_tensor) for tensor in pred[0]]
 
-    def show_on_image(self, image, bboxes):
-        image = draw_boxes(image, bboxes, labels=self.config.LABELS)
-        # plt.imshow(image[:, :, ::-1])
-        # plt.show()
-
-    def predict_tensors(self,img):
-        '''
-        Predict part of the stripped down detect function from original library
-            input : RGB (C,H,W)
-            output: tensor 
-        '''
-        img = torch.from_numpy(img).to(self.device)
-        img = img.to(self.dtype)
-        img /= 255.0  # 0 - 255 to 0.0 - 1.0
-        img = img.unsqueeze(0)
-
-        pred = self.model.forward(img)[0]
-        pred = non_max_suppression(pred, self.config.CNN_CONF_THRES, self.config.CNN_IOU_THRES, classes=None, agnostic=self.config.CNN_AGNOSTIC_NMS, dtype=self.dtype)
-        return pred[0]
+    def show_on_image(self, image):
+        plt.imshow(image[:, :, ::-1])
+        plt.show()
 
 if __name__ == '__main__':
     time_start = time()
@@ -144,10 +145,11 @@ if __name__ == '__main__':
         image = cv2.imread(image_path)
 
         time_start = time()
-        bboxes = cnn.predict_bboxes(image.copy())
+        bboxes = cnn.predict_bboxes(CNN.prep_tensor(image))
         time_prediction = time()-time_start
 
-        cnn.show_on_image(image, bboxes)
+        image = draw_boxes(image, bboxes, labels=config.LABELS)
+        cnn.show_on_image(image)
 
         base_name = os.path.splitext(os.path.basename(image_path))[0]
         out_path = output_dir + base_name + "_det.png"

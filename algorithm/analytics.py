@@ -9,7 +9,7 @@ from .profiling import profile
 from .interface import Data_Dict
 
 @profile
-def run_analytics(streamers, config, info_all_time, info_period):
+def run_analytics(streamers, config, data):
 
     cnn = CNN(config)
     info_frame = Data_Dict(streamers, config)
@@ -24,19 +24,14 @@ def run_analytics(streamers, config, info_all_time, info_period):
         For every frame
         '''
         while True:
-            frame = streamer.get_frame()
+            tensor, frame = streamer.get_frame()
 
-            if frame is None:  # Done
-                if config.SAVE_TRACKING_VIDEO:
-                    streamer.video_writer.release()
+            if frame is None:
                 break
 
-            debug_frame = copy.deepcopy(frame) if __debug__ else None
+            bboxes = cnn.predict_bboxes(tensor)
 
-            bboxes = cnn.predict_bboxes(frame)
-
-            streamer.sensor.tracker.track(bboxes=bboxes,
-                                          frame=frame)
+            streamer.sensor.tracker.track(bboxes=bboxes)
             info_frame.reset()
 
             streamer.sensor.measure(acc_dict=info_frame.d[streamer.label])
@@ -45,20 +40,22 @@ def run_analytics(streamers, config, info_all_time, info_period):
             Accumulate counts
             '''
             if not streamer.frame_i % streamer.COUNT_RESET_FRAMES:
-                info_period.d[streamer.label] = copy.deepcopy(info_period.sum_template[streamer.label])
+                data['info_period'].d[streamer.label] = copy.deepcopy(data['info_period'].sum_template[streamer.label])
 
-            info_all_time += info_frame
-            info_period += info_frame  
+            data['info_all_time'] += info_frame
+            data['info_period'] += info_frame  
+
+            data['visual']['frame'] = frame
+            data['visual']['bboxes'] = bboxes
+            data['visual']['streamer'] = streamer
 
             if __debug__:
                 for vehicle in streamer.sensor.counted_infos:
                     logging.info(vehicle)                
 
-                pprint.pprint(info_all_time.zeroless)
+                pprint.pprint(data['info_all_time'].zeroless)
 
-                Drawing.visual_debug(frame=debug_frame,
-                                    bboxes=bboxes,
-                                    streamer=streamer,
+                Drawing.visual_debug(**data['visual'],
                                     config=config)
                 streamer.save_count += 1
                 

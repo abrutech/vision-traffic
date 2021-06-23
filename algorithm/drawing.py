@@ -43,7 +43,6 @@ class Drawing:
             cv2.waitKey(25)
 
         streamer.save_count += 1
-        
 
     @staticmethod
     def draw_all(frame,
@@ -54,7 +53,7 @@ class Drawing:
 
         frame = cv2.resize(frame, tuple(config.WH_SHOW))
 
-        frame = Drawing.draw_tracking_reigion(frame=frame,config=config)
+        frame = Drawing.draw_tracking_region(frame=frame,config=config)
 
         frame = Drawing.draw_counters(frame=frame, counters=counters,config=config)
 
@@ -124,7 +123,7 @@ class Drawing:
         return frame
 
     @staticmethod
-    def draw_tracking_reigion(frame,config):
+    def draw_tracking_region(frame,config):
         p1 = tuple(np.int32(config.TRACKING_REIGION[0]*config.WH_SHOW))
         p2 = tuple(np.int32(config.TRACKING_REIGION[1]*config.WH_SHOW))
 

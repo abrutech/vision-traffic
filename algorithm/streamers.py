@@ -8,6 +8,8 @@ import cv2
 import sys
 from .sensor import Sensor
 from .iou_tracker import IOU_Tracker
+from cnn.yolov5 import CNN
+import torch
 
 
 __author__ = "Abarajithan G"
@@ -88,12 +90,18 @@ class Streamer:
         while True:
             self.frame_i += 1
             _, frame = self.video.read()
+
+            if frame is None:  # Done
+                if self.config.SAVE_TRACKING_VIDEO:
+                    self.video_writer.release()
+                return None, None
+
             is_track = (self.frame_i > self.config.START_FRAME_I) and (self.frame_i % self.TRACKING_FPS_FACTOR_INT == 0)
 
             if is_track:
                 break
 
-        return frame
+        return CNN.prep_tensor(frame), frame
 
 
 def extract_frames_from_video(video_path, save_path, FPS_FACTOR):
