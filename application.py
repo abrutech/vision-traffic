@@ -176,8 +176,8 @@ if args.is_server:
 
     def make_tracking_frame():
         while True:
-            if app.data['visual']['frame'] is None:
-                yield None
+            while app.data['visual']['frame'] is None:
+                pass
 
             frame = Drawing.draw_all(frame=app.data['visual']['frame'],
                                     bboxes=app.data['visual']['bboxes'],
@@ -190,17 +190,13 @@ if args.is_server:
                         b'Content-Type: image/webp\r\n'
                         b'Content-Length: ' + str(len(encimg)).encode() + b'\r\n'
                         b'\r\n'+ bytearray(encimg) + b'\r\n')
+            
+            app.data['visual']['frame'] = None
 
             yield response
-            if cv2.waitKey(25) & 0xFF == ord('q'):
-                break
 
     @app.route('/api/v1/get_tracking_frame', methods=['GET'])
     def get_tracking_frame():
-
-        while app.data['visual']['frame'] is None:
-            pass
-
         return flask.Response(make_tracking_frame(), mimetype='multipart/x-mixed-replace; boundary=frame')
 
     @app.route('/api/v1/get_classes', methods=['POST'])
