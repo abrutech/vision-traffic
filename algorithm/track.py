@@ -2,6 +2,7 @@
 Track Class
 '''
 
+from cnn.bbox_utils import BoundBox
 import copy
 import numpy as np
 import math
@@ -18,7 +19,6 @@ __status__ = "Research"
 class Track:
     def __init__(self, bbox, config):
 
-        self.is_counted = False
         self.archive = [bbox.point, bbox.point]
         self.config = config
 
@@ -29,14 +29,13 @@ class Track:
         self.miss_count = 0
         self.left_count = 0
 
-        # self.cum_confidences = bbox.conf * bbox.classes  # Numpy array
-        # self.confidence = bbox.conf * bbox.score
-        # self.label_i = bbox.label
+        self.cum_confidences = bbox.conf_classes
         self.confidence = bbox.conf
         self.label_i = bbox.label_i
 
         self.log_speed_dict = {}
         self.log_enter_list = []
+        self.log_exit_list  = []
 
         self.delta_x = 0
         self.delta_y = 0
@@ -45,43 +44,41 @@ class Track:
 
     def update(self, bbox):
 
-
-        # '''
-        # The class confidences (scaled by object confidence) are accumulated
-        # along the track for better prediction.
-        # '''
-        # self.cum_confidences += bbox.conf * bbox.classes  # Numpy array
-        # self.confidence = np.max(self.cum_confidences) / \
-        #     np.sum(self.cum_confidences)
-        # self.label_i = np.argmax(self.cum_confidences)
-
-        self.confidence = bbox.conf
-        self.label_i = bbox.label_i
+        self.miss_count = 0
 
         '''
-        Update predicted bbox by first order
+        The class confidences (scaled by object confidence) are accumulated
+        along the track for better prediction.
         '''
-        self.predicted_bbox = copy.deepcopy(bbox)
-        self.predicted_bbox.two_points += bbox.two_points - self.bbox.two_points
-        self.bbox = copy.deepcopy(bbox)
+        self.cum_confidences = self.cum_confidences*0.7 + bbox.conf_classes*0.3  # Numpy array
+        self.confidence = np.max(self.cum_confidences) / np.sum(self.cum_confidences)
+        self.label_i = np.argmax(self.cum_confidences)
 
         '''
-        Update mean delta
+        Update mean delta, check if moving
         '''
 
         self.delta_x = self._smooth(old=self.delta_x, new=bbox.point[0] - self.prev_bbox_point[0])
         self.delta_y = self._smooth(old=self.delta_y, new=bbox.point[1] - self.prev_bbox_point[1])
-        self.prev_bbox_point = bbox.point
 
-        self.miss_count = 0
-
-        '''
-        Update representative point: Point where bbox edges intersect the ray denoted by mean delta
-        '''
         norm_delta = (self.delta_x**2 + self.delta_y**2)**0.5
+        max_size = np.max(self.bbox.wh)
+        is_moving = norm_delta > max_size * self.config.MOVE_RATIO_THRESHOLD
 
-        if norm_delta != 0:
-            
+        if is_moving:
+            '''
+            Update predicted bbox by first order
+            '''
+            self.predicted_bbox = copy.deepcopy(bbox)
+            self.predicted_bbox.two_points += bbox.two_points - self.bbox.two_points
+            self.bbox = copy.deepcopy(bbox)
+
+            self.prev_bbox_point = bbox.point
+
+            '''
+            Update representative point: Point where bbox edges intersect the ray denoted by mean delta
+            '''
+
             delta_unit_x = self.delta_x/norm_delta
             delta_unit_y = self.delta_y/norm_delta
 

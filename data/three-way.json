@@ -1,0 +1,170 @@
+[
+  {
+    "label": "three-way",
+    "path": "D:/vision_traffic/track_time_git/data/video_input/three-way.mp4",
+    "counters": [
+      {
+        "label": "north->south",
+        "count_line_p1": [
+          0.000,
+          0.870
+        ],
+        "count_line_p2": [
+          0.880,
+          0.870
+        ],
+        "flow_g": [
+          -1.0,
+          -0.002
+        ],
+        "exit_line_p1": [
+          0.13,
+          0.606
+        ],
+        "exit_line_p2": [
+          0.616,
+          0.598
+        ],
+        "is_speed": false
+      },
+      {
+        "label": "south->north",
+        "count_line_p1": [
+          0.626,
+          0.608
+        ],
+        "count_line_p2": [
+          0.14,
+          0.616
+        ],
+        "flow_g": [
+          1.0,
+          -0.009
+        ],
+        "exit_line_p1": [
+          0.761,
+          0.967
+        ],
+        "exit_line_p2": [
+          0.002,
+          0.964
+        ],
+        "is_speed": true,
+        "speed_line_p1": [
+          0.572,
+          0.381
+        ],
+        "speed_line_p2": [
+          0.449,
+          0.379
+        ],
+        "speed_distance": 50
+      },
+      {
+        "label": "south->east",
+        "count_line_p1": [
+          0.616,
+          0.598
+        ],
+        "count_line_p2": [
+          0.13,
+          0.606
+        ],
+        "flow_g": [
+          1.0,
+          -0.009
+        ],
+        "exit_line_p1": [
+          0.012,
+          0.816
+        ],
+        "exit_line_p2": [
+          0.14,
+          0.616
+        ],
+        "is_speed": true,
+        "speed_line_p1": [
+          0.572,
+          0.381
+        ],
+        "speed_line_p2": [
+          0.449,
+          0.379
+        ],
+        "speed_distance": 50
+      },
+      {
+        "label": "north->east",
+        "count_line_p1": [
+          0.000,
+          0.870
+        ],
+        "count_line_p2": [
+          0.880,
+          0.870
+        ],
+        "flow_g": [
+          -1.0,
+          -0.002
+        ],
+        "exit_line_p1": [
+          0.000,
+          0.870
+        ],
+        "exit_line_p2": [
+          0.180,
+          0.530
+        ],
+        "is_speed": false
+      },
+      {
+        "label": "east->north",
+        "count_line_p1": [
+          0.15,
+          0.546
+        ],
+        "count_line_p2": [
+          0.0,
+          0.950
+        ],
+        "flow_g": [
+          -0.025,
+          -1.0
+        ],
+        "exit_line_p1": [
+          0.761,
+          0.950
+        ],
+        "exit_line_p2": [
+          0.0,
+          0.950
+        ],
+        "is_speed": false
+      },
+      {
+        "label": "east->south",
+        "count_line_p1": [
+          0.15,
+          0.546
+        ],
+        "count_line_p2": [
+          0.0,
+          0.950
+        ],
+        "flow_g": [
+          -0.025,
+          -1.0
+        ],
+        "exit_line_p1": [
+          0.13,
+          0.546
+        ],
+        "exit_line_p2": [
+          0.616,
+          0.546
+        ],
+        "is_speed": false
+      }
+    ]
+  }
+]

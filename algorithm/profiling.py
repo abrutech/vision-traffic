@@ -10,7 +10,7 @@ USAGE:
 
 def profile(func):
     def wrapper(*args, **kwargs):
-        datafn = f"./profiling/profile_{func.__name__}.txt"
+        datafn = f"./data/log/profile_{func.__name__}.txt"
         prof = cProfile.Profile()
         retval = prof.runcall(func, *args, **kwargs)
         s = io.StringIO()

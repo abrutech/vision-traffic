@@ -35,7 +35,6 @@ class Sensor:
 
         self.COUNTERS = tuple([Counter(d,config=config) for d in counters_dicts])
         self.LINES = Counter.pack_lines(self.COUNTERS)
-        self.FLOW_G = np.mean([c.flow_g for c in self.COUNTERS],axis=0)
 
         self.tracker = Tracker_Class(sensor=self, config=config)
 
@@ -44,9 +43,6 @@ class Sensor:
     def measure(self, acc_dict):
 
         for track in self.tracker.tracks:
-            if track.is_counted:
-                continue
-
             '''
             Check Line Crossings
             self.crossings.shape = (len(counter_lines), count-exit-speed:3)
@@ -63,12 +59,12 @@ class Sensor:
                 '''Enter line Crossing'''
                 if counter_arr[0]:
                     track.log_enter_list += [i_c]
-                    # print(track.label_text, " crossed enter line of counter ", i_c)
+                    # print(track.label_text, " crossed enter line of counter ", i_c, 'frame_i', self.streamer.frame_i)
                 
                 '''Exit line Crossing'''
                 if counter_arr[1]:
                     # print(track.label_text, " crossed exit line of counter ", i_c)
-                    if i_c in track.log_enter_list:
+                    if (i_c in track.log_enter_list) and (i_c not in track.log_exit_list):
                         # print(track.label_text, " being counted by ", i_c)
 
                         self.do_per_vehicle(track, i_counter=i_c, acc_dict=acc_dict)
@@ -83,8 +79,10 @@ class Sensor:
         else:
             label_text = track.label_text
 
-        track.is_counted = True
         counter = self.COUNTERS[i_counter]
+        track.log_exit_list += [i_counter]
+        counter.frames_after_count = self.streamer.COUNTER_FRAMES
+
         frame_i = self.streamer.frame_i
         timestamp_s = frame_i/self.streamer.VIDEO_FPS
 

@@ -1,0 +1,61 @@
+[
+  {
+    "label": "dark",
+    "path": "D:/vision_traffic/track_time_git/data/video_input/dark.MOV",
+    "counters": [
+      {
+        "label": "north->south",
+        "count_line_p1": [
+          0.824,
+          0.415
+        ],
+        "count_line_p2": [
+          0.263,
+          0.422
+        ],
+        "exit_line_p1": [
+          0.997,
+          0.708
+        ],
+        "exit_line_p2": [
+          0.08,
+          0.708
+        ],
+        "is_speed": true,
+        "speed_line_p1": [
+          0.706,
+          0.231
+        ],
+        "speed_line_p2": [
+          0.491,
+          0.239
+        ],
+        "speed_distance": 40
+      },
+      {
+        "label": "south->north",
+        "count_line_p1": [
+          0.08,
+          0.694
+        ],
+        "count_line_p2": [
+          0.997,
+          0.694
+        ],
+        "flow_g": [
+          -0.996,
+          0.087
+        ],
+        "exit_line_p1": [
+          0.263,
+          0.436
+        ],
+        "exit_line_p2": [
+          0.824,
+          0.429
+        ],
+        "is_speed": false
+      }
+    ]
+  }
+]

@@ -135,14 +135,18 @@ if args.is_server:
     def streams_config():
         global streamers
 
-        data = flask.request.data.decode("UTF-8")
-
-        s3_dict = json.loads(data)
-        for stream in s3_dict:
-            stream['path'] = config.USER_UPLOAD_PATH + stream['path']
+        if streamers is not None:
+            return "BUSY"
 
         try:
+            data = flask.request.data.decode("UTF-8")
+
+            s3_dict = json.loads(data)
+            for stream in s3_dict:
+                stream['path'] = config.USER_UPLOAD_PATH + stream['path']
+
             streamers = [Streamer(STREAM_CONFIG_DICT=d,config=config) for d in s3_dict]
+            print(f"s3_dict={s3_dict}")
             return "OK"
         except Exception as e:
             return str(e)
@@ -158,9 +162,9 @@ if args.is_server:
             return 'done'
         else:
             if req == 'all_time':
-                return app.info_all_time.avg
+                return app.data['info_all_time'].avg
             elif req == 'period':
-                return app.info_period.avg
+                return app.data['info_period'].avg
             else:
                 return "Ask only 'all_time' or 'period' "
 
@@ -177,14 +181,31 @@ if __name__ == "__main__":
         flask_thread.start()
         print("Started in SERVER mode")
 
+        config.START_FRAME_I = 0
+        config.SHOW_TRACKING = True
+        config.SAVE_TRACKING_VIDEO = False
+        config.SAVE_TRACKING_FRAMES = False
+        config.SHOW_TRACK = True
+        config.SHOW_BBOX_PREDICTED = False
+        config.SHOW_DETECTIONS = True
+
         while True:
             while streamers is None:
                 pass
+            try:
+                app.data = {
+                    'info_all_time': Data_Dict(streamers, config),
+                    'info_period': Data_Dict(streamers, config),
+                    'visual': {'frame' : None,'bboxes' : None, 'streamer' : None}
+                }
 
-            app.info_all_time = Data_Dict()
-            app.info_period = Data_Dict()
-
-            run_analytics.unwrapped(streamers, config, app.info_all_time, app.info_period) # disable profile
+                run_analytics.unwrapped(streamers, config, app.data) # disable profile
+                
+            except Exception as e:
+                logging.critical(str(e))
+                print(str(e))
+                print(app.data['info_all_time'])
+                print(app.data['info_period'])
 
             streamers = None
             print("Restarting loop")
@@ -194,7 +215,15 @@ if __name__ == "__main__":
 
         try:
             streamers = [Streamer(STREAM_CONFIG_DICT=d,config=config) for d in streams_config_dict]
-            run_analytics(streamers, config, Data_Dict(), Data_Dict())
+
+            data = {
+                    'info_all_time': Data_Dict(streamers, config),
+                    'info_period': Data_Dict(streamers, config),
+                    'visual': {'frame' : None,'bboxes' : None, 'streamer' : None}
+                }
+
+            run_analytics(streamers, config, data)
+
         except Exception as e:
             logging.critical(str(e))
 
