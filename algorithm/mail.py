@@ -5,17 +5,22 @@ from email.mime.text import MIMEText
 def send_email(EMAIL_ID, PASSWORD, to, subject, body):
     context = ssl.create_default_context()
 
-    with smtplib.SMTP_SSL(host="smtp.gmail.com", port=465, context=context) as email_server:
-        email_server.login(EMAIL_ID, PASSWORD)
+    try:
+        with smtplib.SMTP_SSL(host="smtp.gmail.com", port=465, context=context) as email_server:
+            email_server.login(EMAIL_ID, PASSWORD)
 
-        message = MIMEMultipart()
-        message["From"] = EMAIL_ID
-        message["To"] = ', '.join(to)
-        message["Subject"] = subject
-        message.attach(MIMEText(body))
+            message = MIMEMultipart()
+            message["From"] = EMAIL_ID
+            message["To"] = ', '.join(to)
+            message["Subject"] = subject
+            message.attach(MIMEText(body))
 
-        email_server.sendmail(EMAIL_ID, to, message.as_string())
-
+            email_server.sendmail(EMAIL_ID, to, message.as_string())
+    
+    except smtplib.SMTPAuthenticationError as e:
+        print("Authentication error")
+        print("Enable captcha here: https://accounts.google.com/DisplayUnlockCaptcha")
+        print(e)
 
 def send_email_verification(sid,user_email,EMAIL_ID,PASSWORD):
     send_email(
@@ -58,7 +63,7 @@ def send_email_complete(sid,user_email,urls_str,EMAIL_ID,PASSWORD):
       EMAIL_ID=EMAIL_ID, 
       PASSWORD=PASSWORD, 
       to=[user_email], 
-      subject=f"Abrutech [{sid}]: Session started",
+      subject=f"Abrutech [{sid}]: Session completed",
       body= (
         "Dear user,\n\n"
         f"Your session: {sid} has completed and your files have been analysed. "

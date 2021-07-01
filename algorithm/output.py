@@ -1,4 +1,10 @@
-import gspread
+try:
+  import gspread
+except ImportError:
+  import os
+  os.system('pip install gspread')
+  import gspread
+
 import json
 from gspread.utils import rowcol_to_a1 as rc2ai
 import threading

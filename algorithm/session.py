@@ -218,7 +218,6 @@ class Session:
         '''
         Accumulate counts
         '''
-        print(frame_i, self.sensors_d[s].output.INTERVAL_FRAMES)
         if not frame_i % self.sensors_d[s].output.INTERVAL_FRAMES:
           self.sensors_d[s].output.send_interval_info(self.info_interval.avg[s], self.sensors_d[s].timestamp_str)
           self.info_interval.d[s] = copy.deepcopy(self.info_interval.sum_template[s])
