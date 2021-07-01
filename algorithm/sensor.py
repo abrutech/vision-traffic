@@ -56,6 +56,7 @@ class Sensor:
             for counter_dict in counters_dicts:
                 if counter.label == counter_dict['label']:
                     counter.update(counter_dict)
+        self.LINES = Counter.pack_lines(self.COUNTERS)
 
     def measure(self, acc_dict, frame_i):
 

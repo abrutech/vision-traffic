@@ -16,6 +16,7 @@ import flask, threading
 from flask_cors import CORS
 import copy
 import boto3
+import traceback
 
 from config import Config
 from algorithm.session import Session
@@ -120,16 +121,18 @@ def verify_sid():
         session = app.sessions_d[sid]
         if session.status == "temp":
             session.status = "verified"
-        
         return session.status
     else:
         return "invalid_sid"
 
 @app.route("/api/v1/check_session_status", methods=["POST"])
 def check_session_status():
+    logging.info(app.done_urls_d)
     sid = flask.request.data.decode("UTF-8")
     if sid in app.sessions_d:
         return app.sessions_d[sid].status
+    elif sid in app.done_urls_d:
+        return "finished"
     else:
         return "invalid_sid"
 
@@ -148,8 +151,9 @@ def copy_from_s3():
     except KeyError:
         return "Invalid format. Eg: dict = {'sid':<sid>, s3_paths':{'side_tiny':s3_path} }"
     except Exception as e:
-        logging.critical(str(e))
-        return "Other error: " + str(e)
+        e_str = f"Error: \n\n{e} \n\n{traceback.format_exc()}"
+        logging.critical(e_str)
+        return e_str
 
 @app.route("/api/v1/get_thumbnail_paths", methods=["POST"])
 def get_thumbnails():
@@ -170,8 +174,9 @@ def get_thumbnails():
                 "Eg: send_dict = {'sid':sid,"
                 "'height':384,'width':640,'num_thumbnails':10,'frames_between':10} ")
     except Exception as e:
-        logging.critical(str(e))
-        return "Other error: " + str(e)
+        e_str = f"Error: \n\n{e} \n\n{traceback.format_exc()}"
+        logging.critical(e_str)
+        return e_str
 
 @app.route("/api/v1/set_count_config", methods=["POST"])
 def set_count_config():
@@ -184,8 +189,9 @@ def set_count_config():
     except KeyError:
         return "Invalid format. Eg: d = {'sid':sid,'interval_mins':15,'classes': ['TWL','PER']}"
     except Exception as e:
-        logging.critical(str(e))
-        return str(e)
+        e_str = f"Error: \n\n{e} \n\n{traceback.format_exc()}"
+        logging.critical(e_str)
+        return e_str
 
 @app.route("/api/v1/set_counters_config", methods=["POST"])
 def set_counters_config():
@@ -197,14 +203,19 @@ def set_counters_config():
     except KeyError:
         return "Invalid format. See side.json"
     except Exception as e:
-        logging.critical(str(e))
-        return str(e)
+        e_str = f"Error: \n\n{e} \n\n{traceback.format_exc()}"
+        logging.critical(e_str)
+        return e_str
 
-@app.route("/api/v1/verify_sid", methods=["POST"])
+@app.route("/api/v1/start", methods=["POST"])
 def start():
     sid = flask.request.data.decode("UTF-8")
     if sid in app.sessions_d:
-        return app.sessions_d[sid].run()
+        if app.sessions_d[sid].status == 'verified':
+            threading.Thread(target=app.sessions_d[sid].run, daemon=False).start()
+            return "OK"
+        else:
+            return f"Error, session status: {app.sessions_d[sid].status}"
     else:
         return "invalid_sid"
 
@@ -218,7 +229,7 @@ def get_sheets_url():
         else:
             return 'invalid sid'
     elif app.sessions_d[sid].status == 'running':
-        return {s:sensor.output.url for s,sensor in app.sessions_d[sid].sensors_d}
+        return {s:sensor.output.url for s,sensor in app.sessions_d[sid].sensors_d.items()}
     else:
         return f"session is {app.sessions_d[sid].status}"
     
@@ -236,15 +247,16 @@ def get_data_dict():
         elif app.sessions_d[sid].status != 'running':
             return f"session is {app.sessions_d[sid].status}"
         else:
-            if req_dict['çount'] == 'all_time':
-                return app.sessions_d[sid].data['info_all_time'].avg
-            elif req_dict['çount'] == 'period':
-                return app.sessions_d[sid].data['info_period'].avg
+            if req_dict['count'] == 'all_time':
+                return app.sessions_d[sid].info_all_time.avg
+            elif req_dict['count'] == 'period':
+                return app.sessions_d[sid].info_interval.avg
             else:
                 return "Ask only 'all_time' or 'period' "
     except Exception as e:
-        logging.critical(str(e))
-        return str(e)
+        e_str = f"Error: \n\n{e} \n\n{traceback.format_exc()}"
+        logging.critical(e_str)
+        return e_str
 
 # def make_tracking_frame():
 #     while True:
@@ -277,7 +289,7 @@ if __name__ == "__main__":
 
         print("Starting in SERVER mode")
 
-        config.WH_SHOW = np.array([640,360])
+        config.WH_SHOW = np.array([960,540])
         config.START_FRAME_I = 0
         config.SHOW_TRACKING = False
         config.SAVE_TRACKING_VIDEO = False
@@ -288,13 +300,14 @@ if __name__ == "__main__":
 
         Session.start_clean_temp()
 
-        app.run(host='0.0.0.0', debug=__debug__, use_reloader=False)
         while True:
             try:
                 app.run(host='0.0.0.0', debug=__debug__, use_reloader=False)
+            except KeyboardInterrupt:
+                exit()
             except Exception as e:
-                logging.critical(str(e))
-                'Server crashed. Restarting'
+                e_str = f"Server crashed. Restarting: \n\n{e} \n\n{traceback.format_exc()}"
+                logging.critical(e_str)
 
     else:
         stream_name = 'side_tiny'
@@ -356,8 +369,10 @@ if __name__ == "__main__":
         '''
         8. Start
         '''
-        app.sessions_d[sid].run()
+        if __debug__:
+            app.sessions_d[sid].profiled_run()
+        else:
+            app.sessions_d[sid].run()
 
-        logging.info("Completed")
         if config.SHOW_TRACKING:
             cv2.destroyAllWindows()

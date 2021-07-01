@@ -41,6 +41,7 @@ class Output:
     self.INTERVAL_FRAMES = INTERVAL_FRAMES
     self.INTERVAL_MINS = INTERVAL_MINS
     self.TRACKING_FPS = TRACKING_FPS
+    self.save_count = 0
 
     '''
     GOOOGLE SHEET
@@ -193,8 +194,7 @@ class Output:
                       value_input_option='RAW', 
                       insert_data_option=None, 
                       table_range=None),
-      daemon=False
-      ).start()
+      daemon=False).start()
 
 
 if __name__ == "__main__":

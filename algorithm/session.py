@@ -7,6 +7,7 @@ from . import mail
 import logging
 import pprint
 import copy
+import traceback
 
 from .sensor import Sensor
 from .streamers import Streamer
@@ -83,12 +84,13 @@ class Session:
 
         if cap is None or not cap.isOpened():
           cap.release() 
-          is_valid_d[stream_name] = "not_video"
+          is_valid_d[stream_name] = False
           os.remove(local_path)
 
           logging.info(f"Removed invalid video. sid:{self.sid}, stream_name:{stream_name}, s3_path:{s3_path}")
           continue
         else:
+          is_valid_d[stream_name] = True
           cap.release() 
           self.stream_paths_d[stream_name] = local_path
           self.streamers_d[stream_name] = Streamer(label=stream_name,path=local_path,config=self.config)
@@ -99,7 +101,7 @@ class Session:
 
     thumbnails_path_d = {}
     
-    for stream_name, strem_path in self.stream_paths_d:
+    for stream_name, strem_path in self.stream_paths_d.items():
       cap = cv2.VideoCapture(strem_path)
       frame_i = 0
       thumbnails_path_d[stream_name] = []
@@ -161,8 +163,9 @@ class Session:
       except KeyError:
         return "Error: Can only update the points & speed distance"
       except Exception as e:
-        logging.critical(str(e))
-        return "Error: " + str(e)
+        e_str = f"Error: \n\n{e} \n\n{traceback.format_exc()}"
+        logging.critical(e_str)
+        return e_str
 
   def run(self):
 
@@ -185,11 +188,13 @@ class Session:
       EMAIL_ID=self.config.EMAIL_ID,
       PASSWORD=self.config.PASSWORD)
     
+    self.status = "running"
+    
     '''
     For stream
     '''
     for s in self.stream_paths_d:
-      logging.info(f"Starting new stream: {self.streamers_d[s]}")
+      logging.info(f"Starting new stream: {s}")
       self.visual_out = {
         'frame' : None,
         'bboxes' : None, 
@@ -251,15 +256,20 @@ class Session:
       EMAIL_ID=self.config.EMAIL_ID,
       PASSWORD=self.config.PASSWORD)
 
-    del Session.sessions_d[self.sid]
-
-  def __del__(self):
+    Session.done_urls_d[self.sid] = {s:sensor.output.url for s,sensor in self.sensors_d.items()}
+    
     if self.is_server:
       ''' Delete video files when session is deleted '''
       for path in self.stream_paths_d.values():
         os.remove(path)
 
-    Session.done_urls_d[self.sid] = {s:sensor.output.url for s,sensor in self.sensors_d.items()}
+    logging.info(f"Session completed: {self.sid}")
+    logging.info(Session.done_urls_d)
+    del Session.sessions_d[self.sid]
+
+  @profile
+  def profiled_run(self):
+    self.run()
 
 
   @staticmethod

@@ -2,7 +2,12 @@ import requests
 import json
 import time
 import boto3
-from .. import config
+
+AWS_ACCESS_KEY_ID = "AKIASJAAQWS2GQQNXQH6"
+AWS_SECRET_ACCESS_KEY = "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"
+AWS_REGION = "ap-northeast-1"
+USER_UPLOAD_PATH = "data/video_input/user/"
+CLASSES = ['MCL', 'TWL', 'CAR', 'VAN', 'MBU', 'LBU', 'LGV', 'MG1', 'MG2', 'HG3', 'AG3', 'AG4', 'AG5']
 
 PUBLIC_IP = "18.181.83.10"
 # PUBLIC_IP = "120.0.0.1"
@@ -11,22 +16,27 @@ filename = 'side_tiny.mp4'
 '''
 Test echo
 '''
-input("Press any key to TEST ECHO")
+input("\n\nPress any key to TEST ECHO")
 r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/echo", data="Echo back!")
 print(r.text)
 
 '''
-Get Classes- ALL
+Get ALL CLASSES
 '''
-input("Press any key to GET CLASSES")
+input("\n\nPress any key to GET ALL CLASSES")
 r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/get_classes", data="all")
-print(r.json())
+try:
+  print("Received: ", r.json())
+except:
+  print("Error received: ", r.text)
 
 '''
 1. Create Session with email
 '''
-input("1. Press any key to CREATE SESSION")
-email = 'abarajithan07@gmail.com'
+input("\n\n1. Press any key to CREATE SESSION")
+email = input("Enter your email (default aba): ")
+if email == '':
+  email = 'abarajithan07@gmail.com'
 r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/new_session", data=email)
 sid = r.text
 print(f"Email:{email}, Session_id:{sid}. Not verified yet")
@@ -34,28 +44,29 @@ print(f"Email:{email}, Session_id:{sid}. Not verified yet")
 '''
 2. Verify Session ID
 '''
-sid = input("2. Input sid from email: ")
+sid = input("\n\n2. Input sid from email: ")
 r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/verify_sid", data=sid)
 print(r.text)
+if r.text != "verified":
+  exit()
 
 '''
 3. Upload file
 '''
-input("3. Press any key to UPLOAD FILE (mimics uppy)")
-config = config.Config()
+input("\n\n3. Press any key to UPLOAD FILE (mimics uppy)")
 s3_client = boto3.client('s3', 
-    aws_access_key_id=config.AWS_ACCESS_KEY_ID, 
-    aws_secret_access_key=config.AWS_SECRET_ACCESS_KEY, 
-    region_name=config.AWS_REGION)
-local_path = "data/video_input/side_tiny.mp4"
+    aws_access_key_id=AWS_ACCESS_KEY_ID, 
+    aws_secret_access_key=AWS_SECRET_ACCESS_KEY, 
+    region_name=AWS_REGION)
+local_path = "../data/video_input/side_tiny.mp4"
 s3_path = f"uploads/{sid}/side_tiny.mp4"
 s3_client.upload_file(local_path, "abrutechtest", s3_path)
-print(f"Uploaded to S3: {local_path}->{s3_path}")
+print(f"Uploaded to S3: {local_path} -> {s3_path}")
 
 '''
 4. Copy from S3->EC2
 '''
-input("4. Press any key to COPY FILES FROM S3->EC2")
+input("\n\n4. Press any key to COPY FILES FROM S3->EC2")
 send_dict = {
   'sid':sid, 
   's3_paths':{'side_tiny':s3_path} # dict <stream_label: s3_path>}
@@ -70,7 +81,7 @@ except:
 '''
 5. Get thumbnail paths
 '''
-input("5. Press any key to GET THUMBNAILS")
+input("\n\n5. Press any key to GET THUMBNAILS")
 send_dict = {
   'sid': sid,
   'height':384, 
@@ -89,11 +100,11 @@ except:
 '''
 6. Send count config
 '''
-input("6. Press any key to SET COUNT CONFIG")
+input("\n\n6. Press any key to SET COUNT CONFIG")
 d = {
   'sid':sid,
   'interval_mins':0.1, 
-  'classes': config.LABELS
+  'classes': CLASSES
   }
 print("Sending: ", d)
 r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/set_count_config", json=d)
@@ -102,8 +113,8 @@ print("Received: ", r.text)
 '''
 7. Send streams config
 '''
-input("7. Press any key to SET COUNTERS CONFIG")
-streams_list = json.load(open("../data/side.json", "r"))
+input("\n\n7. Press any key to SET COUNTERS CONFIG")
+streams_list = json.load(open("../data/side_tiny.json", "r"))
 d = {'sid':sid, 'streams':streams_list}
 print("Sending: ", d)
 r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/set_counters_config", json=d)
@@ -112,28 +123,43 @@ print("Received: ", r.text)
 '''
 8. Start Algorithm
 '''
-input("8. Press any key to START ALGORITHM")
+input("\n\n8. Press any key to START ALGORITHM")
 r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/start", data=sid)
 print(r.text)
 
+time.sleep(5)
+
 '''
-Get Classes (Anytime)
+Get Counting Classes (Anytime)
 '''
-input("Press any key to GET CLASSES")
+input("\n\nPress any key to GET CLASSES")
 r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/get_classes", data=sid)
-print(r.json())
+try:
+  print("Received: ", r.json())
+except:
+  print("Error received: ", r.text)
+
+'''
+Change Counters (Anytime) 
+'''
+input("\n\n7. Press any key to CHANGE COUNTERS CONFIG")
+streams_list = json.load(open("../data/side_tiny.json", "r"))
+d = {'sid':sid, 'streams':streams_list}
+print("Sending: ", d)
+r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/set_counters_config", json=d)
+print("Received: ", r.text)
 
 '''
 Get SHEETS URL (Anytime)
 '''
-input("9. Press any key to GET SHEETS URL")
+input("\n\n9. Press any key to GET SHEETS URL")
 r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/get_sheets_url", data=sid)
 print(r.text)
 
 '''
 Get counts (Anytime)
 '''
-input("10. Press any key to START GETTING COUNTS")
+input("\n\n10. Press any key to START GETTING COUNTS")
 while r.text != 'done':
   time.sleep(1)
 
@@ -143,3 +169,19 @@ while r.text != 'done':
       print(text, r.json())
     except:
       print(text, r.text)
+
+time.sleep(5)
+
+'''
+Inspect status of finished session (or anytime) 
+'''
+sid = input("\n\nPress any key to CHECK STATUS")
+r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/check_session_status", data=sid)
+print(r.text)
+
+'''
+Get SHEETS URL of finished session
+'''
+input("\n\nPress any key to GET SHEETS URL")
+r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/get_sheets_url", data=sid)
+print(r.text)
