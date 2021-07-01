@@ -20,29 +20,31 @@ class Drawing:
     @staticmethod
     def visual_debug(frame,
                      bboxes,
-                     streamer,
+                     tracks,
+                     counters,
+                     stream_label,
+                     video_writer,
+                     save_count,
                      config,
                      frame_name='Tracking'):
 
         frame = Drawing.draw_all(frame=frame,
                                 bboxes=bboxes,
-                                tracks=streamer.sensor.tracker.tracks,
-                                counters=streamer.sensor.COUNTERS,
+                                tracks=tracks,
+                                counters=counters,
                                 config=config)
 
         if config.SAVE_TRACKING_FRAMES:
-            in_name = streamer.STREAM_NAME
-            out_name = f"{config.LOG_PATH}debug_frames/{in_name}_{streamer.save_count}.jpg"
+            out_name = f"{config.LOG_PATH}debug_frames/{stream_label}_{save_count}.jpg"
             cv2.imwrite(out_name, frame)
 
         if config.SAVE_TRACKING_VIDEO:
-            streamer.video_writer.write(frame)
+            video_writer.write(frame)
 
         if config.SHOW_TRACKING:
             cv2.imshow(frame_name, frame)
             cv2.waitKey(25)
 
-        streamer.save_count += 1
 
     @staticmethod
     def draw_all(frame,
@@ -140,7 +142,7 @@ class Drawing:
                 '''
                 Show counted boxes in blue, with info
                 '''
-                text = f"{info['type']} {info['counter']}, {info['time_headway_s']:.1f}s, {info['space_headway_m']:.1f}m"
+                text = f"{info['vehicle_class']} {info['counter']}, {info['time_headway_s']:.1f}s, {info['space_headway_m']:.1f}m"
 
                 if track.counted_info['speed_kmph'] != 0:
                     text += f", {track.counted_info['speed_kmph']} kmph"

@@ -1,0 +1,12 @@
+{
+  "type": "service_account",
+  "project_id": "abrutech-traffic",
+  "private_key_id": "214e82d4cd5d21b4e74eaede5df3e6958ee83e27",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvAIBADANBgkqhkiG9w0BAQEFAASCBKYwggSiAgEAAoIBAQDKHiRZXzBLhZNT\njEvvzTWECJZxf3cRjxR5FjjnmI4CxC3fIj8ksmGWJCVY45869m5Qse9fLq9PlmF7\nHuXoAtAtQvmlYp4SxCaYWMN3/Qa5GxwslWf1SR+WY8aDxFVfBOQ2u4ifaYq9SxNX\n2INe5F+useZkcH8KWS3xrQRsrPxAyYxcIQKcK9WBcJ9aI4lHz7i8ExX5rzbi/IIo\nI5w/KIFjPBOFHGUFJQeuZrBCN5EzewoRbDNikoPcpUnh7N2Wx4h36NXhxPwe10oV\n25JiSDngq0PQgs0OEWzZda3xIQD/Sd6AQHdr6tXZYY7/UppztWO3KH1dTrao3ALU\nHe83LoVrAgMBAAECggEATcwwXZ5ALrGptb0I9bLdaIcNsX5IzJ9wV/Nvz+VutC3j\nIkJCX9OxsGMVZROolL+KUtFKvC5yGIZf205XXGjIzMM86KX/BmYuHPH9u0/PqKyA\nucCAlW+iEvcw0ENgQQTW+yJQQlwTpS0isuuKFZp+IfYkIoESxV7ySlY4n8QuDJlX\n/UqKTgNMXEgqTClwzjEP7GyrTC85qHcmIUlDsDK/cvejOS5LOV7a58ST2sy7cONh\nkfRT3nCGqcYHbCI1W1Dm9FBo/QToyzJ0w/ohKUsokKeq/DRxSs8JITqPFM7bAZ1a\nXoNaoJ/BxUQbjjYIOyFKqq+Pqnpw//LiqzDZtb/ZoQKBgQD4W7+bqxTr37qlemXo\nDnNTgVM118oCoT0brLInJZP1cLKwCcaFJCbTvAb6kJwhMnjRVOXxl7m5W+LhqXpb\npDosB0F5FrVLvtQrFN4mRij5m7k2LRLZgy0vQTqlNCWvS0uv4yz/wab8uTWObp+f\nH6fQIUg0xUqttEfj8w4m5v+0CQKBgQDQVisiIYVh/oqysNaQe7D4SHGTCZ2J6UmI\nSrJ1EJWgPy+DgFqEsKVXimE3K+2oAYH7yu+eNwX1u0RqGz6Nvpxbg62UjbS4zAmy\nk1GZyGp93wOX1rZN3qG1kI/KDHapuW3AkTSUbOzQCvFl13T937fdyi2MgWy1nSmj\niVMd/8CS0wKBgHjVut30WROCIP+OE7LaBQZl76RMvz6UUHT8ixk80UYjdOztdKcm\ntbVi0EpsvWnxcpL2qYHn/jbPHA4LNTsNJjhxt0tA3yhhSj1Dw+n/TMRVHcHcIEWv\n6vYI2I20V3l4OvTypNwyzho7ynDoJcV302ASMV1reDAXfLrNcN9AmLxxAoGAHE1I\naMeS/h/9KY86ZsBW5zO4MhhhTWXitmAnZB3PpchPpRaftVzl6UGEOWF/VI534QPN\nj3m8FojNH3j6A3l8djYqM38YqO4W9ypqMHD4fob4Tv09IND4uNidn/4XdLEbBsjz\nEqLFfPGvn30oiICG0ttvWqIOaZGjIXM7VlzzBT8CgYBkNP0OgcqY33DzFAyPTDxE\nXUEkfQ8scNudm7wkvNoukkOSIPrnNG+VRGsHC09LtvcGIJfxu0lzjuZ2zaiirFcX\nRz4ayWMJdn1PKQaU8yGmw2O6qmxy20PyOpdsuloIF5cDNt1BpxQ6oZoJ6lg9WBhH\n10fW7KvesyJ3l7eSHehOGQ==\n-----END PRIVATE KEY-----\n",
+  "client_email": "abrutech-sheets@abrutech-traffic.iam.gserviceaccount.com",
+  "client_id": "106785565890487625742",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/abrutech-sheets%40abrutech-traffic.iam.gserviceaccount.com"
+}

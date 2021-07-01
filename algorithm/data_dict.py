@@ -2,26 +2,26 @@ import copy
 import numpy as np
 
 class Data_Dict:
-    def __init__(self,streamers,config):
+    def __init__(self,labels_sc,class_labels):
         self.sum_template= {
-                streamer.label: {
-                    counter.label: {
-                        'counts': np.zeros(len(config.LABELS),dtype=np.int),
+                s: {
+                    c: {
+                        'counts': np.zeros(len(class_labels),dtype=np.int),
                         'sum_speed_kmph': 0,
                         'sum_time_headway_s': 0,
                         'sum_space_headway_m': 0
-                    } for counter in streamer.sensor.COUNTERS
-            } for streamer in streamers}
+                    } for c in counter_labels
+            } for s, counter_labels in labels_sc.items()}
 
         self.avg_template = {
-                streamer.label: {
-                    counter.label: {
-                        'counts': [0]*len(config.LABELS),
+                s: {
+                    c: {
+                        'counts': [0]*len(class_labels),
                         'avg_speed_kmph': 0,
                         'avg_time_headway_s': 0,
                         'avg_space_headway_m': 0
-                    } for counter in streamer.sensor.COUNTERS
-            } for streamer in streamers}
+                    } for c in counter_labels
+            } for s, counter_labels in labels_sc.items()}
 
         self.reset()
     
@@ -43,9 +43,9 @@ class Data_Dict:
                 sum_count = np.sum(self.d[s][c]['counts'])
                 if sum_count:
                     self._avg[s][c]['counts'] = self.d[s][c]['counts'].tolist()
-                    self._avg[s][c]['avg_speed_kmph'] = self.d[s][c]['sum_speed_kmph'] / sum_count
-                    self._avg[s][c]['avg_time_headway_s'] = self.d[s][c]['sum_time_headway_s'] / sum_count
-                    self._avg[s][c]['avg_space_headway_m'] = self.d[s][c]['sum_space_headway_m'] / sum_count
+                    self._avg[s][c]['avg_speed_kmph'] = round(self.d[s][c]['sum_speed_kmph'] / sum_count,1)
+                    self._avg[s][c]['avg_time_headway_s'] = round(self.d[s][c]['sum_time_headway_s'] / sum_count,2)
+                    self._avg[s][c]['avg_space_headway_m'] = round(self.d[s][c]['sum_space_headway_m'] / sum_count,2)
         return self._avg
 
     @property

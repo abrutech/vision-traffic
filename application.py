@@ -5,16 +5,21 @@ Given a directory of videos, print analytics in terminal
 
 import os
 import logging
+
+from flask.globals import session
 import cv2
 import time
 import argparse
 import json
 import numpy as np
+import flask, threading
+from flask_cors import CORS
+import copy
+import boto3
 
 from config import Config
+from algorithm.session import Session
 from algorithm.streamers import Streamer
-from algorithm.analytics import run_analytics
-from algorithm.interface import Data_Dict
 from algorithm.drawing import Drawing
 
 __author__ = "Abarajithan G"
@@ -57,161 +62,221 @@ os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
 logging.getLogger('tensorflow').setLevel(logging.FATAL)
 
 '''
-Server
+Flask App
 '''
-if args.is_server:
-    config.SHOW_TRACKING = False
+app = flask.Flask(__name__)
+app.config["DEBUG"] = __debug__
+app.sessions_d = Session.sessions_d
+app.done_urls_d = Session.done_urls_d
 
-    import flask, threading
-    from flask_cors import CORS, cross_origin
+app.s3_client = boto3.client('s3', 
+    aws_access_key_id=config.AWS_ACCESS_KEY_ID, 
+    aws_secret_access_key=config.AWS_SECRET_ACCESS_KEY, 
+    region_name=config.AWS_REGION)
 
-    app = flask.Flask(__name__)
-    app.config["DEBUG"] = __debug__
-    app.data = { 
-        'info_all_time': None,'info_period': None,
-        'visual': {'frame' : None,'bboxes' : None, 'streamer' : None}
-        }
+if not os.path.exists(config.USER_UPLOAD_PATH):
+    os.makedirs(config.USER_UPLOAD_PATH)
+app.config["CORS_HEADERS"] = "Content-Type"
+cors = CORS(app, resources={r"/api/*": {"origins": "*"}})
 
-    if not os.path.exists(config.USER_UPLOAD_PATH):
-        os.makedirs(config.USER_UPLOAD_PATH)
+'''
+Callback Function
+'''
 
-    app.config["CORS_HEADERS"] = "Content-Type"
-    cors = CORS(app, resources={r"/api/*": {"origins": "*"}})
+@app.route("/api/v1/echo", methods=["POST"])
+def echo():
+    return flask.request.data.decode("UTF-8")
 
-    def run_flask_app():
-        app.run(host='0.0.0.0', debug=True, use_reloader=False)
+@app.route('/api/v1/get_classes', methods=['POST'])
+def get_classes():
+    req = flask.request.data.decode("UTF-8")
 
-    @app.route("/api/v1/echo", methods=["POST"])
-    def echo():
-        return flask.request.data.decode("UTF-8")
-
-    @app.route("/api/v1/get_thumbnails", methods=["POST"])
-    def get_thumbnails():
-        import boto3
-
-        try:
-            req_dict =  json.loads(flask.request.data.decode("UTF-8"))
-
-            filenames = req_dict['filenames']
-            height = req_dict['height']
-            width = req_dict['width']
-            frames_between = req_dict['frames_between']
-            num_thumbnails = req_dict['num_thumbnails']
-        except:
-            return "Format is \{ filenames:['f1.mp4', 'f2.mp4'], 'height':384, 'width':640, 'num_thumbnails':10, 'frames_between':10\} "
-
-        s3_client = boto3.client('s3', 
-                      aws_access_key_id=config.AWS_ACCESS_KEY_ID, 
-                      aws_secret_access_key=config.AWS_SECRET_ACCESS_KEY, 
-                      region_name=config.AWS_REGION)
-        
-        s3_paths_dict = {}
-        for filename in filenames:
-            '''
-            Download each file from s3 to ec2, check if videos
-            '''
-            s3_client.download_file("abrutechtest", f"uploads/{filename}", config.USER_UPLOAD_PATH+filename)
-
-            cap = cv2.VideoCapture(config.USER_UPLOAD_PATH+filename)
-
-            if cap is None or not cap.isOpened():
-                s3_paths_dict[filename] = "not_video"
-                continue
-
-            frame_i = 0
-            s3_paths_dict[filename] = []
-            while(cap.isOpened()):
-                ret, frame = cap.read()
-                if ret:
-                    frame_i += 1
-                    if not frame_i % (frames_between*num_thumbnails):
-                        break
-                    elif not frame_i % frames_between:
-                        frame = cv2.resize(frame, (width,height))
-                        local_path = f"{config.USER_UPLOAD_PATH}{filename}_{frame_i}.jpg"
-                        cv2.imwrite(local_path,frame)
-
-                        s3_path = f"thumbnails/{filename}_{frame_i}.jpg"
-
-                        s3_client.upload_file(local_path, "abrutechtest", s3_path)
-                        s3_paths_dict[filename] += [s3_path]
-        return s3_paths_dict
-
-    @app.route("/api/v1/streams_config", methods=["POST"])
-    def streams_config():
-        global streamers
-
-        if streamers is not None:
-            return "BUSY"
-
-        try:
-            data = flask.request.data.decode("UTF-8")
-
-            s3_dict = json.loads(data)
-            for stream in s3_dict:
-                stream['path'] = config.USER_UPLOAD_PATH + stream['path']
-
-            streamers = [Streamer(STREAM_CONFIG_DICT=d,config=config) for d in s3_dict]
-            print(f"s3_dict={s3_dict}")
-            return "OK"
-        except Exception as e:
-            return str(e)
-
-        
-    @app.route('/api/v1/get_data_dict', methods=['POST'])
-    def get_data_dict():
-        global streamers
-
-        req = flask.request.data.decode("UTF-8")
-        
-        if streamers is None:
-            return 'done'
+    if req == 'all':
+        return {'classes': config.LABELS}
+    elif req in app.sessions_d:
+        if app.sessions_d[req].classes is None:
+            return "not started"
         else:
-            if req == 'all_time':
-                return app.data['info_all_time'].avg
-            elif req == 'period':
-                return app.data['info_period'].avg
+            return {'classes': app.sessions_d[req].classes}
+    else:
+        return "invalid sid"
+
+@app.route("/api/v1/new_session", methods=["POST"])
+def new_session():
+    email = flask.request.data.decode("UTF-8")
+    
+    auth_emails = json.load(open(config.AUTH_EMAILS_PATH,'r'))
+
+    if email in auth_emails:
+        session = Session(user_email=email, is_server=args.is_server, config=config)
+        return session.sid
+    else:
+        return "invalid_email"
+
+@app.route("/api/v1/verify_sid", methods=["POST"])
+def verify_sid():
+    sid = flask.request.data.decode("UTF-8")
+    if sid in app.sessions_d:
+        session = app.sessions_d[sid]
+        if session.status == "temp":
+            session.status = "verified"
+        
+        return session.status
+    else:
+        return "invalid_sid"
+
+@app.route("/api/v1/check_session_status", methods=["POST"])
+def check_session_status():
+    sid = flask.request.data.decode("UTF-8")
+    if sid in app.sessions_d:
+        return app.sessions_d[sid].status
+    else:
+        return "invalid_sid"
+
+@app.route("/api/v1/copy_from_s3", methods=["POST"])
+def copy_from_s3():
+    try:
+        req_dict =  json.loads(flask.request.data.decode("UTF-8"))
+
+        sid = req_dict['sid']
+
+        return app.sessions_d[sid].copy_from_s3(
+            s3_paths_d = req_dict['s3_paths'],
+            local_dir=config.USER_UPLOAD_PATH,
+            s3_client=app.s3_client)
+        # returns validity of each stream
+    except KeyError:
+        return "Invalid format. Eg: dict = {'sid':<sid>, s3_paths':{'side_tiny':s3_path} }"
+    except Exception as e:
+        logging.critical(str(e))
+        return "Other error: " + str(e)
+
+@app.route("/api/v1/get_thumbnail_paths", methods=["POST"])
+def get_thumbnails():
+    try:
+        req_dict =  json.loads(flask.request.data.decode("UTF-8"))
+
+        sid = req_dict['sid']
+
+        return app.sessions_d[sid].get_thumbnail_paths(
+            frames_between=req_dict['frames_between'], 
+            num_thumbnails=req_dict['num_thumbnails'], 
+            width=req_dict['width'], 
+            height=req_dict['height'], 
+            s3_client=app.s3_client)
+        # returns dicts with s3_paths
+    except KeyError:
+        return ("Invalid format." 
+                "Eg: send_dict = {'sid':sid,"
+                "'height':384,'width':640,'num_thumbnails':10,'frames_between':10} ")
+    except Exception as e:
+        logging.critical(str(e))
+        return "Other error: " + str(e)
+
+@app.route("/api/v1/set_count_config", methods=["POST"])
+def set_count_config():
+    try:
+        req_dict = json.loads(flask.request.data.decode("UTF-8"))
+        sid = req_dict['sid']
+        app.sessions_d[sid].interval_mins = req_dict['interval_mins']
+        app.sessions_d[sid].classes = req_dict['classes']
+        return "OK"
+    except KeyError:
+        return "Invalid format. Eg: d = {'sid':sid,'interval_mins':15,'classes': ['TWL','PER']}"
+    except Exception as e:
+        logging.critical(str(e))
+        return str(e)
+
+@app.route("/api/v1/set_counters_config", methods=["POST"])
+def set_counters_config():
+    try:
+        req_dict = json.loads(flask.request.data.decode("UTF-8"))
+        sid = req_dict['sid']
+        app.sessions_d[sid].set_counters_config(req_dict['streams'])
+        return "OK"
+    except KeyError:
+        return "Invalid format. See side.json"
+    except Exception as e:
+        logging.critical(str(e))
+        return str(e)
+
+@app.route("/api/v1/verify_sid", methods=["POST"])
+def start():
+    sid = flask.request.data.decode("UTF-8")
+    if sid in app.sessions_d:
+        return app.sessions_d[sid].run()
+    else:
+        return "invalid_sid"
+
+@app.route("/api/v1/get_sheets_url", methods=["POST"])
+def get_sheets_url():
+    sid = flask.request.data.decode("UTF-8")
+    
+    if sid not in app.sessions_d:
+        if sid in app.done_urls_d:
+            return app.done_urls_d[sid]
+        else:
+            return 'invalid sid'
+    elif app.sessions_d[sid].status == 'running':
+        return {s:sensor.output.url for s,sensor in app.sessions_d[sid].sensors_d}
+    else:
+        return f"session is {app.sessions_d[sid].status}"
+    
+@app.route('/api/v1/get_data_dict', methods=['POST'])
+def get_data_dict():
+    try:
+        req_dict = json.loads(flask.request.data.decode("UTF-8"))
+        sid = req_dict['sid']
+
+        if sid not in app.sessions_d:
+            if sid in app.done_urls_d:
+                return "done"
+            else:
+                return 'invalid sid'
+        elif app.sessions_d[sid].status != 'running':
+            return f"session is {app.sessions_d[sid].status}"
+        else:
+            if req_dict['çount'] == 'all_time':
+                return app.sessions_d[sid].data['info_all_time'].avg
+            elif req_dict['çount'] == 'period':
+                return app.sessions_d[sid].data['info_period'].avg
             else:
                 return "Ask only 'all_time' or 'period' "
+    except Exception as e:
+        logging.critical(str(e))
+        return str(e)
 
-    def make_tracking_frame():
-        while True:
-            while app.data['visual']['frame'] is None:
-                pass
+# def make_tracking_frame():
+#     while True:
+#         while app.data['visual']['frame'] is None:
+#             pass
 
-            frame = Drawing.draw_all(frame=app.data['visual']['frame'],
-                                    bboxes=app.data['visual']['bboxes'],
-                                    tracks=app.data['visual']['streamer'].sensor.tracker.tracks,
-                                    counters=app.data['visual']['streamer'].sensor.COUNTERS,
-                                    config=config)
-            result, encimg = cv2.imencode('.webp', frame, [int(cv2.IMWRITE_WEBP_QUALITY), 5])
+#         frame = Drawing.draw_all(frame=app.data['visual']['frame'],
+#                                 bboxes=app.data['visual']['bboxes'],
+#                                 tracks=app.data['visual']['streamer'].sensor.tracker.tracks,
+#                                 counters=app.data['visual']['streamer'].sensor.COUNTERS,
+#                                 config=config)
+#         result, encimg = cv2.imencode('.webp', frame, [int(cv2.IMWRITE_WEBP_QUALITY), 5])
 
-            response = (b'--frame\r\n'
-                        b'Content-Type: image/webp\r\n'
-                        b'Content-Length: ' + str(len(encimg)).encode() + b'\r\n'
-                        b'\r\n'+ bytearray(encimg) + b'\r\n')
-            
-            app.data['visual']['frame'] = None
+#         response = (b'--frame\r\n'
+#                     b'Content-Type: image/webp\r\n'
+#                     b'Content-Length: ' + str(len(encimg)).encode() + b'\r\n'
+#                     b'\r\n'+ bytearray(encimg) + b'\r\n')
+        
+#         app.data['visual']['frame'] = None
 
-            yield response
+#         yield response
 
-    @app.route('/api/v1/get_tracking_frame', methods=['GET'])
-    def get_tracking_frame():
-        return flask.Response(make_tracking_frame(), mimetype='multipart/x-mixed-replace; boundary=frame')
-
-    @app.route('/api/v1/get_classes', methods=['POST'])
-    def get_classes():
-        return {'classes': config.LABELS}
+# @app.route('/api/v1/get_tracking_frame', methods=['GET'])
+# def get_tracking_frame():
+#     return flask.Response(make_tracking_frame(), mimetype='multipart/x-mixed-replace; boundary=frame')
 
 if __name__ == "__main__":
-    global streamers
 
-    streamers = None
     if args.is_server:
-        flask_thread = threading.Thread(target=run_flask_app, daemon=True)
-        flask_thread.start()
-        print("Started in SERVER mode")
-        
+
+        print("Starting in SERVER mode")
+
         config.WH_SHOW = np.array([640,360])
         config.START_FRAME_I = 0
         config.SHOW_TRACKING = False
@@ -221,41 +286,78 @@ if __name__ == "__main__":
         config.SHOW_BBOX_PREDICTED = False
         config.SHOW_DETECTIONS = True
 
-        while True:
-            while streamers is None:
-                pass
-            try:
-                app.data = {
-                    'info_all_time': Data_Dict(streamers, config),
-                    'info_period': Data_Dict(streamers, config),
-                    'visual': {'frame' : None,'bboxes' : None, 'streamer' : None}
-                }
+        Session.start_clean_temp()
 
-                run_analytics.unwrapped(streamers, config, app.data) # disable profile
-                
+        app.run(host='0.0.0.0', debug=__debug__, use_reloader=False)
+        while True:
+            try:
+                app.run(host='0.0.0.0', debug=__debug__, use_reloader=False)
             except Exception as e:
                 logging.critical(str(e))
-                print(str(e))
-                print(app.data['info_all_time'])
-                print(app.data['info_period'])
+                'Server crashed. Restarting'
 
-            streamers = None
-            print("Restarting loop")
     else:
-        print("Started in LOCAL mode")
-        streams_config_dict = json.load(open(config.TEST_DICT_PATH,'r'))
+        stream_name = 'side_tiny'
+        local_path = f'data/video_input/{stream_name}.mp4'
+        counters_dicts = json.load(open(f'data/{stream_name}.json','r'))
 
-        try:
-            streamers = [Streamer(STREAM_CONFIG_DICT=d,config=config) for d in streams_config_dict]
+        '''
+        1. Create session 
+        '''
+        email = input("Enter your email, (default:aba's): ")
+        if email == '':
+            email = 'abarajithan07@gmail.com'
+        
+        auth_emails = json.load(open(config.AUTH_EMAILS_PATH,'r'))
 
-            data = {
-                    'info_all_time': Data_Dict(streamers, config),
-                    'info_period': Data_Dict(streamers, config),
-                    'visual': {'frame' : None,'bboxes' : None, 'streamer' : None}
-                }
+        if email in auth_emails:
+            session = Session(user_email=email, is_server=args.is_server, config=config)
+            print("New session created: ", session.sid)
+        else:
+            print("Email not in list")
+            exit()
 
-            run_analytics(streamers, config, data)
+        '''
+        2. Verify email
+        '''
+        sid = input("Enter sid from email: ")
 
-        except Exception as e:
-            logging.critical(str(e))
+        if sid in app.sessions_d:
+            session = app.sessions_d[sid]
+            if session.status == "temp":
+                session.status = "verified"
+            
+            print(sid, session.status)
+        else:
+            print('Invalid SID')
+            exit()
+        
+        '''
+        4. Simulate copy from S3
+        '''
+        app.sessions_d[sid].stream_paths_d[stream_name] = local_path
+        app.sessions_d[sid].streamers_d[stream_name] = Streamer(label=stream_name,path=local_path,config=config)
 
+
+        '''
+        6. Set count config
+        '''
+        classes = copy.copy(config.LABELS)
+        classes.remove('PER')
+
+        app.sessions_d[sid].interval_mins = 0.05
+        app.sessions_d[sid].classes = classes
+
+        '''
+        7. Set counters config
+        '''
+        app.sessions_d[sid].set_counters_config(counters_dicts)
+        
+        '''
+        8. Start
+        '''
+        app.sessions_d[sid].run()
+
+        logging.info("Completed")
+        if config.SHOW_TRACKING:
+            cv2.destroyAllWindows()

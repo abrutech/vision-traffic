@@ -61,7 +61,7 @@ class CNN:
             import torcheia
             weights_path = self.config.CNN_WEIGHTS_CPU_EIA_PATH
             gdrive_id = self.config.CNN_WEIGHTS_CPU_EIA_GDRIVE_ID
-        except:
+        except ImportError:
             if self.device == 'cuda':
                 weights_path = self.config.CNN_WEIGHTS_CUDA_PATH
                 gdrive_id = self.config.CNN_WEIGHTS_CUDA_GDRIVE_ID
@@ -84,7 +84,7 @@ class CNN:
             self.model = torch.jit.load(weights_path, map_location=torch.device('cpu'))
             torch._C._jit_set_profiling_executor(False)
             self.model = torcheia.jit.attach_eia(self.model, 0)
-        except:
+        except ImportError:
             print("--------EIA NOT FOUND-------")
             if self.device == 'cuda':
                 self.model = torch.jit.load(weights_path).to('cuda').half()
@@ -97,18 +97,16 @@ class CNN:
         Transforms to preprocess image
         '''
         class Prep(torch.nn.Module):
-            def __init__(self,H,W):
+            def __init__(self):
                 super(Prep, self).__init__()
-                self.resize = transforms.Resize((H,W))
 
             def forward(self, x):
                 x = x.permute(2,0,1)
-                x = x[None,[2,1,0],:,:]
-                x = self.resize(x)
+                x = x[None,:,:,:]
                 x = x/255.0
                 return x
 
-        tf = torch.nn.Sequential(Prep(H=self.config.CNN_H_IN,W=self.config.CNN_W_IN))
+        tf = torch.nn.Sequential(Prep())
         scripted_transforms = torch.jit.script(tf)
         CNN.prep_tensor = lambda img : scripted_transforms(torch.tensor(img,dtype=self.dtype,device=self.device))
 
@@ -143,9 +141,12 @@ if __name__ == '__main__':
     for image_path in glob(input_path):
 
         image = cv2.imread(image_path)
+        image = cv2.resize(image,(config.CNN_W_IN,config.CNN_H_IN))
+        image = cv2.cvtColor(image,cv2.COLOR_BGR2RGB)
+        tensor = CNN.prep_tensor(image)
 
         time_start = time()
-        bboxes = cnn.predict_bboxes(CNN.prep_tensor(image))
+        bboxes = cnn.predict_bboxes(tensor)
         time_prediction = time()-time_start
 
         image = draw_boxes(image, bboxes, labels=config.LABELS)

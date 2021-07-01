@@ -1,3 +1,4 @@
+from algorithm.iou_tracker import IOU_Tracker
 import cv2
 import numpy as np
 import time
@@ -25,22 +26,38 @@ class Sensor:
     '''
 
     def __init__(self,
-                 streamer,
-                 Tracker_Class,
                  counters_dicts,
+                 output,
+                 COUNTER_FRAMES,
+                 VIDEO_FPS,
                  config):
 
         self.config = config
-        self.streamer = streamer
 
         self.COUNTERS = tuple([Counter(d,config=config) for d in counters_dicts])
         self.LINES = Counter.pack_lines(self.COUNTERS)
 
-        self.tracker = Tracker_Class(sensor=self, config=config)
+        self.tracker = IOU_Tracker(sensor=self, config=config)
 
-        self.counted_infos = []
+        self.output = output
+        self.COUNTER_FRAMES = COUNTER_FRAMES
+        self.VIDEO_FPS = VIDEO_FPS
 
-    def measure(self, acc_dict):
+        self.timestamp_str = "00:00:00"
+
+    def update_counters(self, counters_dicts):
+        '''
+        Do not update if set(labels) dont exactly match
+        '''
+        if set([c['label'] for c in counters_dicts]) != set([c.label for c in self.COUNTERS]):
+            raise KeyError
+
+        for counter in self.COUNTERS:
+            for counter_dict in counters_dicts:
+                if counter.label == counter_dict['label']:
+                    counter.update(counter_dict)
+
+    def measure(self, acc_dict, frame_i):
 
         for track in self.tracker.tracks:
             '''
@@ -53,13 +70,13 @@ class Sensor:
 
                 '''Speed Line Crossing'''
                 if counter_arr[2]: 
-                    track.log_speed_dict[i_c] = self.streamer.frame_i
+                    track.log_speed_dict[i_c] = frame_i
                     # print(track.label_text, " crossed speed line of counter ", i_c)
 
                 '''Enter line Crossing'''
                 if counter_arr[0]:
                     track.log_enter_list += [i_c]
-                    # print(track.label_text, " crossed enter line of counter ", i_c, 'frame_i', self.streamer.frame_i)
+                    # print(track.label_text, " crossed enter line of counter ", i_c, 'frame_i', frame_i)
                 
                 '''Exit line Crossing'''
                 if counter_arr[1]:
@@ -67,9 +84,9 @@ class Sensor:
                     if (i_c in track.log_enter_list) and (i_c not in track.log_exit_list):
                         # print(track.label_text, " being counted by ", i_c)
 
-                        self.do_per_vehicle(track, i_counter=i_c, acc_dict=acc_dict)
+                        self.do_per_vehicle(track, i_counter=i_c, acc_dict=acc_dict, frame_i=frame_i)
 
-    def do_per_vehicle(self, track, i_counter, acc_dict):
+    def do_per_vehicle(self, track, i_counter, acc_dict, frame_i):
 
         '''
         If blocked classes
@@ -81,10 +98,10 @@ class Sensor:
 
         counter = self.COUNTERS[i_counter]
         track.log_exit_list += [i_counter]
-        counter.frames_after_count = self.streamer.COUNTER_FRAMES
+        counter.frames_after_count = self.COUNTER_FRAMES
 
-        frame_i = self.streamer.frame_i
-        timestamp_s = frame_i/self.streamer.VIDEO_FPS
+        frame_i = frame_i
+        timestamp_s = frame_i/self.VIDEO_FPS
 
         '''
         Speed
@@ -94,7 +111,7 @@ class Sensor:
         if is_speed:
             speed_frame_i = track.log_speed_dict[i_counter]
             frames_taken = frame_i - speed_frame_i
-            time_taken_s = frames_taken/self.streamer.VIDEO_FPS
+            time_taken_s = frames_taken/self.VIDEO_FPS
 
             speed_ms1 = counter.speed_distance/time_taken_s
             speed_kmph = round(speed_ms1 * 3600/1000,1)
@@ -110,24 +127,25 @@ class Sensor:
             space_headway_m = 0
         else:
             frames_between_vehicles = frame_i - counter.prev_vehicle_frame_i
-            time_headway_s = frames_between_vehicles/self.streamer.VIDEO_FPS
+            time_headway_s = frames_between_vehicles/self.VIDEO_FPS
             space_headway_m = speed_ms1*time_headway_s if is_speed else 0
 
         '''
         Pack into vehicle dict
         '''       
-        timestamp_str = time.strftime('%H:%M:%S',
+        self.timestamp_str = time.strftime('%H:%M:%S',
                                     time.gmtime(timestamp_s))
-        track.counted_info['type'] = label_text
-        track.counted_info['frame_i'] = frame_i
-        track.counted_info['timestamp'] = timestamp_str
-        track.counted_info['counter'] = counter.label
-        track.counted_info['speed_kmph'] = speed_kmph
-        track.counted_info['prev_vehicle_type'] = counter.prev_vehicle_label_text
-        track.counted_info['time_headway_s'] = round(time_headway_s,2)
-        track.counted_info['space_headway_m'] = round(space_headway_m)
         
-        self.counted_infos += [track.counted_info]
+        track.counted_info["vehicle_class"] = label_text
+        track.counted_info["frame_i"] = frame_i
+        track.counted_info["timestamp"] = self.timestamp_str
+        track.counted_info["counter"] = counter.label
+        track.counted_info["speed_kmph"] = speed_kmph
+        track.counted_info["prev_vehicle_class"] = counter.prev_vehicle_label_text
+        track.counted_info["time_headway_s"] = round(time_headway_s,2)
+        track.counted_info["space_headway_m"] = round(space_headway_m)
+
+        self.output.add_vehicle_info(track.counted_info)
         
         '''
         Accumulate into frame dict

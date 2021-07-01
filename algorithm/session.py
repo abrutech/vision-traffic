@@ -1,0 +1,282 @@
+import time
+import numpy as np
+import threading
+import cv2
+import os
+from . import mail
+import logging
+import pprint
+import copy
+
+from .sensor import Sensor
+from .streamers import Streamer
+from .iou_tracker import IOU_Tracker
+from .output import Output
+from cnn.yolov5 import CNN
+from .drawing import Drawing
+from .profiling import profile
+from .data_dict import Data_Dict
+
+class Session:
+  '''
+  User flow:
+
+  1. Enters email - temp_session created, email sent
+  2. Verifies session_id - temp_session is_verified
+  3. Upload files
+  4. Move from S3 to EFS
+  5. Get thumbnails
+  6. Set classes, interval
+  7. Set counters
+  8. Start - make session permanent, email sheet url
+  9. Get sheets URL
+
+  loop: respond with interval count, full count, back stream
+
+  '''
+  sessions_d = {}
+  done_urls_d = {}
+
+  def __init__ (self, user_email, is_server, config):
+    '''
+    Session ID is unique: 8 letter alphanumeric, 
+      the current millis() in base 36, 
+      broken into 4 letter groups by hyphen
+    eg: KQKI-4RJB
+    '''
+    self.user_email = user_email
+    self.time_s = time.time()
+    self.sid = np.base_repr(round(self.time_s*1000),base=36)
+    self.sid = '-'.join(self.sid[i:i+4] for i in range(0, len(self.sid), 4))
+
+    self.is_server = is_server
+    self.config = config
+
+    '''
+    Send verification email
+    '''
+    mail.send_email_verification(sid=self.sid, user_email=self.user_email, EMAIL_ID=config.EMAIL_ID, PASSWORD=config.PASSWORD)
+
+    self.status = "temp" # temp, verified, running
+    Session.sessions_d[self.sid] = self
+
+    self.stream_paths_d = {}
+    self.classes = None
+    self.interval_mins = None
+
+    self.sensors_d = {}
+    self.cnn = None
+    self.streamers_d = {}
+
+  def copy_from_s3(self, s3_paths_d, s3_client, local_dir):
+    
+    is_valid_d = {}
+    for stream_name, s3_path in s3_paths_d.items():
+        '''
+        Download each file from s3 to ec2, check if videos
+        '''
+        filename = s3_path.split('/')[-1]
+        local_path = local_dir + filename
+        s3_client.download_file("abrutechtest", s3_path, local_path)
+
+        cap = cv2.VideoCapture(local_path)
+
+        if cap is None or not cap.isOpened():
+          cap.release() 
+          is_valid_d[stream_name] = "not_video"
+          os.remove(local_path)
+
+          logging.info(f"Removed invalid video. sid:{self.sid}, stream_name:{stream_name}, s3_path:{s3_path}")
+          continue
+        else:
+          cap.release() 
+          self.stream_paths_d[stream_name] = local_path
+          self.streamers_d[stream_name] = Streamer(label=stream_name,path=local_path,config=self.config)
+
+    return is_valid_d
+
+  def get_thumbnail_paths(self, frames_between, num_thumbnails, width, height, s3_client):
+
+    thumbnails_path_d = {}
+    
+    for stream_name, strem_path in self.stream_paths_d:
+      cap = cv2.VideoCapture(strem_path)
+      frame_i = 0
+      thumbnails_path_d[stream_name] = []
+
+      while(cap.isOpened()):
+          ret, frame = cap.read()
+          if ret:
+              frame_i += 1
+              if not frame_i % (frames_between*num_thumbnails):
+                  break
+              elif not frame_i % frames_between:
+                  frame = cv2.resize(frame, (width,height))
+                  local_path = f"{strem_path}_{frame_i}.jpg"
+                  cv2.imwrite(local_path,frame)
+
+                  s3_path = f"thumbnails/{self.sid}/{stream_name}_{frame_i}.jpg"
+
+                  s3_client.upload_file(local_path, "abrutechtest", s3_path)
+                  thumbnails_path_d[stream_name] += [s3_path]
+
+    return thumbnails_path_d
+
+  def set_counters_config(self, counters_config):
+    if not self.sensors_d:
+      for c in counters_config:
+        stream_label = c['label']
+        counters_dicts = c['counters']
+
+        streamer = self.streamers_d[stream_label]
+
+        output = Output(stream_label= stream_label,
+                        USER_EMAIL= self.user_email,
+                        SESSION_ID= self.sid,
+                        COUNTER_LABELS= [c['label'] for c in counters_dicts],
+                        VEHICLE_LABELS= self.classes,
+                        INTERVAL_FRAMES= streamer.VIDEO_FPS * self.interval_mins * 60,
+                        INTERVAL_MINS= self.interval_mins,
+                        TRACKING_FPS= streamer.TRACKING_FPS,
+                        config=self.config)
+
+        self.sensors_d[stream_label] = Sensor(counters_dicts = counters_dicts,
+                                              output=output,
+                                              COUNTER_FRAMES=streamer.COUNTER_FRAMES,
+                                              VIDEO_FPS=streamer.VIDEO_FPS,
+                                              config=self.config)
+        logging.info(f"URL: {stream_label}: {output.url}")
+      
+      self.labels_sc = {s:[counter.label for counter in self.sensors_d[s].COUNTERS] for s in self.streamers_d.keys()}
+
+      return 'OK'
+    
+    else:
+      try:
+        for c in counters_config:
+          stream_label = c['label']
+          counters_dicts = counters_config['counters']
+          self.sensors_d[stream_label].update_counters(counters_dicts)
+
+      except KeyError:
+        return "Error: Can only update the points & speed distance"
+      except Exception as e:
+        logging.critical(str(e))
+        return "Error: " + str(e)
+
+  def run(self):
+
+    self.cnn = CNN(self.config)
+
+    info_frame = Data_Dict(labels_sc=self.labels_sc, class_labels=self.classes)
+    self.info_interval = Data_Dict(labels_sc=self.labels_sc, class_labels=self.classes)
+    self.info_all_time = Data_Dict(labels_sc=self.labels_sc, class_labels=self.classes)
+
+    filenames_str = ','.join([streamer.FILENAME for streamer in self.streamers_d.values()])
+    self.urls_str = ""
+    for s, sensor in self.sensors_d.items():
+      self.urls_str += f"\n{s}: {sensor.output.url}" 
+
+    mail.send_email_start(
+      sid=self.sid,
+      user_email=self.user_email,
+      filenames_str=filenames_str,
+      urls_str=self.urls_str,
+      EMAIL_ID=self.config.EMAIL_ID,
+      PASSWORD=self.config.PASSWORD)
+    
+    '''
+    For stream
+    '''
+    for s in self.stream_paths_d:
+      logging.info(f"Starting new stream: {self.streamers_d[s]}")
+      self.visual_out = {
+        'frame' : None,
+        'bboxes' : None, 
+        'tracks' : None, 
+        'counters' : None,
+        'stream_label': s,
+        'video_writer': self.sensors_d[s].output.video_writer,
+        'config' : self.config }
+
+      '''
+      For Frame
+      '''
+      while True:
+
+        frame_i, tensor, frame = self.streamers_d[s].get_frame()
+        if frame_i is None:
+          break
+
+        bboxes = self.cnn.predict_bboxes(tensor)
+
+        self.sensors_d[s].tracker.track(bboxes=bboxes)
+        info_frame.reset()
+
+        self.sensors_d[s].measure(acc_dict=info_frame.d[s], frame_i=frame_i)
+
+        '''
+        Accumulate counts
+        '''
+        print(frame_i, self.sensors_d[s].output.INTERVAL_FRAMES)
+        if not frame_i % self.sensors_d[s].output.INTERVAL_FRAMES:
+          self.sensors_d[s].output.send_interval_info(self.info_interval.avg[s], self.sensors_d[s].timestamp_str)
+          self.info_interval.d[s] = copy.deepcopy(self.info_interval.sum_template[s])
+
+        self.info_all_time += info_frame
+        self.info_interval += info_frame  
+
+        self.visual_out['frame'] = frame
+        self.visual_out['bboxes'] = bboxes
+        self.visual_out['tracks'] = self.sensors_d[s].tracker.tracks
+        self.visual_out['counters'] = self.sensors_d[s].COUNTERS
+        self.visual_out['save_count'] = self.sensors_d[s].output.save_count
+
+        if __debug__:
+          pprint.pprint(self.info_all_time.zeroless)
+
+          Drawing.visual_debug(**self.visual_out)
+          self.sensors_d[s].output.save_count += 1
+    
+    '''
+    Done - Cleanup
+    '''
+    for stream_label, sensor in self.sensors_d.items():
+      sensor.output.add_vehicle_info(flush=True)
+      sensor.output.send_interval_info(self.info_interval.avg[stream_label], sensor.timestamp_str)
+
+    mail.send_email_complete(
+      sid=self.sid,
+      user_email=self.user_email,
+      urls_str=self.urls_str,
+      EMAIL_ID=self.config.EMAIL_ID,
+      PASSWORD=self.config.PASSWORD)
+
+    del Session.sessions_d[self.sid]
+
+  def __del__(self):
+    if self.is_server:
+      ''' Delete video files when session is deleted '''
+      for path in self.stream_paths_d.values():
+        os.remove(path)
+
+    Session.done_urls_d[self.sid] = {s:sensor.output.url for s,sensor in self.sensors_d.items()}
+
+
+  @staticmethod
+  def clean_temp_loop():
+    while True:
+      now = time.time()
+      for sid, session in Session.sessions_d.items():
+        if session.status != "running":
+          if now - session.time_s > 3*60*60: # 3 hours
+            del Session.sessions_d[sid]
+            logging.info(f"Deleted stale session. sid:{sid}, status:{session.status}")
+      time.sleep(30*60) # every 30 mins
+
+  @staticmethod
+  def start_clean_temp():
+    threading.Thread(
+      target=Session.clean_temp_loop,
+      daemon=True
+    ).start()

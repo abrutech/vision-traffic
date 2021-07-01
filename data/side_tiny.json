@@ -1,7 +1,6 @@
 [
   {
     "label": "side_tiny",
-    "path": "data/video_input/side_tiny.mp4",
     "counters": [
       {
         "label": "left",

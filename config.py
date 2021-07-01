@@ -23,7 +23,6 @@ class Config():
         '''
         CONFIG OPERATION
         '''
-        self.TEST_DICT_PATH = 'data/side.json'
         self.LOG_PATH = 'data/log/'
 
         '''
@@ -32,7 +31,7 @@ class Config():
         self.AWS_ACCESS_KEY_ID = "AKIASJAAQWS2GQQNXQH6"
         self.AWS_SECRET_ACCESS_KEY = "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"
         self.AWS_REGION = "ap-northeast-1"
-        self.USER_UPLOAD_PATH = "data/video_input/uploads/"
+        self.USER_UPLOAD_PATH = "data/video_input/user/"
 
         '''
         CONFIG VISUAL DEBUGGING
@@ -41,7 +40,7 @@ class Config():
         self.LINE_THICKNESS = int(max([self.WH_SHOW[1]/500, 2]))
 
         self.START_FRAME_I = 0
-        self.SHOW_TRACKING = True
+        self.SHOW_TRACKING = False
         self.SAVE_TRACKING_VIDEO = True
         self.SAVE_TRACKING_FRAMES = True
         self.SHOW_TRACK = True
@@ -121,6 +120,15 @@ class Config():
         self.MIN_TOTAL_MEASURE = 5  # vehicles per minute
 
         '''
-        CONFIG COUNTING
+        CONFIG OUT BOOK
         '''
-        self.COUNT_RESET_MINUTES = 15
+        self.SHEETS_FOLDER_ID = '1kNwsLTlujtjTQpXpLu_vnW0O29LbE9un'
+        self.SHEETS_CREDS_PATH = "data/config/google_sheets.json"
+        self.VEHICLE_ROW_BUFFER = 2
+
+        '''
+        CONFIG EMAIL
+        '''
+        self.EMAIL_ID = "abrutech.drive@gmail.com"
+        self.PASSWORD = "@bRuTeCh"
+        self.AUTH_EMAILS_PATH = "data/config/auth_emails.json"

@@ -15,16 +15,18 @@ class Counter:
         self.prev_vehicle_label_text = ''
         self.prev_vehicle_frame_i = 0
 
-        '''
-        Timing
-        '''
-        self.group_label = group_label
+        self.group_label = group_label # timing
         self.config = config
 
+        self.label = counter_dict['label']
+        self.update(counter_dict)
+
+        self.frames_after_count = 0
+
+    def update(self, counter_dict):
         '''
         Parse JSON as packed by react frontend
         '''
-        self.label = counter_dict['label']
         self.is_speed = counter_dict['is_speed']
 
         self.count_line = np.array([
@@ -42,8 +44,6 @@ class Counter:
         else:
             self.speed_line = np.zeros((2,2))
             self.speed_distance = None
-
-        self.frames_after_count = 0
 
     @staticmethod
     def pack_lines(counters):
