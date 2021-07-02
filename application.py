@@ -258,30 +258,48 @@ def get_data_dict():
         logging.critical(e_str)
         return e_str
 
-# def make_tracking_frame():
-#     while True:
-#         while app.data['visual']['frame'] is None:
-#             pass
+def yield_tracking_frame(sid,wh,quality,filetype):
+    while True:
+        try:
+            visual_out = app.sessions_d[sid].visual_out
 
-#         frame = Drawing.draw_all(frame=app.data['visual']['frame'],
-#                                 bboxes=app.data['visual']['bboxes'],
-#                                 tracks=app.data['visual']['streamer'].sensor.tracker.tracks,
-#                                 counters=app.data['visual']['streamer'].sensor.COUNTERS,
-#                                 config=config)
-#         result, encimg = cv2.imencode('.webp', frame, [int(cv2.IMWRITE_WEBP_QUALITY), 5])
+            if visual_out['frame'] is not None:
+                frame = Drawing.draw_all(frame=visual_out['frame'],
+                                        bboxes=visual_out['bboxes'],
+                                        tracks=visual_out['tracks'],
+                                        counters=visual_out['counters'],
+                                        size_wh=np.array(wh),
+                                        config=visual_out['config'])
+                cv2_filetype_q = int(getattr(cv2,f'IMWRITE_{filetype.upper()}_QUALITY'))
+                result, encimg = cv2.imencode(f'.{filetype}', frame, [cv2_filetype_q, quality])
 
-#         response = (b'--frame\r\n'
-#                     b'Content-Type: image/webp\r\n'
-#                     b'Content-Length: ' + str(len(encimg)).encode() + b'\r\n'
-#                     b'\r\n'+ bytearray(encimg) + b'\r\n')
-        
-#         app.data['visual']['frame'] = None
+                response = (b'--frame\r\n'
+                            b'Content-Type: image/' + filetype.encode() + b'\r\n'
+                            b'Content-Length: ' + str(len(encimg)).encode() + b'\r\n'
+                            b'\r\n'+ bytearray(encimg) + b'\r\n')
+                
+                visual_out['frame'] = None
+                yield response
+        except KeyError:
+            pass
 
-#         yield response
+@app.route('/api/v1/get_tracking_frame', methods=['GET'])
+def get_tracking_frame():
+    try:
+        sid = flask.request.args.get('sid')
+        wh = int(flask.request.args.get('w')), int(flask.request.args.get('h'))
+        quality = int(flask.request.args.get('quality'))
+        filetype = flask.request.args.get('filetype')
 
-# @app.route('/api/v1/get_tracking_frame', methods=['GET'])
-# def get_tracking_frame():
-#     return flask.Response(make_tracking_frame(), mimetype='multipart/x-mixed-replace; boundary=frame')
+        if sid in app.sessions_d and app.sessions_d[sid].status=='running':
+            response = yield_tracking_frame(sid=sid,wh=wh,quality=quality,filetype=filetype)
+            return flask.Response(response, mimetype='multipart/x-mixed-replace; boundary=frame')
+        else:
+            return "invalid sid"
+    except Exception as e:
+        e_str = f"Error: \n\n{e} \n\n{traceback.format_exc()}"
+        logging.critical(e_str)
+        return e_str
 
 if __name__ == "__main__":
 

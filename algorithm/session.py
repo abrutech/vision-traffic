@@ -69,6 +69,8 @@ class Session:
     self.cnn = None
     self.streamers_d = {}
 
+    self.visual_out = {'frame':None, 'bboxes':None, 'tracks':None, 'counters':None, 'stream_label':None, 'video_writer': None, 'config' : None }
+
   def copy_from_s3(self, s3_paths_d, s3_client, local_dir):
     
     is_valid_d = {}
@@ -195,14 +197,9 @@ class Session:
     '''
     for s in self.stream_paths_d:
       logging.info(f"Starting new stream: {s}")
-      self.visual_out = {
-        'frame' : None,
-        'bboxes' : None, 
-        'tracks' : None, 
-        'counters' : None,
-        'stream_label': s,
-        'video_writer': self.sensors_d[s].output.video_writer,
-        'config' : self.config }
+      self.visual_out['stream_label']=s
+      self.visual_out['video_writer']=self.sensors_d[s].output.video_writer
+      self.visual_out['config']=self.config
 
       '''
       For Frame

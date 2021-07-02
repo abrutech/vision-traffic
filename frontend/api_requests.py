@@ -3,14 +3,13 @@ import json
 import time
 import boto3
 
+PUBLIC_IP = "18.183.155.134"
+
 AWS_ACCESS_KEY_ID = "AKIASJAAQWS2GQQNXQH6"
 AWS_SECRET_ACCESS_KEY = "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"
 AWS_REGION = "ap-northeast-1"
 USER_UPLOAD_PATH = "data/video_input/user/"
 CLASSES = ['MCL', 'TWL', 'CAR', 'VAN', 'MBU', 'LBU', 'LGV', 'MG1', 'MG2', 'HG3', 'AG3', 'AG4', 'AG5']
-
-PUBLIC_IP = "18.181.83.10"
-# PUBLIC_IP = "120.0.0.1"
 filename = 'side_tiny.mp4'
 
 '''
@@ -128,6 +127,14 @@ r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/start", data=sid)
 print(r.text)
 
 time.sleep(5)
+
+'''
+Get Back Stream (anytime)
+'''
+html = f'<html><body><img src="http://{PUBLIC_IP}:5000/api/v1/get_tracking_frame?sid={sid}&w=640&h=320&quality=8&filetype=webp"></body></html>'
+with open("back_stream.html", "w") as f:
+  f.write(html)
+print("\n\nOpen back_stream.html to see the stream")
 
 '''
 Get Counting Classes (Anytime)

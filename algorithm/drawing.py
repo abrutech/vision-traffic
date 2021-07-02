@@ -32,6 +32,7 @@ class Drawing:
                                 bboxes=bboxes,
                                 tracks=tracks,
                                 counters=counters,
+                                size_wh=config.WH_SHOW,
                                 config=config)
 
         if config.SAVE_TRACKING_FRAMES:
@@ -51,29 +52,32 @@ class Drawing:
                  bboxes,
                  tracks,
                  counters,
+                 size_wh,
                  config):
 
-        frame = cv2.resize(frame, tuple(config.WH_SHOW))
+        frame = cv2.resize(frame, tuple(size_wh))
 
-        frame = Drawing.draw_tracking_region(frame=frame,config=config)
+        frame = Drawing.draw_tracking_region(frame=frame,size_wh=size_wh,config=config)
 
-        frame = Drawing.draw_counters(frame=frame, counters=counters,config=config)
+        frame = Drawing.draw_counters(frame=frame, counters=counters,size_wh=size_wh,config=config)
 
         frame = Drawing.draw_tracking(frame=frame,
                                       tracks=tracks,
+                                      size_wh=size_wh,
                                       config=config)
 
         if config.SHOW_DETECTIONS:
             frame = Drawing.draw_detections(frame=frame,
                                             bboxes=bboxes,
+                                            size_wh=size_wh,
                                             config=config)
 
-        frame = Drawing.draw_counted_boxes(frame=frame,tracks=tracks,config=config)
+        frame = Drawing.draw_counted_boxes(frame=frame,tracks=tracks,size_wh=size_wh,config=config)
 
         return frame
 
     @staticmethod
-    def draw_counters(frame, counters, config):
+    def draw_counters(frame, counters, size_wh, config):
 
         def get_triangle(p1, p2, size):
             pc = (np.array(p2) + np.array(p1))/2
@@ -116,18 +120,19 @@ class Drawing:
                 color_speed_line = config.COLOR_SPEED_LINE
                 thickness = config.LINE_THICKNESS*2
 
-            frame = draw_counter_line(frame, counter.count_line, config.WH_SHOW, color_count_line, thickness)
-            frame = draw_counter_line(frame, counter.exit_line,  config.WH_SHOW, color_exit_line,  thickness)
+            frame = draw_counter_line(frame, counter.count_line, size_wh, color_count_line, thickness)
+            frame = draw_counter_line(frame, counter.exit_line,  size_wh, color_exit_line,  thickness)
             
             if counter.is_speed:
-                frame = draw_counter_line(frame, counter.speed_line, config.WH_SHOW, color_speed_line, thickness)
+                frame = draw_counter_line(frame, counter.speed_line, size_wh, color_speed_line, thickness)
 
         return frame
 
     @staticmethod
-    def draw_tracking_region(frame,config):
-        p1 = tuple(np.int32(config.TRACKING_REIGION[0]*config.WH_SHOW))
-        p2 = tuple(np.int32(config.TRACKING_REIGION[1]*config.WH_SHOW))
+    def draw_tracking_region(frame,size_wh,config):
+
+        p1 = tuple(np.int32(config.TRACKING_REIGION[0]*size_wh))
+        p2 = tuple(np.int32(config.TRACKING_REIGION[1]*size_wh))
 
         frame = cv2.rectangle(frame,p1,p2,(0,0,0), config.LINE_THICKNESS)
 
@@ -135,7 +140,7 @@ class Drawing:
 
 
     @staticmethod
-    def draw_counted_boxes(frame,tracks,config):
+    def draw_counted_boxes(frame,tracks,size_wh,config):
         for track in tracks:
             if len(track.log_exit_list):
                 info = track.counted_info
@@ -149,14 +154,14 @@ class Drawing:
                 
                 Drawing.draw_bbox(frame,
                                     bbox=track.bbox,
-                                    im_wh = config.WH_SHOW,
+                                    im_wh = size_wh,
                                     color=config.COLOR_BBOX_COUNTED,
                                     thickness=config.LINE_THICKNESS,
                                     text=text)
         return frame
 
     @staticmethod
-    def draw_tracking(frame, tracks, config):
+    def draw_tracking(frame, tracks, size_wh, config):
         for track in tracks:
             if len(track.archive):
                 if config.SHOW_TRACK:
@@ -164,7 +169,7 @@ class Drawing:
                     if config.SHOW_BBOX_PREDICTED:
                         Drawing.draw_bbox(frame,
                                         bbox=track.predicted_bbox,
-                                        im_wh = config.WH_SHOW,
+                                        im_wh = size_wh,
                                         color=config.COLOR_BBOX_PREDICTED,
                                         thickness=config.LINE_THICKNESS)
 
@@ -175,7 +180,7 @@ class Drawing:
                         COLOR_TRACK = config.COLOR_TRACK
                         thickness = 2
 
-                    points = (np.array(track.archive)*config.WH_SHOW).astype(np.int32)
+                    points = (np.array(track.archive)*size_wh).astype(np.int32)
                     points = np.expand_dims(points,1)
 
                     frame = cv2.polylines(frame, pts=[points], isClosed=False, color=COLOR_TRACK, thickness=thickness, lineType=cv2.LINE_AA)
@@ -183,13 +188,13 @@ class Drawing:
         return frame
 
     @staticmethod
-    def draw_detections(frame, bboxes, config):
+    def draw_detections(frame, bboxes, size_wh, config):
         for bbox in bboxes:
             text = f"{config.LABELS[bbox.label_i].split(':')[0]} {bbox.conf:.2f}"
 
             Drawing.draw_bbox(frame,
                               bbox=bbox,
-                              im_wh = config.WH_SHOW,
+                              im_wh = size_wh,
                               color=config.COLOR_BBOX_DETECTED,
                               text=text,
                               thickness=config.LINE_THICKNESS)
