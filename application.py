@@ -183,9 +183,13 @@ def set_count_config():
     try:
         req_dict = json.loads(flask.request.data.decode("UTF-8"))
         sid = req_dict['sid']
-        app.sessions_d[sid].interval_mins = req_dict['interval_mins']
-        app.sessions_d[sid].classes = req_dict['classes']
-        return "OK"
+
+        if app.sessions_d[sid].status == 'running':
+            return "cannot set classes & interval when session is running"
+        else:
+            app.sessions_d[sid].interval_mins = req_dict['interval_mins']
+            app.sessions_d[sid].classes = req_dict['classes']
+            return "OK"
     except KeyError:
         return "Invalid format. Eg: d = {'sid':sid,'interval_mins':15,'classes': ['TWL','PER']}"
     except Exception as e:
@@ -198,8 +202,12 @@ def set_counters_config():
     try:
         req_dict = json.loads(flask.request.data.decode("UTF-8"))
         sid = req_dict['sid']
-        app.sessions_d[sid].set_counters_config(req_dict['streams'])
-        return "OK"
+        
+        if app.sessions_d[sid].classes is None:
+            return "classes must be set before counters"
+        else:
+            app.sessions_d[sid].set_counters_config(req_dict['streams'])
+            return "OK"
     except KeyError:
         return "Invalid format. See side.json"
     except Exception as e:
@@ -258,7 +266,7 @@ def get_data_dict():
         logging.critical(e_str)
         return e_str
 
-def yield_tracking_frame(sid,wh,quality,filetype):
+def yield_tracking_frame(sid,wh,line_thickness,quality,filetype):
     while True:
         try:
             visual_out = app.sessions_d[sid].visual_out
@@ -269,6 +277,7 @@ def yield_tracking_frame(sid,wh,quality,filetype):
                                         tracks=visual_out['tracks'],
                                         counters=visual_out['counters'],
                                         size_wh=np.array(wh),
+                                        line_thickness=line_thickness,
                                         config=visual_out['config'])
                 cv2_filetype_q = int(getattr(cv2,f'IMWRITE_{filetype.upper()}_QUALITY'))
                 result, encimg = cv2.imencode(f'.{filetype}', frame, [cv2_filetype_q, quality])
@@ -288,11 +297,12 @@ def get_tracking_frame():
     try:
         sid = flask.request.args.get('sid')
         wh = int(flask.request.args.get('w')), int(flask.request.args.get('h'))
+        line_thickness = int(flask.request.args.get('line_thickness'))
         quality = int(flask.request.args.get('quality'))
         filetype = flask.request.args.get('filetype')
 
         if sid in app.sessions_d and app.sessions_d[sid].status=='running':
-            response = yield_tracking_frame(sid=sid,wh=wh,quality=quality,filetype=filetype)
+            response = yield_tracking_frame(sid=sid,wh=wh,line_thickness=line_thickness,quality=quality,filetype=filetype)
             return flask.Response(response, mimetype='multipart/x-mixed-replace; boundary=frame')
         else:
             return "invalid sid"
@@ -332,37 +342,41 @@ if __name__ == "__main__":
         local_path = f'data/video_input/{stream_name}.mp4'
         counters_dicts = json.load(open(f'data/{stream_name}.json','r'))
 
-        '''
-        1. Create session 
-        '''
-        email = input("Enter your email, (default:aba's): ")
-        if email == '':
-            email = 'abarajithan07@gmail.com'
+        # '''
+        # 1. Create session 
+        # '''
+        # email = input("Enter your email, (default:aba's): ")
+        # if email == '':
+        #     email = 'abarajithan07@gmail.com'
         
-        auth_emails = json.load(open(config.AUTH_EMAILS_PATH,'r'))
+        # auth_emails = json.load(open(config.AUTH_EMAILS_PATH,'r'))
 
-        if email in auth_emails:
-            session = Session(user_email=email, is_server=args.is_server, config=config)
-            print("New session created: ", session.sid)
-        else:
-            print("Email not in list")
-            exit()
+        # if email in auth_emails:
+        #     session = Session(user_email=email, is_server=args.is_server, config=config)
+        #     print("New session created: ", session.sid)
+        # else:
+        #     print("Email not in list")
+        #     exit()
 
-        '''
-        2. Verify email
-        '''
-        sid = input("Enter sid from email: ")
+        # '''
+        # 2. Verify email
+        # '''
+        # sid = input("Enter sid from email: ")
 
-        if sid in app.sessions_d:
-            session = app.sessions_d[sid]
-            if session.status == "temp":
-                session.status = "verified"
+        # if sid in app.sessions_d:
+        #     session = app.sessions_d[sid]
+        #     if session.status == "temp":
+        #         session.status = "verified"
             
-            print(sid, session.status)
-        else:
-            print('Invalid SID')
-            exit()
+        #     print(sid, session.status)
+        # else:
+        #     print('Invalid SID')
+        #     exit()
         
+        session = Session(user_email="abarajithan79@gmail.com", is_server=args.is_server, config=config)
+        sid = session.sid
+        session.status = "verified"
+
         '''
         4. Simulate copy from S3
         '''

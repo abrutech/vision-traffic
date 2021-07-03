@@ -89,25 +89,14 @@ class Config():
         '''
         CONFIG TRACKING
         '''
-        self.UNTRACKED_CLASSES = [15]
         self.TRACKING_FPS_APPROX = 24 # must be a multiple of detection_fps
         self.START_TRACK_OFFSET = 1/20
         self.IOU_TRACKING_THRESHOLD = self.CNN_CONF_THRES
         self.START_TRACK_THRESHOLD = 0.3
         self.MOVE_RATIO_THRESHOLD = 0.005
         self.REMOVE_AFTER_FRAMES = 3
-        self.MISSED_BBOX_ENLARGE_FACTOR = 1.5
-        self.SPEED_FACTOR_X = 1
-        self.SPEED_FACTOR_Y = 1.5
         self.TRACKING_REIGION = np.array([[0,0],[1,1]])
         self.TRACK_ALPHA = 0.01 # smaller the smoother
-
-        '''
-        CONFIG MAPPING
-        '''
-        self.PIXELS_PER_METER = 100
-        self.NUM_LAST_FRAMES_SPEED = 10
-        self.COUNT_DIR_CHECK_POINT = [0.5, 7/8, 1]
 
         '''
         CONFIG GREEN TIME GENERATION

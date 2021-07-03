@@ -18,9 +18,9 @@ __status__ = "Research"
 
 
 class IOU_Tracker:
-    def __init__(self, sensor, config):
+    def __init__(self, classes_i, config):
         self.tracks = []
-        self.sensor = sensor
+        self.classes_i = classes_i
         self.config = config
 
     def track(self, bboxes):
@@ -74,6 +74,12 @@ class IOU_Tracker:
         for i, bbox in enumerate(bboxes):
             logging.debug(f"Detected---------{i}------{self.config.LABELS[bbox.label_i]}, " +
                           f"{bbox.conf:.2f}, ymax = {bbox.two_points[1,1]:.2f}, xmax = {bbox.two_points[1,0]:.2f}")
+            
+            '''
+            Create tracks only for countable classes
+            '''
+            if bbox.label_i not in self.classes_i:
+                continue
 
             '''
             Box should have high confidence

@@ -28,6 +28,7 @@ class Sensor:
     def __init__(self,
                  counters_dicts,
                  output,
+                 classes_i,
                  COUNTER_FRAMES,
                  VIDEO_FPS,
                  config):
@@ -37,7 +38,7 @@ class Sensor:
         self.COUNTERS = tuple([Counter(d,config=config) for d in counters_dicts])
         self.LINES = Counter.pack_lines(self.COUNTERS)
 
-        self.tracker = IOU_Tracker(sensor=self, config=config)
+        self.tracker = IOU_Tracker(classes_i=classes_i, config=config)
 
         self.output = output
         self.COUNTER_FRAMES = COUNTER_FRAMES
@@ -89,13 +90,7 @@ class Sensor:
 
     def do_per_vehicle(self, track, i_counter, acc_dict, frame_i):
 
-        '''
-        If blocked classes
-        '''
-        if track.label_i in self.config.UNTRACKED_CLASSES:
-            return
-        else:
-            label_text = track.label_text
+        label_text = track.label_text
 
         counter = self.COUNTERS[i_counter]
         track.log_exit_list += [i_counter]

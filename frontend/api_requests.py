@@ -4,6 +4,7 @@ import time
 import boto3
 
 PUBLIC_IP = "18.183.155.134"
+# PUBLIC_IP = "127.0.0.1"
 
 AWS_ACCESS_KEY_ID = "AKIASJAAQWS2GQQNXQH6"
 AWS_SECRET_ACCESS_KEY = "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"
@@ -97,7 +98,7 @@ except:
   print("Error received: ", r.text)
 
 '''
-6. Send count config
+6. Send count config (classes & interval only) - classes must be set before counters
 '''
 input("\n\n6. Press any key to SET COUNT CONFIG")
 d = {
@@ -110,7 +111,7 @@ r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/set_count_config", json=d)
 print("Received: ", r.text)
 
 '''
-7. Send streams config
+7. Send streams config (counters)
 '''
 input("\n\n7. Press any key to SET COUNTERS CONFIG")
 streams_list = json.load(open("../data/side_tiny.json", "r"))
@@ -131,7 +132,7 @@ time.sleep(5)
 '''
 Get Back Stream (anytime)
 '''
-html = f'<html><body><img src="http://{PUBLIC_IP}:5000/api/v1/get_tracking_frame?sid={sid}&w=640&h=320&quality=8&filetype=webp"></body></html>'
+html = f'<html><body><img src="http://{PUBLIC_IP}:5000/api/v1/get_tracking_frame?sid={sid}&w=640&h=320&line_thickness=2&quality=8&filetype=webp"></body></html>'
 with open("back_stream.html", "w") as f:
   f.write(html)
 print("\n\nOpen back_stream.html to see the stream")

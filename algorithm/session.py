@@ -8,6 +8,7 @@ import logging
 import pprint
 import copy
 import traceback
+import gc
 
 from .sensor import Sensor
 from .streamers import Streamer
@@ -63,6 +64,7 @@ class Session:
 
     self.stream_paths_d = {}
     self.classes = None
+    self.classes_i = None
     self.interval_mins = None
 
     self.sensors_d = {}
@@ -127,7 +129,12 @@ class Session:
     return thumbnails_path_d
 
   def set_counters_config(self, counters_config):
+
     if not self.sensors_d:
+      
+      ''' Classes should be set before counters '''
+      self.classes_i = [i for i, label in enumerate(self.config.LABELS) if label in self.classes]
+
       for c in counters_config:
         stream_label = c['label']
         counters_dicts = c['counters']
@@ -146,6 +153,7 @@ class Session:
 
         self.sensors_d[stream_label] = Sensor(counters_dicts = counters_dicts,
                                               output=output,
+                                              classes_i=self.classes_i,
                                               COUNTER_FRAMES=streamer.COUNTER_FRAMES,
                                               VIDEO_FPS=streamer.VIDEO_FPS,
                                               config=self.config)
@@ -263,6 +271,7 @@ class Session:
     logging.info(f"Session completed: {self.sid}")
     logging.info(Session.done_urls_d)
     del Session.sessions_d[self.sid]
+    gc.collect()
 
   @profile
   def profiled_run(self):
@@ -277,6 +286,7 @@ class Session:
         if session.status != "running":
           if now - session.time_s > 3*60*60: # 3 hours
             del Session.sessions_d[sid]
+            gc.collect()
             logging.info(f"Deleted stale session. sid:{sid}, status:{session.status}")
       time.sleep(30*60) # every 30 mins
 
