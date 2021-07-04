@@ -88,63 +88,80 @@ Callback Function
 def echo():
     return flask.request.data.decode("UTF-8")
 
-@app.route('/api/v1/get_classes', methods=['POST'])
-def get_classes():
-    req = flask.request.data.decode("UTF-8")
-
-    if req == 'all':
-        return {'classes': config.LABELS}
-    elif req in app.sessions_d:
-        if app.sessions_d[req].classes is None:
-            return "not started"
+@app.route('/api/v1/get_classes/<sid>', methods=['GET'])
+def get_classes(sid):
+    try:
+        if sid == 'all':
+            return {'classes': config.LABELS}
+        elif sid in app.sessions_d:
+            if app.sessions_d[sid].classes is None:
+                return "not started"
+            else:
+                return {'classes': app.sessions_d[sid].classes}
         else:
-            return {'classes': app.sessions_d[req].classes}
-    else:
-        return "invalid sid"
+            return "invalid sid"
+    except Exception as e:
+        e_str = f"Error: \n\n{e} \n\n{traceback.format_exc()}"
+        logging.critical(e_str)
+        return e_str
 
 @app.route("/api/v1/new_session", methods=["POST"])
 def new_session():
-    email = flask.request.data.decode("UTF-8")
-    
-    auth_emails = json.load(open(config.AUTH_EMAILS_PATH,'r'))
+    try:
+        email = flask.request.data.decode("UTF-8")
+        
+        auth_emails = json.load(open(config.AUTH_EMAILS_PATH,'r'))
 
-    if email in auth_emails:
-        session = Session(user_email=email, is_server=args.is_server, config=config)
-        return session.sid
-    else:
-        return "invalid_email"
+        if email in auth_emails:
+            session = Session(user_email=email, is_server=args.is_server, config=config)
+            return session.sid
+        else:
+            return "invalid_email"
+    except Exception as e:
+        e_str = f"Error: \n\n{e} \n\n{traceback.format_exc()}"
+        logging.critical(e_str)
+        return e_str
 
-@app.route("/api/v1/verify_sid", methods=["POST"])
-def verify_sid():
-    sid = flask.request.data.decode("UTF-8")
-    if sid in app.sessions_d:
-        session = app.sessions_d[sid]
-        if session.status == "temp":
-            session.status = "verified"
-        return session.status
-    else:
-        return "invalid_sid"
+@app.route("/api/v1/verify_sid/<sid>", methods=["POST"])
+def verify_sid(sid):
+    try:
+        print(sid,app.sessions_d)
+        print(app.sessions_d[sid].status)
+        if sid in app.sessions_d:
+            session = app.sessions_d[sid]
+            if session.status == "temp":
+                session.status = "verified"
+                return "OK"
+            else:
+                return session.status
+        else:
+            return "invalid_sid"
+    except Exception as e:
+        e_str = f"Error: \n\n{e} \n\n{traceback.format_exc()}"
+        logging.critical(e_str)
+        return e_str
 
-@app.route("/api/v1/check_session_status", methods=["POST"])
-def check_session_status():
-    logging.info(app.done_urls_d)
-    sid = flask.request.data.decode("UTF-8")
-    if sid in app.sessions_d:
-        return app.sessions_d[sid].status
-    elif sid in app.done_urls_d:
-        return "finished"
-    else:
-        return "invalid_sid"
+@app.route("/api/v1/get_session_status/<sid>", methods=["GET"])
+def get_session_status(sid):
+    try:
+        if sid in app.sessions_d:
+            return app.sessions_d[sid].status
+        elif sid in app.done_urls_d:
+            return "finished"
+        else:
+            return "invalid_sid"
+    except Exception as e:
+        e_str = f"Error: \n\n{e} \n\n{traceback.format_exc()}"
+        logging.critical(e_str)
+        return e_str
 
-@app.route("/api/v1/copy_from_s3", methods=["POST"])
-def copy_from_s3():
+@app.route("/api/v1/copy_from_s3/<sid>", methods=["POST"])
+def copy_from_s3(sid):
     try:
         req_dict =  json.loads(flask.request.data.decode("UTF-8"))
 
-        sid = req_dict['sid']
-
         return app.sessions_d[sid].copy_from_s3(
-            s3_paths_d = req_dict['s3_paths'],
+            s3_paths_d = req_dict,
             local_dir=config.USER_UPLOAD_PATH,
             s3_client=app.s3_client)
         # returns validity of each stream
@@ -155,18 +172,14 @@ def copy_from_s3():
         logging.critical(e_str)
         return e_str
 
-@app.route("/api/v1/get_thumbnail_paths", methods=["POST"])
-def get_thumbnails():
+@app.route("/api/v1/get_thumbnail_paths/<sid>", methods=["GET"])
+def get_thumbnails(sid):
     try:
-        req_dict =  json.loads(flask.request.data.decode("UTF-8"))
-
-        sid = req_dict['sid']
-
         return app.sessions_d[sid].get_thumbnail_paths(
-            frames_between=req_dict['frames_between'], 
-            num_thumbnails=req_dict['num_thumbnails'], 
-            width=req_dict['width'], 
-            height=req_dict['height'], 
+            frames_between=int(flask.request.args.get('frames_between')), 
+            num_thumbnails=int(flask.request.args.get('num_thumbnails')), 
+            width=int(flask.request.args.get('width')), 
+            height=int(flask.request.args.get('height')), 
             s3_client=app.s3_client)
         # returns dicts with s3_paths
     except KeyError:
@@ -178,11 +191,10 @@ def get_thumbnails():
         logging.critical(e_str)
         return e_str
 
-@app.route("/api/v1/set_count_config", methods=["POST"])
-def set_count_config():
+@app.route("/api/v1/set_count_config/<sid>", methods=["POST"])
+def set_count_config(sid):
     try:
         req_dict = json.loads(flask.request.data.decode("UTF-8"))
-        sid = req_dict['sid']
 
         if app.sessions_d[sid].status == 'running':
             return "cannot set classes & interval when session is running"
@@ -197,16 +209,15 @@ def set_count_config():
         logging.critical(e_str)
         return e_str
 
-@app.route("/api/v1/set_counters_config", methods=["POST"])
-def set_counters_config():
+@app.route("/api/v1/set_counters_config/<sid>", methods=["POST"])
+def set_counters_config(sid):
     try:
-        req_dict = json.loads(flask.request.data.decode("UTF-8"))
-        sid = req_dict['sid']
+        streams = json.loads(flask.request.data.decode("UTF-8"))
         
         if app.sessions_d[sid].classes is None:
             return "classes must be set before counters"
         else:
-            app.sessions_d[sid].set_counters_config(req_dict['streams'])
+            app.sessions_d[sid].set_counters_config(streams)
             return "OK"
     except KeyError:
         return "Invalid format. See side.json"
@@ -215,9 +226,8 @@ def set_counters_config():
         logging.critical(e_str)
         return e_str
 
-@app.route("/api/v1/start", methods=["POST"])
-def start():
-    sid = flask.request.data.decode("UTF-8")
+@app.route("/api/v1/start/<sid>", methods=["POST"])
+def start(sid):
     if sid in app.sessions_d:
         if app.sessions_d[sid].status == 'verified':
             threading.Thread(target=app.sessions_d[sid].run, daemon=False).start()
@@ -227,10 +237,8 @@ def start():
     else:
         return "invalid_sid"
 
-@app.route("/api/v1/get_sheets_url", methods=["POST"])
-def get_sheets_url():
-    sid = flask.request.data.decode("UTF-8")
-    
+@app.route("/api/v1/get_sheets_url/<sid>", methods=["GET"])
+def get_sheets_url(sid):
     if sid not in app.sessions_d:
         if sid in app.done_urls_d:
             return app.done_urls_d[sid]
@@ -241,12 +249,9 @@ def get_sheets_url():
     else:
         return f"session is {app.sessions_d[sid].status}"
     
-@app.route('/api/v1/get_data_dict', methods=['POST'])
-def get_data_dict():
+@app.route('/api/v1/get_data_dict/<sid>/<info>', methods=['GET'])
+def get_data_dict(sid,info):
     try:
-        req_dict = json.loads(flask.request.data.decode("UTF-8"))
-        sid = req_dict['sid']
-
         if sid not in app.sessions_d:
             if sid in app.done_urls_d:
                 return "done"
@@ -255,9 +260,9 @@ def get_data_dict():
         elif app.sessions_d[sid].status != 'running':
             return f"session is {app.sessions_d[sid].status}"
         else:
-            if req_dict['count'] == 'all_time':
+            if info == 'all_time':
                 return app.sessions_d[sid].info_all_time.avg
-            elif req_dict['count'] == 'period':
+            elif info == 'period':
                 return app.sessions_d[sid].info_interval.avg
             else:
                 return "Ask only 'all_time' or 'period' "
@@ -292,10 +297,9 @@ def yield_tracking_frame(sid,wh,line_thickness,quality,filetype):
         except KeyError:
             pass
 
-@app.route('/api/v1/get_tracking_frame', methods=['GET'])
-def get_tracking_frame():
+@app.route('/api/v1/get_tracking_frame/<sid>', methods=['GET'])
+def get_tracking_frame(sid):
     try:
-        sid = flask.request.args.get('sid')
         wh = int(flask.request.args.get('w')), int(flask.request.args.get('h'))
         line_thickness = int(flask.request.args.get('line_thickness'))
         quality = int(flask.request.args.get('quality'))

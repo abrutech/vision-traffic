@@ -167,7 +167,7 @@ class Session:
       try:
         for c in counters_config:
           stream_label = c['label']
-          counters_dicts = counters_config['counters']
+          counters_dicts = c['counters']
           self.sensors_d[stream_label].update_counters(counters_dicts)
 
       except KeyError:

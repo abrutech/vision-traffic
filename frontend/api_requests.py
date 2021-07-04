@@ -16,15 +16,15 @@ filename = 'side_tiny.mp4'
 '''
 Test echo
 '''
-input("\n\nPress any key to TEST ECHO")
+print("\n\nPress any key to TEST ECHO")
 r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/echo", data="Echo back!")
 print(r.text)
 
 '''
 Get ALL CLASSES
 '''
-input("\n\nPress any key to GET ALL CLASSES")
-r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/get_classes", data="all")
+print("\n\nPress any key to GET ALL CLASSES")
+r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_classes/all")
 try:
   print("Received: ", r.json())
 except:
@@ -33,7 +33,7 @@ except:
 '''
 1. Create Session with email
 '''
-input("\n\n1. Press any key to CREATE SESSION")
+print("\n\n1. Press any key to CREATE SESSION")
 email = input("Enter your email (default aba): ")
 if email == '':
   email = 'abarajithan07@gmail.com'
@@ -44,16 +44,16 @@ print(f"Email:{email}, Session_id:{sid}. Not verified yet")
 '''
 2. Verify Session ID
 '''
-sid = input("\n\n2. Input sid from email: ")
-r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/verify_sid", data=sid)
-print(r.text)
-if r.text != "verified":
-  exit()
+while r.text != "OK":
+  inp = input("\n\n2. Input sid from email: ")
+  sid = inp if inp != '' else sid
+  r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/verify_sid/{sid}")
+  print(r.text)
 
 '''
 3. Upload file
 '''
-input("\n\n3. Press any key to UPLOAD FILE (mimics uppy)")
+print("\n\n3. Press any key to UPLOAD FILE (mimics uppy)")
 s3_client = boto3.client('s3', 
     aws_access_key_id=AWS_ACCESS_KEY_ID, 
     aws_secret_access_key=AWS_SECRET_ACCESS_KEY, 
@@ -66,13 +66,10 @@ print(f"Uploaded to S3: {local_path} -> {s3_path}")
 '''
 4. Copy from S3->EC2
 '''
-input("\n\n4. Press any key to COPY FILES FROM S3->EC2")
-send_dict = {
-  'sid':sid, 
-  's3_paths':{'side_tiny':s3_path} # dict <stream_label: s3_path>}
-}
+print("\n\n4. Press any key to COPY FILES FROM S3->EC2")
+send_dict = {'side_tiny':s3_path}
 print("Sending: ", send_dict)
-r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/copy_from_s3", json=send_dict)
+r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/copy_from_s3/{sid}", json=send_dict)
 try:
   print("Received: ", r.json())
 except:
@@ -81,17 +78,10 @@ except:
 '''
 5. Get thumbnail paths
 '''
-input("\n\n5. Press any key to GET THUMBNAILS")
-send_dict = {
-  'sid': sid,
-  'height':384, 
-  'width':640, 
-  'num_thumbnails':10,
-  'frames_between':10
-  } 
+print("\n\n5. Press any key to GET THUMBNAILS")
 
 print("Sending: ", send_dict)
-r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/get_thumbnail_paths", json=send_dict)
+r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_thumbnail_paths/{sid}?height={384}&width={640}&num_thumbnails={10}&frames_between={10}&")
 try:
   print("Received: ", r.json())
 except:
@@ -100,31 +90,30 @@ except:
 '''
 6. Send count config (classes & interval only) - classes must be set before counters
 '''
-input("\n\n6. Press any key to SET COUNT CONFIG")
+print("\n\n6. Press any key to SET COUNT CONFIG")
 d = {
-  'sid':sid,
   'interval_mins':0.1, 
   'classes': CLASSES
   }
 print("Sending: ", d)
-r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/set_count_config", json=d)
+r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/set_count_config/{sid}", json=d)
 print("Received: ", r.text)
 
 '''
 7. Send streams config (counters)
 '''
-input("\n\n7. Press any key to SET COUNTERS CONFIG")
+print("\n\n7. Press any key to SET COUNTERS CONFIG")
 streams_list = json.load(open("../data/side_tiny.json", "r"))
-d = {'sid':sid, 'streams':streams_list}
+d = streams_list
 print("Sending: ", d)
-r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/set_counters_config", json=d)
+r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/set_counters_config/{sid}", json=d)
 print("Received: ", r.text)
 
 '''
 8. Start Algorithm
 '''
-input("\n\n8. Press any key to START ALGORITHM")
-r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/start", data=sid)
+print("\n\n8. Press any key to START ALGORITHM")
+r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/start/{sid}")
 print(r.text)
 
 time.sleep(5)
@@ -132,7 +121,7 @@ time.sleep(5)
 '''
 Get Back Stream (anytime)
 '''
-html = f'<html><body><img src="http://{PUBLIC_IP}:5000/api/v1/get_tracking_frame?sid={sid}&w=640&h=320&line_thickness=2&quality=8&filetype=webp"></body></html>'
+html = f'<html><body><img src="http://{PUBLIC_IP}:5000/api/v1/get_tracking_frame/{sid}?w=640&h=320&line_thickness=2&quality=8&filetype=webp"></body></html>'
 with open("back_stream.html", "w") as f:
   f.write(html)
 print("\n\nOpen back_stream.html to see the stream")
@@ -140,8 +129,8 @@ print("\n\nOpen back_stream.html to see the stream")
 '''
 Get Counting Classes (Anytime)
 '''
-input("\n\nPress any key to GET CLASSES")
-r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/get_classes", data=sid)
+print("\n\nPress any key to GET CLASSES")
+r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_classes/{sid}")
 try:
   print("Received: ", r.json())
 except:
@@ -150,18 +139,18 @@ except:
 '''
 Change Counters (Anytime) 
 '''
-input("\n\n7. Press any key to CHANGE COUNTERS CONFIG")
+print("\n\n7. Press any key to CHANGE COUNTERS CONFIG")
 streams_list = json.load(open("../data/side_tiny.json", "r"))
-d = {'sid':sid, 'streams':streams_list}
+d = streams_list
 print("Sending: ", d)
-r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/set_counters_config", json=d)
+r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/set_counters_config/{sid}", json=streams_list)
 print("Received: ", r.text)
 
 '''
 Get SHEETS URL (Anytime)
 '''
-input("\n\n9. Press any key to GET SHEETS URL")
-r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/get_sheets_url", data=sid)
+print("\n\n9. Press any key to GET SHEETS URL")
+r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_sheets_url/{sid}")
 print(r.text)
 
 '''
@@ -172,7 +161,7 @@ while r.text != 'done':
   time.sleep(1)
 
   for text in ["all_time", "period"]:
-    r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/get_data_dict", json={'sid':sid, 'count':text})
+    r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_data_dict/{sid}/{text}")
     try:
       print(text, r.json())
     except:
@@ -184,12 +173,12 @@ time.sleep(5)
 Inspect status of finished session (or anytime) 
 '''
 sid = input("\n\nPress any key to CHECK STATUS")
-r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/check_session_status", data=sid)
+r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_session_status/{sid}")
 print(r.text)
 
 '''
 Get SHEETS URL of finished session
 '''
 input("\n\nPress any key to GET SHEETS URL")
-r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/get_sheets_url", data=sid)
+r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_sheets_url/{sid}")
 print(r.text)
