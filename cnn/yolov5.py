@@ -37,7 +37,6 @@ class Config:
         self.LABELS = ['MCL:motorcycle', 'TWL:three-wheeler', 'CAR:car/jeep/cab', 'VAN:van', 'MBU:bus_medium/rosa_bus', 'LBU:bus_large', 'LGV:crew_cab/large_cab/lorry_small', 'MG1:lorry_medium/cantor', 'MG2:lorry_large', 'HG3:3_axle_combined', 'AG3:3_axle_articulated', 'AG4:4_axle', 'AG5:5_axle', 'AG6:6_axle', 'FVH:farm_vehicle/tractor/land_master', 'person', 'bicycle', 'train']
 
 class CNN:
-    prep_tensor = None
     def __init__(self, config):
         '''
         Initialize
@@ -107,15 +106,19 @@ class CNN:
                 return x
 
         tf = torch.nn.Sequential(Prep())
-        scripted_transforms = torch.jit.script(tf)
-        CNN.prep_tensor = lambda img : scripted_transforms(torch.tensor(img,dtype=self.dtype,device=self.device))
+        self.scripted_transforms = torch.jit.script(tf)
 
-    def predict_bboxes(self, tensor):
+    def predict_bboxes(self, frame):
         '''
         Custom predict function
             input : torch.Tensor - (1,3,H,W)
             output: list[BoundBox()] 
         '''
+
+        cnn_frame = cv2.resize(frame,(self.config.CNN_W_IN,self.config.CNN_H_IN))
+        cnn_frame = cv2.cvtColor(cnn_frame,cv2.COLOR_BGR2RGB)
+        
+        tensor = self.scripted_transforms(torch.tensor(cnn_frame,dtype=self.dtype,device=self.device))
 
         pred = self.model.forward(tensor)
         pred = non_max_suppression(pred[0], self.config.CNN_CONF_THRES, self.config.CNN_IOU_THRES, classes=None, agnostic=self.config.CNN_AGNOSTIC_NMS, multi_label=True, dtype=self.dtype)

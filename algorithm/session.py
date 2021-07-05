@@ -9,10 +9,10 @@ import pprint
 import copy
 import traceback
 import gc
+from multiprocessing import Process, Pipe
 
 from .sensor import Sensor
-from .streamers import Streamer
-from .iou_tracker import IOU_Tracker
+from .streamers import get_stream_info
 from .output import Output
 from cnn.yolov5 import CNN
 from .drawing import Drawing
@@ -62,15 +62,13 @@ class Session:
     self.status = "temp" # temp, verified, running
     Session.sessions_d[self.sid] = self
 
-    self.stream_paths_d = {}
+    self.stream_info_d = {}
     self.classes = None
     self.classes_i = None
     self.interval_mins = None
 
     self.sensors_d = {}
     self.cnn = None
-    self.streamers_d = {}
-
     self.visual_out = {'frame':None, 'bboxes':None, 'tracks':None, 'counters':None, 'stream_label':None, 'video_writer': None, 'config' : None }
 
   def copy_from_s3(self, s3_paths_d, s3_client, local_dir):
@@ -84,29 +82,26 @@ class Session:
         local_path = local_dir + filename
         s3_client.download_file("abrutechtest", s3_path, local_path)
 
-        cap = cv2.VideoCapture(local_path)
+        stream_info = get_stream_info(local_path,self.config.TRACKING_FPS_APPROX)
 
-        if cap is None or not cap.isOpened():
-          cap.release() 
+        if stream_info is None:
           is_valid_d[stream_name] = False
           os.remove(local_path)
-
           logging.info(f"Removed invalid video. sid:{self.sid}, stream_name:{stream_name}, s3_path:{s3_path}")
           continue
         else:
           is_valid_d[stream_name] = True
-          cap.release() 
-          self.stream_paths_d[stream_name] = local_path
-          self.streamers_d[stream_name] = Streamer(label=stream_name,path=local_path,config=self.config)
-
+          self.stream_info_d[stream_name] = stream_info
+          
     return is_valid_d
 
   def get_thumbnail_paths(self, frames_between, num_thumbnails, width, height, s3_client):
 
     thumbnails_path_d = {}
     
-    for stream_name, strem_path in self.stream_paths_d.items():
-      cap = cv2.VideoCapture(strem_path)
+    for stream_name, stream_info in self.stream_info_d.items():
+      stream_path = stream_info['PATH']
+      cap = cv2.VideoCapture(stream_path)
       frame_i = 0
       thumbnails_path_d[stream_name] = []
 
@@ -118,14 +113,14 @@ class Session:
                   break
               elif not frame_i % frames_between:
                   frame = cv2.resize(frame, (width,height))
-                  local_path = f"{strem_path}_{frame_i}.jpg"
+                  local_path = f"{stream_path}_{frame_i}.jpg"
                   cv2.imwrite(local_path,frame)
 
                   s3_path = f"thumbnails/{self.sid}/{stream_name}_{frame_i}.jpg"
 
                   s3_client.upload_file(local_path, "abrutechtest", s3_path)
                   thumbnails_path_d[stream_name] += [s3_path]
-
+      cap.release()
     return thumbnails_path_d
 
   def set_counters_config(self, counters_config):
@@ -139,27 +134,27 @@ class Session:
         stream_label = c['label']
         counters_dicts = c['counters']
 
-        streamer = self.streamers_d[stream_label]
+        stream_info = self.stream_info_d[stream_label]
 
         output = Output(stream_label= stream_label,
                         USER_EMAIL= self.user_email,
                         SESSION_ID= self.sid,
                         COUNTER_LABELS= [c['label'] for c in counters_dicts],
                         VEHICLE_LABELS= self.classes,
-                        INTERVAL_FRAMES= streamer.VIDEO_FPS * self.interval_mins * 60,
+                        INTERVAL_FRAMES= stream_info['VIDEO_FPS'] * self.interval_mins * 60,
                         INTERVAL_MINS= self.interval_mins,
-                        TRACKING_FPS= streamer.TRACKING_FPS,
+                        TRACKING_FPS= stream_info['TRACKING_FPS'],
                         config=self.config)
 
         self.sensors_d[stream_label] = Sensor(counters_dicts = counters_dicts,
                                               output=output,
                                               classes_i=self.classes_i,
-                                              COUNTER_FRAMES=streamer.COUNTER_FRAMES,
-                                              VIDEO_FPS=streamer.VIDEO_FPS,
+                                              COUNTER_FRAMES=stream_info['COUNTER_FRAMES'],
+                                              VIDEO_FPS=stream_info['VIDEO_FPS'],
                                               config=self.config)
         logging.info(f"URL: {stream_label}: {output.url}")
       
-      self.labels_sc = {s:[counter.label for counter in self.sensors_d[s].COUNTERS] for s in self.streamers_d.keys()}
+      self.labels_sc = {s:[counter.label for counter in self.sensors_d[s].COUNTERS] for s in self.stream_info_d.keys()}
 
       return 'OK'
     
@@ -179,13 +174,11 @@ class Session:
 
   def run(self):
 
-    self.cnn = CNN(self.config)
-
     info_frame = Data_Dict(labels_sc=self.labels_sc, class_labels=self.classes)
     self.info_interval = Data_Dict(labels_sc=self.labels_sc, class_labels=self.classes)
     self.info_all_time = Data_Dict(labels_sc=self.labels_sc, class_labels=self.classes)
 
-    filenames_str = ','.join([streamer.FILENAME for streamer in self.streamers_d.values()])
+    filenames_str = ','.join([info['FILENAME'] for info in self.stream_info_d.values()])
     self.urls_str = ""
     for s, sensor in self.sensors_d.items():
       self.urls_str += f"\n{s}: {sensor.output.url}" 
@@ -197,55 +190,55 @@ class Session:
       urls_str=self.urls_str,
       EMAIL_ID=self.config.EMAIL_ID,
       PASSWORD=self.config.PASSWORD)
+
+    self.visual_out['video_writer']=self.sensors_d[s].output.video_writer
+    self.visual_out['config']=self.config
     
+    '''
+    Start the subprocess
+    '''
+    out_bboxes, in_bboxes = Pipe(duplex=False)
+    p_predict = Process(target=Session.fn_predict,args=(self.stream_info_d, self.config, in_bboxes))
+    p_predict.start()
     self.status = "running"
-    
-    '''
-    For stream
-    '''
-    for s in self.stream_paths_d:
-      logging.info(f"Starting new stream: {s}")
+      
+    while True:
+      recv = out_bboxes.recv()
+
+      if recv is None:
+        break
+      else:
+        s, frame_i, bboxes, frame = recv
+      
+      self.sensors_d[s].tracker.track(bboxes=bboxes)
+      info_frame.reset()
+
+      self.sensors_d[s].measure(acc_dict=info_frame.d[s], frame_i=frame_i)
+
+      '''
+      Accumulate counts
+      '''
+      if not frame_i % self.sensors_d[s].output.INTERVAL_FRAMES:
+        self.sensors_d[s].output.send_interval_info(self.info_interval.avg[s], self.sensors_d[s].timestamp_str)
+        self.info_interval.d[s] = copy.deepcopy(self.info_interval.sum_template[s])
+
+      self.info_all_time += info_frame
+      self.info_interval += info_frame  
+
       self.visual_out['stream_label']=s
-      self.visual_out['video_writer']=self.sensors_d[s].output.video_writer
-      self.visual_out['config']=self.config
+      self.visual_out['frame'] = frame
+      self.visual_out['bboxes'] = bboxes
+      self.visual_out['tracks'] = self.sensors_d[s].tracker.tracks
+      self.visual_out['counters'] = self.sensors_d[s].COUNTERS
+      self.visual_out['save_count'] = self.sensors_d[s].output.save_count
 
-      '''
-      For Frame
-      '''
-      while True:
+      if __debug__:
+        pprint.pprint(self.info_all_time.zeroless)
 
-        frame_i, tensor, frame = self.streamers_d[s].get_frame()
-        if frame_i is None:
-          break
+        Drawing.visual_debug(**self.visual_out)
+        self.sensors_d[s].output.save_count += 1
 
-        bboxes = self.cnn.predict_bboxes(tensor)
-
-        self.sensors_d[s].tracker.track(bboxes=bboxes)
-        info_frame.reset()
-
-        self.sensors_d[s].measure(acc_dict=info_frame.d[s], frame_i=frame_i)
-
-        '''
-        Accumulate counts
-        '''
-        if not frame_i % self.sensors_d[s].output.INTERVAL_FRAMES:
-          self.sensors_d[s].output.send_interval_info(self.info_interval.avg[s], self.sensors_d[s].timestamp_str)
-          self.info_interval.d[s] = copy.deepcopy(self.info_interval.sum_template[s])
-
-        self.info_all_time += info_frame
-        self.info_interval += info_frame  
-
-        self.visual_out['frame'] = frame
-        self.visual_out['bboxes'] = bboxes
-        self.visual_out['tracks'] = self.sensors_d[s].tracker.tracks
-        self.visual_out['counters'] = self.sensors_d[s].COUNTERS
-        self.visual_out['save_count'] = self.sensors_d[s].output.save_count
-
-        if __debug__:
-          pprint.pprint(self.info_all_time.zeroless)
-
-          Drawing.visual_debug(**self.visual_out)
-          self.sensors_d[s].output.save_count += 1
+    p_predict.join()
     
     '''
     Done - Cleanup
@@ -265,8 +258,8 @@ class Session:
     
     if self.is_server:
       ''' Delete video files when session is deleted '''
-      for path in self.stream_paths_d.values():
-        os.remove(path)
+      for info in self.stream_info_d.values():
+        os.remove(info['PATH'])
 
     logging.info(f"Session completed: {self.sid}")
     logging.info(Session.done_urls_d)
@@ -277,6 +270,36 @@ class Session:
   def profiled_run(self):
     self.run()
 
+  @staticmethod
+  def fn_predict(stream_info_d, config, in_bboxes):
+    cnn = CNN(config)
+
+    for s, info in stream_info_d.items():
+      logging.info(f"Starting new stream: {s}")
+
+      frame_i = 0
+      video = cv2.VideoCapture(info['PATH'])
+      while True:
+        '''
+        Reduce frame rate (skip frames) to TRACKING_FPS_FACTOR
+        '''
+        while True:
+            frame_i += 1
+            _, frame = video.read()
+
+            '''end'''
+            if frame is None:  # Done
+                video.release()
+                in_bboxes.send(None)
+                return None
+
+            '''Nth frame'''
+            is_track = (frame_i > config.START_FRAME_I) and (frame_i % info['TRACKING_FPS_FACTOR_INT'] == 0)
+            if is_track:
+                break
+
+        bboxes = cnn.predict_bboxes(frame)
+        in_bboxes.send((s, frame_i, bboxes, frame))
 
   @staticmethod
   def clean_temp_loop():

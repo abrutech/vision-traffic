@@ -18,68 +18,42 @@ __email__ = "abarajithan07@gmail.com"
 __status__ = "Research"
 
 
-class Streamer:
+def get_stream_info(path, TRACKING_FPS_APPROX):
+    video = cv2.VideoCapture(path)
+
+    if video is None:
+        return None
+
+    if not video.isOpened():
+        return None
+
     '''
-    Base class that defines a streamer (video file / stream).
-    get_frame() is to be overidden in a subclass
+    Fractional Tracking FPS
+
+    * Say, video.fps = 10 and TRACKING_FPS_APPROX = 3
+    * self.TRACKING_FPS_FACTOR = int(10/3) = int(3.3) = 3
+    * We choose one every three frames out of 10 frames a second
+    * Hence, resulting actual FPS is 3.3 (= fps/int_factor), not 3
+    * 3.3 should be used to measure velocity and all
     '''
+    
+    VIDEO_FPS = video.get(cv2.CAP_PROP_FPS)
+    TRACKING_FPS_FACTOR_INT =  round(VIDEO_FPS/TRACKING_FPS_APPROX)
+    TRACKING_FPS = VIDEO_FPS / TRACKING_FPS_FACTOR_INT
 
-    def __init__(self, label, path, config):
+    info = {
+        'FILENAME': os.path.splitext(os.path.basename(path))[0],
+        'PATH': path,
+        'WIDTH': video.get(cv2.CAP_PROP_FRAME_WIDTH),
+        'HEIGHT': video.get(cv2.CAP_PROP_FRAME_HEIGHT),
+        'VIDEO_FPS': VIDEO_FPS,
+        'TRACKING_FPS_FACTOR_INT': TRACKING_FPS_FACTOR_INT,
+        'TRACKING_FPS': TRACKING_FPS,
+        'COUNTER_FRAMES': TRACKING_FPS//4
+    }
+    video.release()
 
-        self.label = label
-        self.video = cv2.VideoCapture(path)
-        self.config = config
-
-        if not self.video.isOpened():
-            error_text = f"Stream {path} cannot be opened"
-            raise Exception(error_text)
-
-        self.FILENAME = os.path.splitext(os.path.basename(path))[0]
-        self.WIDTH = self.video.get(cv2.CAP_PROP_FRAME_WIDTH)
-        self.HEIGHT = self.video.get(cv2.CAP_PROP_FRAME_HEIGHT)
-        self.VIDEO_FPS = self.video.get(cv2.CAP_PROP_FPS)
-        self.config = config
-
-        '''
-        Fractional Tracking FPS
-
-        * Say, video.fps = 10 and TRACKING_FPS_APPROX = 3
-        * self.TRACKING_FPS_FACTOR = int(10/3) = int(3.3) = 3
-        * We choose one every three frames out of 10 frames a second
-        * Hence, resulting actual FPS is 3.3 (= fps/int_factor), not 3
-        * 3.3 should be used to measure velocity and all
-
-        '''
-        self.TRACKING_FPS_FACTOR_INT = round(self.VIDEO_FPS /
-                                           self.config.TRACKING_FPS_APPROX)
-        self.TRACKING_FPS = self.VIDEO_FPS / self.TRACKING_FPS_FACTOR_INT
-
-        self.frame_i = -1
-
-        self.COUNTER_FRAMES = self.TRACKING_FPS//4
-
-    def get_frame(self):
-        '''
-        Reduce frame rate (skip frames) to TRACKING_FPS_FACTOR
-        '''
-        while True:
-            self.frame_i += 1
-            _, frame = self.video.read()
-
-            if frame is None:  # Done
-                self.video.release()
-                return None, None, None
-
-            is_track = (self.frame_i > self.config.START_FRAME_I) and (self.frame_i % self.TRACKING_FPS_FACTOR_INT == 0)
-
-            if is_track:
-                break
-
-        cnn_frame = cv2.resize(frame,(self.config.CNN_W_IN,self.config.CNN_H_IN))
-        cnn_frame = cv2.cvtColor(cnn_frame,cv2.COLOR_BGR2RGB)
-        
-        return self.frame_i, CNN.prep_tensor(cnn_frame), frame
-
+    return info
 
 def extract_frames_from_video(video_path, save_path, FPS_FACTOR):
 
