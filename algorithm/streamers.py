@@ -1,13 +1,18 @@
 #!/usr/bin/env python
 '''
-Classes that support video streaming from files and streams.
+Classes that support cap streaming from files and streams.
 '''
 
 import os
 import cv2
 import sys
 import logging
+
+from torch import dtype
 from algorithm.profiling import profile
+import numpy as np
+from threading import Thread
+import copy
 
 from cnn.yolov5 import CNN
 
@@ -19,70 +24,101 @@ __maintainer__ = "Abarajthan G"
 __email__ = "abarajithan07@gmail.com"
 __status__ = "Research"
 
+def stream(cap, frame_info, TRACKING_FPS_FACTOR_INT):
+    '''
+    Next frame is "grab"bed (fast), while incrementing frame_i
+    When frame_i hits tracking, wait until frame is consumed by main thread and update it
+    frame object is not created, just data is overwritten (fast)
+    '''
+    
+    frame_bgr = copy.copy(frame_info['frame_cnn'])
+    cnn_h, cnn_w, _ = frame_bgr.shape
+
+    while True:
+        frame_info['i'] += 1
+
+        if not cap.grab():
+            frame_info['frame'] = None
+            return
+        
+        if frame_info['i'] % TRACKING_FPS_FACTOR_INT == 0:
+            while not frame_info['consumed']:
+                pass
+            cap.retrieve(frame_info['frame'])
+            cv2.resize(src=frame_info['frame'],dsize=(cnn_w, cnn_h), dst=frame_bgr)
+            cv2.cvtColor(src=frame_bgr,code=cv2.COLOR_BGR2RGB, dst=frame_info['frame_cnn'])
+
+            frame_info['consumed'] = False
+
 def stream_predict(stream_info_d, config, in_bboxes):
     cnn = CNN(config)
 
     for s, info in stream_info_d.items():
         logging.info(f"Starting new stream: {s}")
 
-        frame_i = 0
-        video = cv2.VideoCapture(info['PATH'])
+        '''
+        Streaming thread updates these mutable values. 
+        '''
+        cap = cv2.VideoCapture(info['PATH'])
+        frame_info = {
+            'i': 0,
+            'consumed':True, 
+            'frame': np.empty(shape=(info['HEIGHT'],info['WIDTH'],3), dtype=np.uint8),
+            'frame_cnn': np.empty(shape=(config.CNN_H_IN,config.CNN_W_IN,3), dtype=np.uint8)
+            }
+        Thread(target=stream,args=(cap,frame_info,info['TRACKING_FPS_FACTOR_INT'])).start()
+
         while True:
-            '''
-            Reduce frame rate (skip frames) to TRACKING_FPS_FACTOR
-            '''
-            while True:
-                frame_i += 1
-                _, frame = video.read()
+            if frame_info['frame'] is None:
+                in_bboxes.send(None)
+                break
+            while frame_info['consumed']:
+                pass
+            
+            frame_i_recv = frame_info['i']
+            frame_cnn = np.copy(frame_info['frame_cnn'])
+            frame = np.copy(frame_info['frame'])
+            frame_info['consumed'] = True
 
-                '''end'''
-                if frame is None:  # Done
-                    video.release()
-                    in_bboxes.send(None)
-                    return None
-
-                '''Nth frame'''
-                is_track = (frame_i > config.START_FRAME_I) and (frame_i % info['TRACKING_FPS_FACTOR_INT'] == 0)
-                if is_track:
-                    break
-
-            bboxes = cnn.predict_bboxes(frame)
-            in_bboxes.send((s, frame_i, bboxes, frame))
+            bboxes = cnn.predict_bboxes(frame_cnn)
+            in_bboxes.send((s, frame_i_recv, bboxes, frame))
+        
+        cap.release()
 
 def get_stream_info(path, TRACKING_FPS_APPROX):
-    video = cv2.VideoCapture(path)
+    cap = cv2.VideoCapture(path)
 
-    if video is None:
+    if cap is None:
         return None
 
-    if not video.isOpened():
+    if not cap.isOpened():
         return None
 
     '''
     Fractional Tracking FPS
 
-    * Say, video.fps = 10 and TRACKING_FPS_APPROX = 3
+    * Say, cap.fps = 10 and TRACKING_FPS_APPROX = 3
     * self.TRACKING_FPS_FACTOR = int(10/3) = int(3.3) = 3
     * We choose one every three frames out of 10 frames a second
     * Hence, resulting actual FPS is 3.3 (= fps/int_factor), not 3
     * 3.3 should be used to measure velocity and all
     '''
     
-    VIDEO_FPS = video.get(cv2.CAP_PROP_FPS)
+    VIDEO_FPS = cap.get(cv2.CAP_PROP_FPS)
     TRACKING_FPS_FACTOR_INT =  round(VIDEO_FPS/TRACKING_FPS_APPROX)
     TRACKING_FPS = VIDEO_FPS / TRACKING_FPS_FACTOR_INT
 
     info = {
         'FILENAME': os.path.splitext(os.path.basename(path))[0],
         'PATH': path,
-        'WIDTH': video.get(cv2.CAP_PROP_FRAME_WIDTH),
-        'HEIGHT': video.get(cv2.CAP_PROP_FRAME_HEIGHT),
+        'WIDTH': int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)),
+        'HEIGHT': int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT)),
         'VIDEO_FPS': VIDEO_FPS,
         'TRACKING_FPS_FACTOR_INT': TRACKING_FPS_FACTOR_INT,
         'TRACKING_FPS': TRACKING_FPS,
         'COUNTER_FRAMES': TRACKING_FPS//4
     }
-    video.release()
+    cap.release()
 
     return info
 
@@ -92,12 +128,12 @@ def extract_frames_from_video(video_path, save_path, FPS_FACTOR):
         print(path, ' does not exist')
         return
 
-    video = cv2.VideoCapture(video_path)
+    cap = cv2.VideoCapture(video_path)
     frame_i = 0
     save_i = 0
 
     while True:
-        _, frame = video.read()
+        _, frame = cap.read()
         frame_i += 1
 
         if frame_i % FPS_FACTOR != 0:

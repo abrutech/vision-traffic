@@ -114,11 +114,8 @@ class CNN:
             input : torch.Tensor - (1,3,H,W)
             output: list[BoundBox()] 
         '''
-
-        cnn_frame = cv2.resize(frame,(self.config.CNN_W_IN,self.config.CNN_H_IN))
-        cnn_frame = cv2.cvtColor(cnn_frame,cv2.COLOR_BGR2RGB)
         
-        tensor = self.scripted_transforms(torch.tensor(cnn_frame,dtype=self.dtype,device=self.device))
+        tensor = self.scripted_transforms(torch.tensor(frame,dtype=self.dtype,device=self.device))
 
         pred = self.model.forward(tensor)
         pred = non_max_suppression(pred[0], self.config.CNN_CONF_THRES, self.config.CNN_IOU_THRES, classes=None, agnostic=self.config.CNN_AGNOSTIC_NMS, multi_label=True, dtype=self.dtype)
