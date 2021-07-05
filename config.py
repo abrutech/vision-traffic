@@ -40,7 +40,7 @@ class Config():
         self.LINE_THICKNESS = int(max([self.WH_SHOW[1]/500, 2]))
 
         self.START_FRAME_I = 0
-        self.SHOW_TRACKING = True
+        self.SHOW_TRACKING = False
         self.SAVE_TRACKING_VIDEO = True
         self.SAVE_TRACKING_FRAMES = True
         self.SHOW_TRACK = True

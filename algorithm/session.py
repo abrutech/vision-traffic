@@ -12,7 +12,7 @@ import gc
 from multiprocessing import Process, Pipe
 
 from .sensor import Sensor
-from .streamers import get_stream_info
+from .streamers import get_stream_info, stream_predict
 from .output import Output
 from cnn.yolov5 import CNN
 from .drawing import Drawing
@@ -171,7 +171,8 @@ class Session:
         e_str = f"Error: \n\n{e} \n\n{traceback.format_exc()}"
         logging.critical(e_str)
         return e_str
-
+  
+  @profile
   def run(self):
 
     info_frame = Data_Dict(labels_sc=self.labels_sc, class_labels=self.classes)
@@ -198,7 +199,7 @@ class Session:
     Start the subprocess
     '''
     out_bboxes, in_bboxes = Pipe(duplex=False)
-    p_predict = Process(target=Session.fn_predict,args=(self.stream_info_d, self.config, in_bboxes))
+    p_predict = Process(target=stream_predict,args=(self.stream_info_d, self.config, in_bboxes))
     p_predict.start()
     self.status = "running"
       
@@ -265,41 +266,6 @@ class Session:
     logging.info(Session.done_urls_d)
     del Session.sessions_d[self.sid]
     gc.collect()
-
-  @profile
-  def profiled_run(self):
-    self.run()
-
-  @staticmethod
-  def fn_predict(stream_info_d, config, in_bboxes):
-    cnn = CNN(config)
-
-    for s, info in stream_info_d.items():
-      logging.info(f"Starting new stream: {s}")
-
-      frame_i = 0
-      video = cv2.VideoCapture(info['PATH'])
-      while True:
-        '''
-        Reduce frame rate (skip frames) to TRACKING_FPS_FACTOR
-        '''
-        while True:
-            frame_i += 1
-            _, frame = video.read()
-
-            '''end'''
-            if frame is None:  # Done
-                video.release()
-                in_bboxes.send(None)
-                return None
-
-            '''Nth frame'''
-            is_track = (frame_i > config.START_FRAME_I) and (frame_i % info['TRACKING_FPS_FACTOR_INT'] == 0)
-            if is_track:
-                break
-
-        bboxes = cnn.predict_bboxes(frame)
-        in_bboxes.send((s, frame_i, bboxes, frame))
 
   @staticmethod
   def clean_temp_loop():

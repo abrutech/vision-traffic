@@ -6,6 +6,8 @@ Classes that support video streaming from files and streams.
 import os
 import cv2
 import sys
+import logging
+from algorithm.profiling import profile
 
 from cnn.yolov5 import CNN
 
@@ -17,6 +19,35 @@ __maintainer__ = "Abarajthan G"
 __email__ = "abarajithan07@gmail.com"
 __status__ = "Research"
 
+def stream_predict(stream_info_d, config, in_bboxes):
+    cnn = CNN(config)
+
+    for s, info in stream_info_d.items():
+        logging.info(f"Starting new stream: {s}")
+
+        frame_i = 0
+        video = cv2.VideoCapture(info['PATH'])
+        while True:
+            '''
+            Reduce frame rate (skip frames) to TRACKING_FPS_FACTOR
+            '''
+            while True:
+                frame_i += 1
+                _, frame = video.read()
+
+                '''end'''
+                if frame is None:  # Done
+                    video.release()
+                    in_bboxes.send(None)
+                    return None
+
+                '''Nth frame'''
+                is_track = (frame_i > config.START_FRAME_I) and (frame_i % info['TRACKING_FPS_FACTOR_INT'] == 0)
+                if is_track:
+                    break
+
+            bboxes = cnn.predict_bboxes(frame)
+            in_bboxes.send((s, frame_i, bboxes, frame))
 
 def get_stream_info(path, TRACKING_FPS_APPROX):
     video = cv2.VideoCapture(path)

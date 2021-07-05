@@ -67,8 +67,6 @@ Flask App
 '''
 app = flask.Flask(__name__)
 app.config["DEBUG"] = __debug__
-Session.sessions_d = Session.sessions_d
-Session.done_urls_d = Session.done_urls_d
 
 app.s3_client = boto3.client('s3', 
     aws_access_key_id=config.AWS_ACCESS_KEY_ID, 
@@ -403,10 +401,7 @@ if __name__ == "__main__":
         '''
         8. Start
         '''
-        if __debug__:
-            Session.sessions_d[sid].profiled_run()
-        else:
-            Session.sessions_d[sid].run()
+        Session.sessions_d[sid].run()
 
         if config.SHOW_TRACKING:
             cv2.destroyAllWindows()

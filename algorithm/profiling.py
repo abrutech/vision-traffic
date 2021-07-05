@@ -21,5 +21,7 @@ def profile(func):
             perf_file.write(s.getvalue())
         return retval
 
-    wrapper.unwrapped = func
-    return wrapper
+    if __debug__:
+        return wrapper
+    else:
+        return func
