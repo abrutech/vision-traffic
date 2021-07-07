@@ -11,7 +11,7 @@ import logging
 from torch import dtype
 from algorithm.profiling import profile
 import numpy as np
-from threading import Thread
+from threading import Thread, Event
 import copy
 
 from cnn.yolov5 import CNN
@@ -24,7 +24,7 @@ __maintainer__ = "Abarajthan G"
 __email__ = "abarajithan07@gmail.com"
 __status__ = "Research"
 
-def stream(cap, frame_info, TRACKING_FPS_FACTOR_INT):
+def stream(cap, frame_info, frame_valid, frame_consumed, TRACKING_FPS_FACTOR_INT):
     '''
     Next frame is "grab"bed (fast), while incrementing frame_i
     When frame_i hits tracking, wait until frame is consumed by main thread and update it
@@ -42,13 +42,14 @@ def stream(cap, frame_info, TRACKING_FPS_FACTOR_INT):
             return
         
         if frame_info['i'] % TRACKING_FPS_FACTOR_INT == 0:
-            while not frame_info['consumed']:
-                pass
+            frame_consumed.wait()
+
             cap.retrieve(frame_info['frame'])
             cv2.resize(src=frame_info['frame'],dsize=(cnn_w, cnn_h), dst=frame_bgr)
             cv2.cvtColor(src=frame_bgr,code=cv2.COLOR_BGR2RGB, dst=frame_info['frame_cnn'])
 
-            frame_info['consumed'] = False
+            frame_valid.set()
+            frame_consumed.clear()
 
 def stream_predict(stream_info_d, config, in_bboxes):
     cnn = CNN(config)
@@ -60,20 +61,22 @@ def stream_predict(stream_info_d, config, in_bboxes):
         Streaming thread updates these mutable values. 
         '''
         cap = cv2.VideoCapture(info['PATH'])
+        frame_valid = Event()
+        frame_consumed = Event()
+        frame_consumed.set()
         frame_info = {
             'i': 0,
-            'consumed':True, 
             'frame': np.empty(shape=(info['HEIGHT'],info['WIDTH'],3), dtype=np.uint8),
             'frame_cnn': np.empty(shape=(config.CNN_H_IN,config.CNN_W_IN,3), dtype=np.uint8)
             }
-        Thread(target=stream,args=(cap,frame_info,info['TRACKING_FPS_FACTOR_INT'])).start()
+        Thread(target=stream,args=(cap,frame_info,frame_valid,frame_consumed,info['TRACKING_FPS_FACTOR_INT'])).start()
 
         while True:
             if frame_info['frame'] is None:
                 in_bboxes.send(None)
                 break
-            while frame_info['consumed']:
-                pass
+            
+            frame_valid.wait()
             
             frame_i_recv = frame_info['i']
             frame_cnn = np.copy(frame_info['frame_cnn'])
@@ -82,6 +85,9 @@ def stream_predict(stream_info_d, config, in_bboxes):
 
             bboxes = cnn.predict_bboxes(frame_cnn)
             in_bboxes.send((s, frame_i_recv, bboxes, frame))
+
+            frame_valid.clear()
+            frame_consumed.set()
         
         cap.release()
 
