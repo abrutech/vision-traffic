@@ -38,7 +38,10 @@ def stream(cap, frame_info, frame_valid, frame_consumed, TRACKING_FPS_FACTOR_INT
         frame_info['i'] += 1
 
         if not cap.grab():
+            frame_consumed.wait()
             frame_info['frame'] = None
+            frame_valid.set()
+            frame_consumed.clear()
             return
         
         if frame_info['i'] % TRACKING_FPS_FACTOR_INT == 0:
@@ -51,6 +54,10 @@ def stream(cap, frame_info, frame_valid, frame_consumed, TRACKING_FPS_FACTOR_INT
             frame_valid.set()
             frame_consumed.clear()
 
+def stream_predict_wrapper(stream_info_d, config, in_bboxes):
+    stream_predict(stream_info_d, config, in_bboxes)
+
+@profile
 def stream_predict(stream_info_d, config, in_bboxes):
     cnn = CNN(config)
 
@@ -72,16 +79,15 @@ def stream_predict(stream_info_d, config, in_bboxes):
         Thread(target=stream,args=(cap,frame_info,frame_valid,frame_consumed,info['TRACKING_FPS_FACTOR_INT'])).start()
 
         while True:
+            frame_valid.wait()
+
             if frame_info['frame'] is None:
                 in_bboxes.send(None)
                 break
             
-            frame_valid.wait()
-            
             frame_i_recv = frame_info['i']
             frame_cnn = np.copy(frame_info['frame_cnn'])
             frame = np.copy(frame_info['frame'])
-            frame_info['consumed'] = True
 
             bboxes = cnn.predict_bboxes(frame_cnn)
             in_bboxes.send((s, frame_i_recv, bboxes, frame))

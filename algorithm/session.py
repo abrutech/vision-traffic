@@ -12,7 +12,7 @@ import gc
 from multiprocessing import Process, Pipe
 
 from .sensor import Sensor
-from .streamers import get_stream_info, stream_predict
+from .streamers import get_stream_info, stream_predict_wrapper
 from .output import Output
 from cnn.yolov5 import CNN
 from .drawing import Drawing
@@ -199,7 +199,7 @@ class Session:
     Start the subprocess
     '''
     out_bboxes, in_bboxes = Pipe(duplex=False)
-    p_predict = Process(target=stream_predict,args=(self.stream_info_d, self.config, in_bboxes))
+    p_predict = Process(target=stream_predict_wrapper,args=(self.stream_info_d, self.config, in_bboxes))
     p_predict.start()
     self.status = "running"
       
@@ -236,8 +236,9 @@ class Session:
       if __debug__:
         pprint.pprint(self.info_all_time.zeroless)
 
-        Drawing.visual_debug(**self.visual_out)
-        self.sensors_d[s].output.save_count += 1
+        if frame is not None:
+          Drawing.visual_debug(**self.visual_out)
+          self.sensors_d[s].output.save_count += 1
 
     p_predict.join()
     
