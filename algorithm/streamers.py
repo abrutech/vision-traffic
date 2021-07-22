@@ -72,8 +72,8 @@ def stream(cap, frame_info, frame_valid, frame_consumed, back_stream, TRACKING_F
             frame_valid.set()
             frame_consumed.clear()
 
-def stream_predict_wrapper(*args):
-    stream_predict(*args)
+def stream_predict_wrapper(*args, **kwargs):
+    stream_predict(*args, **kwargs)
 
 @profile
 def stream_predict(stream_info_d, config, in_bboxes, back_stream):

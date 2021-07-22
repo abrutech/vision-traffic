@@ -18,7 +18,8 @@ import pprint
 import copy
 import traceback
 import gc
-from multiprocessing import Process, Pipe, Event
+from multiprocessing import Process, Pipe, Event, Manager, Value
+from ctypes import c_char_p
 from threading import Lock
 
 from .sensor import Sensor
@@ -151,7 +152,10 @@ class Session:
 
         stream_info = self.stream_info_d[stream_label]
 
+        url_manager = Manager()
+
         output = Output(stream_label= stream_label,
+                        url_v = url_manager.Value(c_char_p,""),
                         USER_EMAIL= self.user_email,
                         SESSION_ID= self.sid,
                         COUNTER_LABELS= [c['label'] for c in counters_dicts],
@@ -167,7 +171,6 @@ class Session:
                                               COUNTER_FRAMES=stream_info['COUNTER_FRAMES'],
                                               VIDEO_FPS=stream_info['VIDEO_FPS'],
                                               config=self.config)
-        logging.info(f"URL: {stream_label}: {output.url}")
       
       self.labels_sc = {s:[counter.label for counter in self.sensors_d[s].COUNTERS] for s in self.stream_info_d.keys()}
       self.e_counters_valid.set()
@@ -199,10 +202,48 @@ class Session:
     self.info_interval = Data_Dict(labels_sc=self.labels_sc, class_labels=self.classes)
     self.info_all_time = Data_Dict(labels_sc=self.labels_sc, class_labels=self.classes)
 
+    e_done_output_setup = Event()
+    
+    '''
+    Start the subprocess
+    '''
+    out_bboxes, in_bboxes = Pipe(duplex=False)
+
+    p_predict = Process(
+      target=stream_predict_wrapper,
+      kwargs= {
+        'stream_info_d': self.stream_info_d, 
+        'config': self.config, 
+        'in_bboxes': in_bboxes, 
+        'back_stream': self.back_stream
+        })
+    p_predict.start()
+
+    p_analyze = Process(
+      target=analyze_wrapper, 
+      kwargs={
+        'sensors_d': self.sensors_d, 
+        'out_bboxes': out_bboxes, 
+        'info_frame': info_frame, 
+        'info_interval': self.info_interval, 
+        'info_all_time': self.info_all_time, 
+        'back_stream': self.back_stream, 
+        'e_counters_valid': self.e_counters_valid, 
+        'e_done_output_setup': e_done_output_setup,
+        'out_counters': self.out_counters, 
+        'is_server': self.is_server,
+        'config': self.config
+        })
+    p_analyze.start()
+
+    '''
+    Wait for output setup, to capture URLs
+    '''
+    e_done_output_setup.wait()
     filenames_str = ','.join([info['FILENAME'] for info in self.stream_info_d.values()])
     self.urls_str = ""
     for s, sensor in self.sensors_d.items():
-      self.urls_str += f"\n{s}: {sensor.output.url}" 
+      self.urls_str += f"\n{s}: {sensor.output.url_v.value}" 
 
     mail.send_email_start(
       sid=self.sid,
@@ -212,91 +253,15 @@ class Session:
       EMAIL_ID=self.config.EMAIL_ID,
       PASSWORD=self.config.PASSWORD)
 
-    self.visual_out['video_writer']=self.sensors_d[s].output.video_writer
-    self.visual_out['config']=self.config
-    
-    '''
-    Start the subprocess
-    '''
-    out_bboxes, in_bboxes = Pipe(duplex=False)
-
-    p_predict = Process(target=stream_predict_wrapper,args=(self.stream_info_d, self.config, in_bboxes, self.back_stream))
-    p_predict.start()
-
     self.status = "running"
-      
-    while True:
-      recv = out_bboxes.recv()
-
-      if recv is None:
-        break
-      else:
-        s, frame_i, bboxes = recv
-
-      '''
-      Update counters if needed
-      '''
-      if not self.e_counters_valid.is_set():
-        counters_config = self.out_counters.recv()
-        for c in counters_config:
-          stream_label = c['label']
-          counters_dicts = c['counters']
-          self.sensors_d[stream_label].update_counters(counters_dicts)
-        self.e_counters_valid.set()
-      
-      self.sensors_d[s].tracker.track(bboxes=bboxes)
-      info_frame.reset_d()
-
-      with info_frame.lock:
-        self.sensors_d[s].measure(acc_dict=info_frame._d[s], frame_i=frame_i)
-
-      '''
-      Accumulate counts
-      '''
-      if not frame_i % self.sensors_d[s].output.INTERVAL_FRAMES:
-        self.sensors_d[s].output.send_interval_info(self.info_interval.avg[s], self.sensors_d[s].timestamp_str)
-        self.info_interval.d[s] = copy.deepcopy(self.info_interval.sum_template[s])
-
-      self.info_all_time += info_frame
-      self.info_interval += info_frame  
-
-      '''
-      Prepare visual frame if needed
-      '''
-      self.back_stream.draw_if_needed(
-        bboxes=bboxes,
-        tracks=self.sensors_d[s].tracker.tracks,
-        counters=self.sensors_d[s].COUNTERS,
-        config=self.config
-        )
-
-      if __debug__:
-        pprint.pprint(self.info_all_time.zeroless)
-
-        # self.visual_out.e_valid_raw.clear()
-        # frame = self.visual_out.processed_out.recv()
-
-        # if frame is not None:
-        #   self.visual_out['stream_label']=s
-        #   self.visual_out['frame'] = frame
-        #   self.visual_out['bboxes'] = bboxes
-        #   self.visual_out['tracks'] = self.sensors_d[s].tracker.tracks
-        #   self.visual_out['counters'] = self.sensors_d[s].COUNTERS
-        #   self.visual_out['save_count'] = self.sensors_d[s].output.save_count
-
-        #   Drawing.visual_debug(**self.visual_out)
-        #   self.sensors_d[s].output.save_count += 1
 
     p_predict.join()
+    p_analyze.join()
     
     '''
     Done - Cleanup
     '''
     with Session.lock:
-      for stream_label, sensor in self.sensors_d.items():
-        sensor.output.add_vehicle_info(flush=True)
-        sensor.output.send_interval_info(self.info_interval.avg[stream_label], sensor.timestamp_str)
-
       mail.send_email_complete(
         sid=self.sid,
         user_email=self.user_email,
@@ -304,7 +269,7 @@ class Session:
         EMAIL_ID=self.config.EMAIL_ID,
         PASSWORD=self.config.PASSWORD)
 
-      Session.done_urls_d[self.sid] = {s:sensor.output.url for s,sensor in self.sensors_d.items()}
+      Session.done_urls_d[self.sid] = {s:sensor.output.url_v.value for s,sensor in self.sensors_d.items()}
       
       if self.is_server:
         ''' Delete video files when session is deleted '''
@@ -336,3 +301,94 @@ class Session:
       target=Session.clean_temp_loop,
       daemon=True
     ).start()
+
+def analyze_wrapper(*args, **kwargs):
+    analyze(*args, **kwargs)
+
+@profile
+def analyze(
+  sensors_d, 
+  out_bboxes, 
+  info_frame, 
+  info_interval, 
+  info_all_time, 
+  back_stream, 
+  e_counters_valid, 
+  e_done_output_setup,
+  out_counters, 
+  is_server,
+  config
+  ):
+
+  '''
+  Setup output
+    - Google sheets & videowriter cannot be serialized and passed into process
+    - Hence, need to create them inside the process
+  '''
+  for sensor in sensors_d.values():
+    sensor.output.setup()
+  e_done_output_setup.set()
+
+  while True:
+    recv = out_bboxes.recv()
+
+    if recv is None:
+      break
+    else:
+      s, frame_i, bboxes = recv
+
+    '''
+    Update counters if needed
+    '''
+    if not e_counters_valid.is_set():
+      counters_config = out_counters.recv()
+      for c in counters_config:
+        stream_label = c['label']
+        counters_dicts = c['counters']
+        sensors_d[stream_label].update_counters(counters_dicts)
+      e_counters_valid.set()
+    
+    sensors_d[s].tracker.track(bboxes=bboxes)
+    info_frame.reset_d()
+
+    with info_frame.lock:
+      sensors_d[s].measure(acc_dict=info_frame._d[s], frame_i=frame_i)
+
+    '''
+    Accumulate counts
+    '''
+    if not frame_i % sensors_d[s].output.INTERVAL_FRAMES:
+      sensors_d[s].output.send_interval_info(info_interval.avg[s], sensors_d[s].timestamp_str)
+      info_interval.d[s] = copy.deepcopy(info_interval.sum_template[s])
+
+    info_all_time += info_frame
+    info_interval += info_frame  
+
+    if __debug__ and not is_server:
+      back_stream.request_frame()
+
+    '''
+    Prepare visual frame if needed
+    '''
+    back_stream.draw_if_needed(
+      bboxes=bboxes,
+      tracks=sensors_d[s].tracker.tracks,
+      counters=sensors_d[s].COUNTERS,
+      config=config
+      )
+
+    if __debug__ and not is_server:
+      frame = back_stream.processed_out.recv()
+      if config.SAVE_TRACKING_VIDEO and frame is not None:
+        sensors_d[s].output.video_writer.write(frame)
+        sensors_d[s].output.save_count += 1
+
+    if __debug__:
+      pprint.pprint(info_all_time.zeroless)
+  
+  '''
+  Cleanup
+  '''
+  for stream_label, sensor in sensors_d.items():
+    sensor.output.add_vehicle_info(flush=True)
+    sensor.output.send_interval_info(info_interval.avg[stream_label], sensor.timestamp_str)

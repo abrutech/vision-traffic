@@ -40,7 +40,7 @@ class Config():
 
         self.START_FRAME_I = 0
         self.SHOW_TRACKING = True
-        self.SAVE_TRACKING_VIDEO = True
+        self.SAVE_TRACKING_VIDEO = False
         self.SAVE_TRACKING_FRAMES = True
         self.SHOW_TRACK = True
         self.SHOW_BBOX_PREDICTED = False

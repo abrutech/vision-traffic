@@ -14,9 +14,19 @@ class Back_Stream:
 
         self.raw_out, self.raw_in = Pipe(duplex=False)
         self.processed_out, self.processed_in = Pipe(duplex=False)
+    
+    def request_frame(self):
+        self.e_valid_raw.clear()            
+        self.e_valid_processed.clear()
 
     def draw_if_needed(self, bboxes, tracks, counters, config):
-
+        '''
+        Needs to be run from within second process
+        - bboxes, tracks, counters...etc are owned by second process
+        - hence needs two pipes. 
+            1. To take raw frame from first process
+            2. To send processed frame to main process (api call)
+        '''
         if self.e_valid_processed.is_set():
             return # frame not needed
         frame = self.raw_out.recv()
@@ -34,8 +44,7 @@ class Back_Stream:
 
     def yield_frame(self, quality, filetype):
         while True:
-            self.e_valid_raw.clear()            
-            self.e_valid_processed.clear()            
+            self.request_frame()        
             frame = self.processed_out.recv()
             if frame is None:
                 return
@@ -61,7 +70,7 @@ class Data_Dict:
         self._d = {
                 s: {
                     c: {
-                        'counts': np.frombuffer(RawArray('i', self.num_classes),np.int),
+                        'counts': RawArray('i', self.num_classes),
                         'sum_speed_kmph': RawValue('f'),
                         'sum_time_headway_s': RawValue('f'),
                         'sum_space_headway_m': RawValue('f')
@@ -93,7 +102,9 @@ class Data_Dict:
                 for c in self._d[s]:
                     for key in self._d[s][c]:
                         if key == 'counts':
-                            self._d[s][c][key][:] = 0
+                            raw_arr = self._d[s][c][key]
+                            for i in range(self.num_classes):
+                                raw_arr[i] = 0
                         else:
                             self._d[s][c][key].value = 0
 
@@ -107,7 +118,10 @@ class Data_Dict:
                 for c in self._d[s]:
                     for key in self._d[s][c]:
                         if key == 'counts':
-                            self._d[s][c][key][:] += other._d[s][c][key][:]
+                            raw_arr_1 = self._d[s][c][key]
+                            raw_arr_2 = other._d[s][c][key]
+                            for i in range(self.num_classes):
+                                raw_arr_1[i] = raw_arr_1[i] + raw_arr_2[i]
                         else:
                             self._d[s][c][key].value += other._d[s][c][key].value
         return self
@@ -120,9 +134,9 @@ class Data_Dict:
         with self.lock:
             for s in self._d:
                 for c in self._d[s]:
-                    sum_count = np.sum(self._d[s][c]['counts'])
+                    sum_count = np.sum(np.frombuffer(self._d[s][c]['counts'],np.int))
                     if sum_count:
-                        self._avg[s][c]['counts'] = self._d[s][c]['counts'].tolist()
+                        self._avg[s][c]['counts'] = np.frombuffer(self._d[s][c]['counts'],np.int).tolist()
                         self._avg[s][c]['avg_speed_kmph'] = round(self._d[s][c]['sum_speed_kmph'].value / sum_count,1)
                         self._avg[s][c]['avg_time_headway_s'] = round(self._d[s][c]['sum_time_headway_s'].value / sum_count,2)
                         self._avg[s][c]['avg_space_headway_m'] = round(self._d[s][c]['sum_space_headway_m'].value / sum_count,2)

@@ -195,7 +195,7 @@ def get_sheets_url(sid):
         else:
             return 'invalid sid'
     elif Session.sessions_d[sid].status == 'running':
-        return {s:sensor.output.url for s,sensor in Session.sessions_d[sid].sensors_d.items()}
+        return {s:sensor.output.url_v.value for s,sensor in Session.sessions_d[sid].sensors_d.items()}
     else:
         return f"session is {Session.sessions_d[sid].status}"
     

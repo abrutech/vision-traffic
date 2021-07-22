@@ -24,6 +24,7 @@ class Output:
 
   def __init__(
     self, 
+    url_v,
     stream_label, 
     USER_EMAIL, 
     SESSION_ID, 
@@ -34,9 +35,12 @@ class Output:
     TRACKING_FPS, 
     config):
 
+    self.config = config
+
     self.stream_label = stream_label
     self.SESSION_ID = SESSION_ID
     self.USER_EMAIL = USER_EMAIL
+    self.COUNTER_LABELS = COUNTER_LABELS
 
     self.INTERVAL_FRAMES = INTERVAL_FRAMES
     self.INTERVAL_MINS = INTERVAL_MINS
@@ -46,11 +50,28 @@ class Output:
     '''
     GOOOGLE SHEET
     '''
+    self.url_v = url_v
 
-    self.gc = gspread.service_account_from_dict(json.load(open(config.SHEETS_CREDS_PATH, "r")))
+    self.avg_fields = ["Speed\n(kmph)", "Time\nHeadway (s)",	"Distance\nHeadway (m)"]
+    self.count_fields = ["Total"] + VEHICLE_LABELS
+
+    self.VEHICLE_ROW_BUFFER = config.VEHICLE_ROW_BUFFER
+    self.vehicle_rows = []
+
+    self.video_writer = None
+    self.OUT_VIDEO_PATH = config.LOG_PATH + 'out_' + self.stream_label + '.avi'
+    self.OUT_VIDEO_SIZE = tuple(config.WH_SHOW)
+
+  def setup(self):
+    '''
+    Called from within a subprocess
+      - since these objects cannot be serialzed and passed via pipes
+    '''
+    self.gc = gspread.service_account_from_dict(json.load(open(self.config.SHEETS_CREDS_PATH, "r")))
+
     self.book = self.gc.create(
-      title=f"abrutech | {USER_EMAIL} | {SESSION_ID} | {stream_label}", 
-      folder_id=config.SHEETS_FOLDER_ID)
+      title=f"abrutech | {self.USER_EMAIL} | {self.SESSION_ID} | {self.stream_label}", 
+      folder_id=self.config.SHEETS_FOLDER_ID)
 
     self.gc.insert_permission(
       file_id=self.book.id, 
@@ -61,26 +82,19 @@ class Output:
       email_message=None, 
       with_link=False
       )
-    self.url = self.book.url
-
-    self.avg_fields = ["Speed\n(kmph)", "Time\nHeadway (s)",	"Distance\nHeadway (m)"]
-    self.count_fields = ["Total"] + VEHICLE_LABELS
+    self.url_v.value = self.book.url
 
     self.sheet_vehicle = self.make_sheet_vehicle()
-    self.sheet_int = self.make_sheet_int(INTERVAL=self.INTERVAL_MINS, COUNTER_LABELS=COUNTER_LABELS)
-
-    self.VEHICLE_ROW_BUFFER = config.VEHICLE_ROW_BUFFER
-    self.vehicle_rows = []
+    self.sheet_int = self.make_sheet_int(INTERVAL=self.INTERVAL_MINS, COUNTER_LABELS=self.COUNTER_LABELS)
 
     '''
     Video Writer (Debug)
     '''
-    self.video_writer = None
-    if config.SAVE_TRACKING_VIDEO:
-        vw = cv2.VideoWriter(config.LOG_PATH + 'out_' + self.stream_label + '.avi',
+    if self.config.SAVE_TRACKING_VIDEO:
+        vw = cv2.VideoWriter( self.OUT_VIDEO_PATH,
                               cv2.VideoWriter_fourcc(*'XVID'),
                               self.TRACKING_FPS/2,  # fractional FPS as float
-                              tuple(config.WH_SHOW))  # Size
+                              self.OUT_VIDEO_SIZE)  # Size
         self.video_writer = vw
         self.save_count = 0
 
@@ -216,7 +230,6 @@ if __name__ == "__main__":
       self.WH_SHOW=None
       self.VEHICLE_ROW_BUFFER=2
 
-
   output = Output(
     stream_label="test.mp4",
     USER_EMAIL=USER_EMAIL,
@@ -228,7 +241,9 @@ if __name__ == "__main__":
     TRACKING_FPS=TRACKING_FPS, 
     config=Config())
 
-  print(output.url)
+  output.setup()
+
+  print(output.url_v.value)
 
   '''
   Add sample rows
