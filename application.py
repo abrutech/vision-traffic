@@ -1,27 +1,20 @@
-#!/usr/bin/env python
-'''
-Given a directory of videos, print analytics in terminal
-'''
-
 import os
 import logging
-
-from flask.globals import session
 import cv2
 import time
 import argparse
 import json
-import numpy as np
-import flask, threading
-from flask_cors import CORS
+import threading
 import copy
 import boto3
 import traceback
+import flask
+from flask_cors import CORS
+from functools import wraps
 
 from config import Config
 from algorithm.session import Session
 from algorithm.streamers import get_stream_info
-from algorithm.drawing import Drawing
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2020"
@@ -34,39 +27,11 @@ __status__ = "Development"
 config = Config()
 
 '''
-Command line arguments
-'''
-parser = argparse.ArgumentParser()
-parser.add_argument('--server', dest='is_server', action='store_const',
-                    const=True, default=False,
-                    help='To be given when runnign from server')
-parser.add_argument("-l", "--log", default="INFO",
-                    help=("Provide logging level. Example --log WARNING', default='INFO'"))
-
-args = parser.parse_args()
-
-'''
-Configure Logging
-'''
-log_level_str = args.log
-log_level_num = getattr(logging, log_level_str.upper())
-log_dir = f"{config.LOG_PATH}logs"
-if not os.path.exists(log_dir):
-    os.makedirs(log_dir)
-time_str = time.strftime('%Y-%m-%d--%H-%M', time.localtime(time.time()))
-logging.basicConfig(filename=f"{log_dir}/{time_str}_{log_level_str}.log",
-                    level=log_level_num)
-logging.getLogger().addHandler(logging.StreamHandler())
-
-# Suppress Tensorflow warnings
-os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
-logging.getLogger('tensorflow').setLevel(logging.FATAL)
-
-'''
 Flask App
 '''
 app = flask.Flask(__name__)
 app.config["DEBUG"] = __debug__
+is_server = False
 
 app.s3_client = boto3.client('s3', 
     aws_access_key_id=config.AWS_ACCESS_KEY_ID, 
@@ -79,163 +44,150 @@ app.config["CORS_HEADERS"] = "Content-Type"
 cors = CORS(app, resources={r"/api/*": {"origins": "*"}})
 
 '''
-Callback Function
+API Routes
 '''
 
+def validate(lock=False, check_sid=False):
+    '''
+    Decorator (parameterized) to validate api callbacks
+
+    - Handles exceptions raised inside api calls
+    - Allows thread-safe access to global variables with lock
+    - Checks validity of sid
+    '''
+    def decorate_f(func):
+        @wraps(func)
+        def wrap_f(*args, **kwargs):
+            try:
+                if lock:
+                    Session.lock.acquire()
+                    if check_sid:
+                        if not kwargs['sid'] in Session.sessions_d:
+                            if kwargs['sid'] in Session.done_urls_d:
+                                Session.lock.release()
+                                return "Finished"
+                            else:
+                                Session.lock.release()
+                                return "Invalid sid"
+                    result = func(*args, **kwargs)
+                    Session.lock.release()
+                    return result
+                else:
+                    return func(*args, **kwargs)
+                    
+            except Exception as e:
+                e_str = f"Error: \n\n{e} \n\n{traceback.format_exc()}"
+                logging.error(e_str)
+
+                if __debug__:
+                    return e_str
+                else:
+                    return f"Error: {e}"
+        return wrap_f
+    return decorate_f
+
 @app.route("/api/v1/echo", methods=["POST"])
+@validate()
 def echo():
     return flask.request.data.decode("UTF-8")
 
 @app.route('/api/v1/get_classes/<sid>', methods=['GET'])
+@validate(lock=True)
 def get_classes(sid):
-    try:
-        if sid == 'all':
-            return {'classes': config.LABELS}
-        elif sid in Session.sessions_d:
-            if Session.sessions_d[sid].classes is None:
-                return "not started"
-            else:
-                return {'classes': Session.sessions_d[sid].classes}
+    if sid == 'all':
+        return {'classes': config.LABELS}
+    elif sid in Session.sessions_d:
+        if Session.sessions_d[sid].classes is None:
+            return "not started"
         else:
-            return "invalid sid"
-    except Exception as e:
-        e_str = f"Error: \n\n{e} \n\n{traceback.format_exc()}"
-        logging.critical(e_str)
-        return e_str
+            return {'classes': Session.sessions_d[sid].classes}
+    else:
+        return "invalid sid"
 
 @app.route("/api/v1/new_session", methods=["POST"])
+@validate(lock=True)
 def new_session():
-    try:
-        email = flask.request.data.decode("UTF-8")
-        
-        auth_emails = json.load(open(config.AUTH_EMAILS_PATH,'r'))
-
+    email = flask.request.data.decode("UTF-8")
+    
+    with open(config.AUTH_EMAILS_PATH,'r') as f:
+        auth_emails = json.load(f)
         if email in auth_emails:
-            session = Session(user_email=email, is_server=args.is_server, config=config)
-            return session.sid
+            session = Session(user_email=email, is_server=is_server, config=config)
+            logging.info(f"New session with sid: {session.sid}")
+            return "OK"
         else:
             return "invalid_email"
-    except Exception as e:
-        e_str = f"Error: \n\n{e} \n\n{traceback.format_exc()}"
-        logging.critical(e_str)
-        return e_str
 
 @app.route("/api/v1/verify_sid/<sid>", methods=["POST"])
+@validate(lock=True, check_sid=True)
 def verify_sid(sid):
-    try:
-        print(sid,Session.sessions_d)
-        print(Session.sessions_d[sid].status)
-        if sid in Session.sessions_d:
-            session = Session.sessions_d[sid]
-            if session.status == "temp":
-                session.status = "verified"
-                return "OK"
-            else:
-                return session.status
-        else:
-            return "invalid_sid"
-    except Exception as e:
-        e_str = f"Error: \n\n{e} \n\n{traceback.format_exc()}"
-        logging.critical(e_str)
-        return e_str
+    session = Session.sessions_d[sid]
+    if session.status == "temp":
+        session.status = "verified"
+        return "OK"
+    else:
+        return session.status
 
 @app.route("/api/v1/get_session_status/<sid>", methods=["GET"])
+@validate(lock=True, check_sid=True)
 def get_session_status(sid):
-    try:
-        if sid in Session.sessions_d:
-            return Session.sessions_d[sid].status
-        elif sid in Session.done_urls_d:
-            return "finished"
-        else:
-            return "invalid_sid"
-    except Exception as e:
-        e_str = f"Error: \n\n{e} \n\n{traceback.format_exc()}"
-        logging.critical(e_str)
-        return e_str
+    return Session.sessions_d[sid].status
 
 @app.route("/api/v1/copy_from_s3/<sid>", methods=["POST"])
+@validate(lock=True, check_sid=True)
 def copy_from_s3(sid):
-    try:
-        req_dict =  json.loads(flask.request.data.decode("UTF-8"))
-
-        return Session.sessions_d[sid].copy_from_s3(
-            s3_paths_d = req_dict,
-            local_dir=config.USER_UPLOAD_PATH,
-            s3_client=app.s3_client)
-        # returns validity of each stream
-    except KeyError:
-        return "Invalid format. Eg: dict = {'sid':<sid>, s3_paths':{'side_tiny':s3_path} }"
-    except Exception as e:
-        e_str = f"Error: \n\n{e} \n\n{traceback.format_exc()}"
-        logging.critical(e_str)
-        return e_str
+    req_dict =  json.loads(flask.request.data.decode("UTF-8"))
+    return Session.sessions_d[sid].copy_from_s3(
+        s3_paths_d = req_dict,
+        local_dir=config.USER_UPLOAD_PATH,
+        s3_client=app.s3_client)
+    # returns validity of each stream
 
 @app.route("/api/v1/get_thumbnail_paths/<sid>", methods=["GET"])
+@validate(lock=True, check_sid=True)
 def get_thumbnails(sid):
-    try:
-        return Session.sessions_d[sid].get_thumbnail_paths(
-            frames_between=int(flask.request.args.get('frames_between')), 
-            num_thumbnails=int(flask.request.args.get('num_thumbnails')), 
-            width=int(flask.request.args.get('width')), 
-            height=int(flask.request.args.get('height')), 
-            s3_client=app.s3_client)
-        # returns dicts with s3_paths
-    except KeyError:
-        return ("Invalid format." 
-                "Eg: send_dict = {'sid':sid,"
-                "'height':384,'width':640,'num_thumbnails':10,'frames_between':10} ")
-    except Exception as e:
-        e_str = f"Error: \n\n{e} \n\n{traceback.format_exc()}"
-        logging.critical(e_str)
-        return e_str
+    return Session.sessions_d[sid].get_thumbnail_paths(
+        frames_between=int(flask.request.args.get('frames_between')), 
+        num_thumbnails=int(flask.request.args.get('num_thumbnails')), 
+        width=int(flask.request.args.get('width')), 
+        height=int(flask.request.args.get('height')), 
+        s3_client=app.s3_client)
+    # returns dicts with s3_paths
 
 @app.route("/api/v1/set_count_config/<sid>", methods=["POST"])
+@validate(lock=True, check_sid=True)
 def set_count_config(sid):
-    try:
-        req_dict = json.loads(flask.request.data.decode("UTF-8"))
+    req_dict = json.loads(flask.request.data.decode("UTF-8"))
 
-        if Session.sessions_d[sid].status == 'running':
-            return "cannot set classes & interval when session is running"
-        else:
-            Session.sessions_d[sid].interval_mins = req_dict['interval_mins']
-            Session.sessions_d[sid].classes = req_dict['classes']
-            return "OK"
-    except KeyError:
-        return "Invalid format. Eg: d = {'sid':sid,'interval_mins':15,'classes': ['TWL','PER']}"
-    except Exception as e:
-        e_str = f"Error: \n\n{e} \n\n{traceback.format_exc()}"
-        logging.critical(e_str)
-        return e_str
+    if Session.sessions_d[sid].status == 'running':
+        return "cannot set classes & interval when session is running"
+    else:
+        Session.sessions_d[sid].interval_mins = req_dict['interval_mins']
+        Session.sessions_d[sid].classes = req_dict['classes']
+        return "OK"
 
 @app.route("/api/v1/set_counters_config/<sid>", methods=["POST"])
+@validate(lock=True, check_sid=True)
 def set_counters_config(sid):
-    try:
-        streams = json.loads(flask.request.data.decode("UTF-8"))
-        
-        if Session.sessions_d[sid].classes is None:
-            return "classes must be set before counters"
-        else:
-            Session.sessions_d[sid].set_counters_config(streams)
-            return "OK"
-    except KeyError:
-        return "Invalid format. See side.json"
-    except Exception as e:
-        e_str = f"Error: \n\n{e} \n\n{traceback.format_exc()}"
-        logging.critical(e_str)
-        return e_str
+    streams = json.loads(flask.request.data.decode("UTF-8"))
+    
+    if Session.sessions_d[sid].classes is None:
+        return "classes must be set before counters"
+    else:
+        Session.sessions_d[sid].set_counters_config(streams)
+        return "OK"
 
 @app.route("/api/v1/start/<sid>", methods=["POST"])
+@validate(lock=True, check_sid=True)
 def start(sid):
-    if sid in Session.sessions_d:
-        if Session.sessions_d[sid].status == 'verified':
-            threading.Thread(target=Session.sessions_d[sid].run, daemon=False).start()
-            return "OK"
-        else:
-            return f"Error, session status: {Session.sessions_d[sid].status}"
+    if Session.sessions_d[sid].status == 'verified':
+        threading.Thread(target=Session.sessions_d[sid].run, daemon=False).start()
+        return "OK"
     else:
-        return "invalid_sid"
+        return f"Error, session status: {Session.sessions_d[sid].status}"
 
 @app.route("/api/v1/get_sheets_url/<sid>", methods=["GET"])
+@validate(lock=True, check_sid=False)
 def get_sheets_url(sid):
     if sid not in Session.sessions_d:
         if sid in Session.done_urls_d:
@@ -248,78 +200,74 @@ def get_sheets_url(sid):
         return f"session is {Session.sessions_d[sid].status}"
     
 @app.route('/api/v1/get_data_dict/<sid>/<info>', methods=['GET'])
+@validate(lock=True, check_sid=False)
 def get_data_dict(sid,info):
-    try:
-        if sid not in Session.sessions_d:
-            if sid in Session.done_urls_d:
-                return "done"
-            else:
-                return 'invalid sid'
-        elif Session.sessions_d[sid].status != 'running':
-            return f"session is {Session.sessions_d[sid].status}"
+    if sid not in Session.sessions_d:
+        if sid in Session.done_urls_d:
+            return "done"
         else:
-            if info == 'all_time':
-                return Session.sessions_d[sid].info_all_time.avg
-            elif info == 'period':
-                return Session.sessions_d[sid].info_interval.avg
-            else:
-                return "Ask only 'all_time' or 'period' "
-    except Exception as e:
-        e_str = f"Error: \n\n{e} \n\n{traceback.format_exc()}"
-        logging.critical(e_str)
-        return e_str
+            return 'invalid sid'
+    elif Session.sessions_d[sid].status != 'running':
+        return f"session is {Session.sessions_d[sid].status}"
+    else:
+        if info == 'all_time':
+            return Session.sessions_d[sid].info_all_time.avg
+        elif info == 'period':
+            return Session.sessions_d[sid].info_interval.avg
+        else:
+            return "Ask only 'all_time' or 'period' "
 
-def yield_tracking_frame(sid,wh,line_thickness,quality,filetype):
-    while True:
-        try:
-            visual_out = Session.sessions_d[sid].visual_out
-
-            if visual_out['frame'] is not None:
-                frame = Drawing.draw_all(frame=visual_out['frame'],
-                                        bboxes=visual_out['bboxes'],
-                                        tracks=visual_out['tracks'],
-                                        counters=visual_out['counters'],
-                                        size_wh=np.array(wh),
-                                        line_thickness=line_thickness,
-                                        config=visual_out['config'])
-                cv2_filetype_q = int(getattr(cv2,f'IMWRITE_{filetype.upper()}_QUALITY'))
-                result, encimg = cv2.imencode(f'.{filetype}', frame, [cv2_filetype_q, quality])
-
-                response = (b'--frame\r\n'
-                            b'Content-Type: image/' + filetype.encode() + b'\r\n'
-                            b'Content-Length: ' + str(len(encimg)).encode() + b'\r\n'
-                            b'\r\n'+ bytearray(encimg) + b'\r\n')
-                
-                visual_out['frame'] = None
-                yield response
-        except KeyError:
-            pass
-
-@app.route('/api/v1/get_tracking_frame/<sid>', methods=['GET'])
+@app.route('/api/v1/get_tracking_frame/<sid>/', methods=['GET'])
+@validate(lock=True, check_sid=True)
 def get_tracking_frame(sid):
-    try:
-        wh = int(flask.request.args.get('w')), int(flask.request.args.get('h'))
-        line_thickness = int(flask.request.args.get('line_thickness'))
-        quality = int(flask.request.args.get('quality'))
-        filetype = flask.request.args.get('filetype')
 
-        if sid in Session.sessions_d and Session.sessions_d[sid].status=='running':
-            response = yield_tracking_frame(sid=sid,wh=wh,line_thickness=line_thickness,quality=quality,filetype=filetype)
-            return flask.Response(response, mimetype='multipart/x-mixed-replace; boundary=frame')
-        else:
-            return "invalid sid"
-    except Exception as e:
-        e_str = f"Error: \n\n{e} \n\n{traceback.format_exc()}"
-        logging.critical(e_str)
-        return e_str
+    status = Session.sessions_d[sid].status
+    if status !='running':
+        return f"session status: {status}"
+
+    quality = int(flask.request.args.get('quality'))
+    filetype = flask.request.args.get('filetype')
+
+    response = Session.sessions_d[sid].back_stream.yield_frame(quality=quality,filetype=filetype)
+    return flask.Response(response, mimetype='multipart/x-mixed-replace; boundary=frame')
 
 if __name__ == "__main__":
 
-    if args.is_server:
+    '''
+    Command line arguments
+    '''
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--server', dest='is_server', action='store_const',
+                        const=True, default=False,
+                        help='To be given when runnign from server')
+    parser.add_argument("-l", "--log", default="INFO",
+                        help=("Provide logging level. Example --log WARNING', default='INFO'"))
 
-        print("Starting in SERVER mode")
+    args = parser.parse_args()
+    is_server = args.is_server
 
-        config.WH_SHOW = np.array([960,540])
+    '''
+    Configure Logging
+    '''
+    log_level_str = args.log
+    log_level_num = getattr(logging, log_level_str.upper())
+    log_dir = f"{config.LOG_PATH}logs"
+    if not os.path.exists(log_dir):
+        os.makedirs(log_dir)
+    time_str = time.strftime('%Y-%m-%d--%H-%M', time.localtime(time.time()))
+    logging.basicConfig(filename=f"{log_dir}/{time_str}_{log_level_str}.log",
+                        level=log_level_num)
+    logging.getLogger().addHandler(logging.StreamHandler())
+
+    # Suppress Tensorflow warnings
+    os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
+    logging.getLogger('tensorflow').setLevel(logging.FATAL)
+
+    if is_server:
+
+        logging.info("Starting in SERVER mode")
+
+        # config.WH_SHOW = np.array([960,540])
         config.START_FRAME_I = 0
         config.SHOW_TRACKING = False
         config.SAVE_TRACKING_VIDEO = False
@@ -330,16 +278,21 @@ if __name__ == "__main__":
 
         Session.start_clean_temp()
 
-        while True:
-            try:
-                app.run(host='0.0.0.0', debug=__debug__, use_reloader=False)
-            except KeyboardInterrupt:
-                exit()
-            except Exception as e:
-                e_str = f"Server crashed. Restarting: \n\n{e} \n\n{traceback.format_exc()}"
-                logging.critical(e_str)
+        if __debug__:
+            app.run(host='0.0.0.0', debug=__debug__, use_reloader=False)
+        else:
+            while True:
+                try:
+                    app.run(host='0.0.0.0', debug=__debug__, use_reloader=False)
+                except KeyboardInterrupt:
+                    exit()
+                except Exception as e:
+                    e_str = f"Server crashed. Restarting: \n\n{e} \n\n{traceback.format_exc()}"
+                    logging.critical(e_str)
 
     else:
+        logging.info("Starting in LOCAL mode")
+
         stream_name = 'side_tiny'
         local_path = f'data/video_input/{stream_name}.mp4'
         counters_dicts = json.load(open(f'data/{stream_name}.json','r'))
@@ -354,10 +307,10 @@ if __name__ == "__main__":
         # auth_emails = json.load(open(config.AUTH_EMAILS_PATH,'r'))
 
         # if email in auth_emails:
-        #     session = Session(user_email=email, is_server=args.is_server, config=config)
-        #     print("New session created: ", session.sid)
+        #     session = Session(user_email=email, is_server=is_server, config=config)
+        #     logging.info("New session created: ", session.sid)
         # else:
-        #     print("Email not in list")
+        #     logging.info("Email not in list")
         #     exit()
 
         # '''
@@ -370,12 +323,12 @@ if __name__ == "__main__":
         #     if session.status == "temp":
         #         session.status = "verified"
             
-        #     print(sid, session.status)
+        #     logging.info(sid, session.status)
         # else:
-        #     print('Invalid SID')
+        #     logging.info('Invalid SID')
         #     exit()
         
-        session = Session(user_email="abarajithan79@gmail.com", is_server=args.is_server, config=config)
+        session = Session(user_email="abarajithan79@gmail.com", is_server=is_server, config=config)
         sid = session.sid
         session.status = "verified"
 

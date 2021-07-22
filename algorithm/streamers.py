@@ -24,7 +24,7 @@ __maintainer__ = "Abarajthan G"
 __email__ = "abarajithan07@gmail.com"
 __status__ = "Research"
 
-def stream(cap, frame_info, frame_valid, frame_consumed, TRACKING_FPS_FACTOR_INT):
+def stream(cap, frame_info, frame_valid, frame_consumed, back_stream, TRACKING_FPS_FACTOR_INT):
     '''
     Next frame is "grab"bed (fast), while incrementing frame_i
     When frame_i hits tracking, wait until frame is consumed by main thread and update it
@@ -40,6 +40,8 @@ def stream(cap, frame_info, frame_valid, frame_consumed, TRACKING_FPS_FACTOR_INT
         if not cap.grab():
             frame_consumed.wait()
             frame_info['frame'] = None
+            if not back_stream.e_valid_raw.is_set():
+                back_stream.raw_in.send(None)
             frame_valid.set()
             frame_consumed.clear()
             return
@@ -51,14 +53,22 @@ def stream(cap, frame_info, frame_valid, frame_consumed, TRACKING_FPS_FACTOR_INT
             cv2.resize(src=frame_info['frame'],dsize=(cnn_w, cnn_h), dst=frame_bgr)
             cv2.cvtColor(src=frame_bgr,code=cv2.COLOR_BGR2RGB, dst=frame_info['frame_cnn'])
 
+            '''
+            If out frame is needed
+            '''
+            if not back_stream.e_valid_raw.is_set():
+                frame_visual_out = cv2.resize(src=frame_info['frame'],dsize=frame_info['visual_wh'])
+                back_stream.raw_in.send(frame_visual_out)
+                back_stream.e_valid_raw.set()
+
             frame_valid.set()
             frame_consumed.clear()
 
-def stream_predict_wrapper(stream_info_d, config, in_bboxes):
-    stream_predict(stream_info_d, config, in_bboxes)
+def stream_predict_wrapper(*args):
+    stream_predict(*args)
 
 @profile
-def stream_predict(stream_info_d, config, in_bboxes):
+def stream_predict(stream_info_d, config, in_bboxes, back_stream):
     cnn = CNN(config)
 
     for s, info in stream_info_d.items():
@@ -74,9 +84,10 @@ def stream_predict(stream_info_d, config, in_bboxes):
         frame_info = {
             'i': 0,
             'frame': np.empty(shape=(info['HEIGHT'],info['WIDTH'],3), dtype=np.uint8),
-            'frame_cnn': np.empty(shape=(config.CNN_H_IN,config.CNN_W_IN,3), dtype=np.uint8)
+            'frame_cnn': np.empty(shape=(config.CNN_H_IN,config.CNN_W_IN,3), dtype=np.uint8),
+            'visual_wh': tuple(config.WH_SHOW)
             }
-        Thread(target=stream,args=(cap,frame_info,frame_valid,frame_consumed,info['TRACKING_FPS_FACTOR_INT'])).start()
+        Thread(target=stream,args=(cap,frame_info,frame_valid,frame_consumed,back_stream,info['TRACKING_FPS_FACTOR_INT'])).start()
 
         while True:
             frame_valid.wait()
@@ -87,10 +98,9 @@ def stream_predict(stream_info_d, config, in_bboxes):
             
             frame_i_recv = frame_info['i']
             frame_cnn = np.copy(frame_info['frame_cnn'])
-            frame = np.copy(frame_info['frame'])
 
             bboxes = cnn.predict_bboxes(frame_cnn)
-            in_bboxes.send((s, frame_i_recv, bboxes, frame))
+            in_bboxes.send((s, frame_i_recv, bboxes))
 
             frame_valid.clear()
             frame_consumed.set()

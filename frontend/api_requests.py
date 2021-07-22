@@ -3,8 +3,8 @@ import json
 import time
 import boto3
 
-PUBLIC_IP = "18.181.208.121"
-# PUBLIC_IP = "127.0.0.1"
+# PUBLIC_IP = "18.181.208.121"
+PUBLIC_IP = "127.0.0.1"
 
 AWS_ACCESS_KEY_ID = "AKIASJAAQWS2GQQNXQH6"
 AWS_SECRET_ACCESS_KEY = "L32QqeQBRGvh5smiimFJXp2hFGD8FXlAJLBYsRFJ"
@@ -38,17 +38,17 @@ email = input("Enter your email (default aba): ")
 if email == '':
   email = 'abarajithan07@gmail.com'
 r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/new_session", data=email)
-sid = r.text
-print(f"Email:{email}, Session_id:{sid}. Not verified yet")
+print(f"Email:{email}, Result:{r.text}. Not verified yet")
 
 '''
 2. Verify Session ID
 '''
-while r.text != "OK":
-  inp = input("\n\n2. Input sid from email: ")
-  sid = inp if inp != '' else sid
+verify_result = ''
+while verify_result != "OK":
+  sid = input("\n\n2. Input sid from email: ")
   r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/verify_sid/{sid}")
-  print(r.text)
+  verify_result = r.text
+  print(verify_result)
 
 '''
 3. Upload file
@@ -121,7 +121,7 @@ time.sleep(5)
 '''
 Get Back Stream (anytime)
 '''
-html = f'<html><body><img src="http://{PUBLIC_IP}:5000/api/v1/get_tracking_frame/{sid}?w=640&h=320&line_thickness=2&quality=8&filetype=webp"></body></html>'
+html = f'<html><body><img src="http://{PUBLIC_IP}:5000/api/v1/get_tracking_frame/{sid}/?quality=8&filetype=webp"></body></html>'
 with open("back_stream.html", "w") as f:
   f.write(html)
 print("\n\nOpen back_stream.html to see the stream")
@@ -172,7 +172,7 @@ time.sleep(5)
 '''
 Inspect status of finished session (or anytime) 
 '''
-sid = input("\n\nPress any key to CHECK STATUS")
+input("\n\nPress any key to CHECK STATUS")
 r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_session_status/{sid}")
 print(r.text)
 

@@ -9,15 +9,14 @@ import pprint
 import copy
 import traceback
 import gc
-from multiprocessing import Process, Pipe
+from multiprocessing import Process, Pipe, Event
+from threading import Lock
 
 from .sensor import Sensor
 from .streamers import get_stream_info, stream_predict_wrapper
 from .output import Output
-from cnn.yolov5 import CNN
-from .drawing import Drawing
 from .profiling import profile
-from .data_dict import Data_Dict
+from .data_dict import Data_Dict, Back_Stream
 
 class Session:
   '''
@@ -38,6 +37,7 @@ class Session:
   '''
   sessions_d = {}
   done_urls_d = {}
+  lock = Lock()
 
   def __init__ (self, user_email, is_server, config):
     '''
@@ -69,7 +69,13 @@ class Session:
 
     self.sensors_d = {}
     self.cnn = None
+    
+    self.back_stream = Back_Stream()
+    
+    self.e_counters_valid = Event()
+    self.out_counters, self.in_counters = Pipe(duplex=False)
     self.visual_out = {'frame':None, 'bboxes':None, 'tracks':None, 'counters':None, 'stream_label':None, 'video_writer': None, 'config' : None }
+
 
   def copy_from_s3(self, s3_paths_d, s3_client, local_dir):
     
@@ -79,7 +85,7 @@ class Session:
         Download each file from s3 to ec2, check if videos
         '''
         filename = s3_path.split('/')[-1]
-        local_path = local_dir + filename
+        local_path = local_dir + self.sid + filename
         s3_client.download_file("abrutechtest", s3_path, local_path)
 
         stream_info = get_stream_info(local_path,self.config.TRACKING_FPS_APPROX)
@@ -155,6 +161,7 @@ class Session:
         logging.info(f"URL: {stream_label}: {output.url}")
       
       self.labels_sc = {s:[counter.label for counter in self.sensors_d[s].COUNTERS] for s in self.stream_info_d.keys()}
+      self.e_counters_valid.set()
 
       return 'OK'
     
@@ -163,10 +170,14 @@ class Session:
         for c in counters_config:
           stream_label = c['label']
           counters_dicts = c['counters']
-          self.sensors_d[stream_label].update_counters(counters_dicts)
-
-      except KeyError:
-        return "Error: Can only update the points & speed distance"
+          if set([cd['label'] for cd in counters_dicts]) != set([counter.label for counter in self.sensors_d[stream_label].COUNTERS]):
+            return "Error: Can only update the points & speed distance"
+        
+        self.in_counters.send(counters_config)
+        self.e_counters_valid.clear()
+        self.e_counters_valid.wait()
+        return "OK"
+        
       except Exception as e:
         e_str = f"Error: \n\n{e} \n\n{traceback.format_exc()}"
         logging.critical(e_str)
@@ -199,8 +210,10 @@ class Session:
     Start the subprocess
     '''
     out_bboxes, in_bboxes = Pipe(duplex=False)
-    p_predict = Process(target=stream_predict_wrapper,args=(self.stream_info_d, self.config, in_bboxes))
+
+    p_predict = Process(target=stream_predict_wrapper,args=(self.stream_info_d, self.config, in_bboxes, self.back_stream))
     p_predict.start()
+
     self.status = "running"
       
     while True:
@@ -209,12 +222,24 @@ class Session:
       if recv is None:
         break
       else:
-        s, frame_i, bboxes, frame = recv
+        s, frame_i, bboxes = recv
+
+      '''
+      Update counters if needed
+      '''
+      if not self.e_counters_valid.is_set():
+        counters_config = self.out_counters.recv()
+        for c in counters_config:
+          stream_label = c['label']
+          counters_dicts = c['counters']
+          self.sensors_d[stream_label].update_counters(counters_dicts)
+        self.e_counters_valid.set()
       
       self.sensors_d[s].tracker.track(bboxes=bboxes)
-      info_frame.reset()
+      info_frame.reset_d()
 
-      self.sensors_d[s].measure(acc_dict=info_frame.d[s], frame_i=frame_i)
+      with info_frame.lock:
+        self.sensors_d[s].measure(acc_dict=info_frame._d[s], frame_i=frame_i)
 
       '''
       Accumulate counts
@@ -226,46 +251,61 @@ class Session:
       self.info_all_time += info_frame
       self.info_interval += info_frame  
 
-      self.visual_out['stream_label']=s
-      self.visual_out['frame'] = frame
-      self.visual_out['bboxes'] = bboxes
-      self.visual_out['tracks'] = self.sensors_d[s].tracker.tracks
-      self.visual_out['counters'] = self.sensors_d[s].COUNTERS
-      self.visual_out['save_count'] = self.sensors_d[s].output.save_count
+      '''
+      Prepare visual frame if needed
+      '''
+      self.back_stream.draw_if_needed(
+        bboxes=bboxes,
+        tracks=self.sensors_d[s].tracker.tracks,
+        counters=self.sensors_d[s].COUNTERS,
+        config=self.config
+        )
 
       if __debug__:
         pprint.pprint(self.info_all_time.zeroless)
 
-        if frame is not None:
-          Drawing.visual_debug(**self.visual_out)
-          self.sensors_d[s].output.save_count += 1
+        # self.visual_out.e_valid_raw.clear()
+        # frame = self.visual_out.processed_out.recv()
+
+        # if frame is not None:
+        #   self.visual_out['stream_label']=s
+        #   self.visual_out['frame'] = frame
+        #   self.visual_out['bboxes'] = bboxes
+        #   self.visual_out['tracks'] = self.sensors_d[s].tracker.tracks
+        #   self.visual_out['counters'] = self.sensors_d[s].COUNTERS
+        #   self.visual_out['save_count'] = self.sensors_d[s].output.save_count
+
+        #   Drawing.visual_debug(**self.visual_out)
+        #   self.sensors_d[s].output.save_count += 1
 
     p_predict.join()
     
     '''
     Done - Cleanup
     '''
-    for stream_label, sensor in self.sensors_d.items():
-      sensor.output.add_vehicle_info(flush=True)
-      sensor.output.send_interval_info(self.info_interval.avg[stream_label], sensor.timestamp_str)
+    with Session.lock:
+      for stream_label, sensor in self.sensors_d.items():
+        sensor.output.add_vehicle_info(flush=True)
+        sensor.output.send_interval_info(self.info_interval.avg[stream_label], sensor.timestamp_str)
 
-    mail.send_email_complete(
-      sid=self.sid,
-      user_email=self.user_email,
-      urls_str=self.urls_str,
-      EMAIL_ID=self.config.EMAIL_ID,
-      PASSWORD=self.config.PASSWORD)
+      mail.send_email_complete(
+        sid=self.sid,
+        user_email=self.user_email,
+        urls_str=self.urls_str,
+        EMAIL_ID=self.config.EMAIL_ID,
+        PASSWORD=self.config.PASSWORD)
 
-    Session.done_urls_d[self.sid] = {s:sensor.output.url for s,sensor in self.sensors_d.items()}
-    
-    if self.is_server:
-      ''' Delete video files when session is deleted '''
-      for info in self.stream_info_d.values():
-        os.remove(info['PATH'])
+      Session.done_urls_d[self.sid] = {s:sensor.output.url for s,sensor in self.sensors_d.items()}
+      
+      if self.is_server:
+        ''' Delete video files when session is deleted '''
+        for info in self.stream_info_d.values():
+          os.remove(info['PATH'])
 
-    logging.info(f"Session completed: {self.sid}")
+      logging.info(f"Session completed: {self.sid}")
+      Session.sessions_d.pop(self.sid)
+
     logging.info(Session.done_urls_d)
-    del Session.sessions_d[self.sid]
     gc.collect()
 
   @staticmethod
@@ -275,7 +315,8 @@ class Session:
       for sid, session in Session.sessions_d.items():
         if session.status != "running":
           if now - session.time_s > 3*60*60: # 3 hours
-            del Session.sessions_d[sid]
+            with Session.lock:
+              Session.sessions_d.pop(sid)
             gc.collect()
             logging.info(f"Deleted stale session. sid:{sid}, status:{session.status}")
       time.sleep(30*60) # every 30 mins
