@@ -1,9 +1,27 @@
-[
-  {
-    "label": "side_tiny",
-    "counters": [
-      {
-        "label": "left",
+{
+  "side_tiny": {
+    "interval_mins": 0.1,
+    "classes": [
+      "MCL",
+      "TWL",
+      "CAR",
+      "VAN",
+      "MBU",
+      "LBU",
+      "LGV",
+      "MG1",
+      "MG2",
+      "HG3",
+      "AG3",
+      "AG4",
+      "AG5",
+      "AG6",
+      "FVH",
+      "BCL",
+      "TRN"
+    ],
+    "counters": {
+      "left": {
         "count_line_p1": [
           0.784,
           0.825
@@ -31,8 +49,7 @@
         ],
         "speed_distance": 10
       },
-      {
-        "label": "right",
+      "right": {
         "count_line_p1": [
           0.410,
           0.800
@@ -51,6 +68,6 @@
         ],
         "is_speed": false
       }
-    ]
+    }
   }
-]
+}

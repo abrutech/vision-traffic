@@ -11,6 +11,8 @@ import threading
 import copy
 import cv2
 import logging
+from multiprocessing import Manager
+from ctypes import c_char_p
 
 class Output:
 
@@ -23,8 +25,7 @@ class Output:
     }
 
   def __init__(
-    self, 
-    url_v,
+    self,
     stream_label, 
     USER_EMAIL, 
     SESSION_ID, 
@@ -50,7 +51,7 @@ class Output:
     '''
     GOOOGLE SHEET
     '''
-    self.url_v = url_v
+    self.url_v = Manager().Value(c_char_p,"")
 
     self.avg_fields = ["Speed\n(kmph)", "Time\nHeadway (s)",	"Distance\nHeadway (m)"]
     self.count_fields = ["Total"] + VEHICLE_LABELS
@@ -60,7 +61,7 @@ class Output:
 
     self.video_writer = None
     self.OUT_VIDEO_PATH = config.LOG_PATH + 'out_' + self.stream_label + '.avi'
-    self.OUT_VIDEO_SIZE = tuple(config.WH_SHOW)
+    self.OUT_VIDEO_SIZE = config.WH_SHOW
 
   def setup(self):
     '''
@@ -213,6 +214,14 @@ class Output:
 
 if __name__ == "__main__":
 
+  import os
+  os.chdir("../")
+
+  import yaml
+  from collections import namedtuple
+  config_dict = yaml.safe_load(open('config.yaml','r'))
+  config = namedtuple('Config', config_dict.keys())(**config_dict)
+
   SESSION_ID = "ABC123"
   USER_EMAIL = "abarajithan07@gmail.com"
   VEHICLE_LABELS = ["TWL", "MCL", "PER"]
@@ -220,15 +229,6 @@ if __name__ == "__main__":
   INTERVAL_MINS = 15
   INTERVAL_FRAMES = 15*60*24
   TRACKING_FPS = 24
-
-  class Config:
-    def __init__(self):
-      self.SHEETS_FOLDER_ID='1kNwsLTlujtjTQpXpLu_vnW0O29LbE9un'
-      self.SHEETS_CREDS_PATH="../data/config/google_sheets.json"
-      self.SAVE_TRACKING_VIDEO=False
-      self.LOG_PATH=None
-      self.WH_SHOW=None
-      self.VEHICLE_ROW_BUFFER=2
 
   output = Output(
     stream_label="test.mp4",
@@ -239,7 +239,7 @@ if __name__ == "__main__":
     INTERVAL_FRAMES=INTERVAL_FRAMES, 
     INTERVAL_MINS=INTERVAL_MINS, 
     TRACKING_FPS=TRACKING_FPS, 
-    config=Config())
+    config=config)
 
   output.setup()
 

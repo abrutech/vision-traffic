@@ -5,16 +5,18 @@ import time
 import argparse
 import json
 import threading
-import copy
+from flask.config import Config
+import yaml
 import boto3
 import traceback
 import flask
 from flask_cors import CORS
 from functools import wraps
+from collections import namedtuple
 
-from config import Config
 from algorithm.session import Session
 from algorithm.streamers import get_stream_info
+from algorithm.stream import Stream
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2020"
@@ -24,7 +26,12 @@ __maintainer__ = "Abarajthan G"
 __email__ = "abarajithan07@gmail.com"
 __status__ = "Development"
 
-config = Config()
+'''
+Load config from yaml into a namedtuple instance
+'''
+config_dict = yaml.safe_load(open('config.yaml','r'))
+Config = namedtuple('Config', config_dict.keys())
+config = Config(**config_dict)
 
 '''
 Flask App
@@ -86,23 +93,30 @@ def validate(lock=False, check_sid=False):
         return wrap_f
     return decorate_f
 
+
 @app.route("/api/v1/echo", methods=["POST"])
 @validate()
 def echo():
     return flask.request.data.decode("UTF-8")
 
-@app.route('/api/v1/get_classes/<sid>', methods=['GET'])
+
+@app.route('/api/v1/get_classes/<sid>/<stream_label>', methods=['GET'])
 @validate(lock=True)
-def get_classes(sid):
+def get_classes(sid, stream_label):
     if sid == 'all':
         return {'classes': config.LABELS}
     elif sid in Session.sessions_d:
-        if Session.sessions_d[sid].classes is None:
+        try:
+            if stream_label == 'all':
+                return {label:stream.classes for label,stream in Session.sessions_d[sid].streams_d.items()}
+            else:
+                return {stream_label: Session.sessions_d[sid].streams_d[stream_label].classes}
+        except Exception as e:
+            logging.critical(e)
             return "not started"
-        else:
-            return {'classes': Session.sessions_d[sid].classes}
     else:
         return "invalid sid"
+
 
 @app.route("/api/v1/new_session", methods=["POST"])
 @validate(lock=True)
@@ -113,10 +127,11 @@ def new_session():
         auth_emails = json.load(f)
         if email in auth_emails:
             session = Session(user_email=email, is_server=is_server, config=config)
-            logging.info(f"New session with sid: {session.sid}")
+            logging.info(f"\n\nNew session started with sid: {session.sid}\n\n")
             return "OK"
         else:
             return "invalid_email"
+
 
 @app.route("/api/v1/verify_sid/<sid>", methods=["POST"])
 @validate(lock=True, check_sid=True)
@@ -127,6 +142,7 @@ def verify_sid(sid):
         return "OK"
     else:
         return session.status
+
 
 @app.route("/api/v1/get_session_status/<sid>", methods=["GET"])
 @validate(lock=True, check_sid=True)
@@ -141,6 +157,7 @@ def get_s3_file_paths(sid):
     s3_paths = [obj['Key'] for obj in s3_objects['Contents']]
     return {'s3_paths': s3_paths}
 
+
 @app.route("/api/v1/copy_from_s3/<sid>", methods=["POST"])
 @validate(lock=True, check_sid=True)
 def copy_from_s3(sid):
@@ -150,6 +167,7 @@ def copy_from_s3(sid):
         local_dir=config.USER_UPLOAD_PATH_LOCAL,
         s3_client=app.s3_client)
     # returns validity of each stream
+
 
 @app.route("/api/v1/get_thumbnail_paths/<sid>", methods=["GET"])
 @validate(lock=True, check_sid=True)
@@ -162,28 +180,31 @@ def get_thumbnails(sid):
         s3_client=app.s3_client)
     # returns dicts with s3_paths
 
-@app.route("/api/v1/set_count_config/<sid>", methods=["POST"])
-@validate(lock=True, check_sid=True)
-def set_count_config(sid):
-    req_dict = json.loads(flask.request.data.decode("UTF-8"))
 
-    if Session.sessions_d[sid].status == 'running':
-        return "cannot set classes & interval when session is running"
-    else:
-        Session.sessions_d[sid].interval_mins = req_dict['interval_mins']
-        Session.sessions_d[sid].classes = req_dict['classes']
-        return "OK"
-
-@app.route("/api/v1/set_counters_config/<sid>", methods=["POST"])
+@app.route("/api/v1/set_streams_config/<sid>", methods=["POST"])
 @validate(lock=True, check_sid=True)
-def set_counters_config(sid):
-    streams = json.loads(flask.request.data.decode("UTF-8"))
+def set_streams_config(sid):
+    streams_dict = json.loads(flask.request.data.decode("UTF-8"))
     
-    if Session.sessions_d[sid].classes is None:
-        return "classes must be set before counters"
+    if Session.sessions_d[sid].status == 'running':
+        return "Error: Cannot set streams_config when session is running"
     else:
-        Session.sessions_d[sid].set_counters_config(streams)
+        for label, config_dict in streams_dict.items():
+            Session.sessions_d[sid].streams_d[label].set_config(config_dict)
         return "OK"
+
+
+@app.route("/api/v1/update_counters_config/<sid>/<stream_label>", methods=["POST"])
+@validate(lock=True, check_sid=True)
+def update_counters_config(sid, stream_label):
+    counters_dict = json.loads(flask.request.data.decode("UTF-8"))
+    
+    if Session.sessions_d[sid].status != 'running':
+        return f"Error: Counters can be updated when session is running. But session is {Session.sessions_d[sid].status}"
+    else:
+        Session.sessions_d[sid].streams_d[stream_label].update_counters_config(counters_dict)
+        return "OK"
+
 
 @app.route("/api/v1/start/<sid>", methods=["POST"])
 @validate(lock=True, check_sid=True)
@@ -194,22 +215,24 @@ def start(sid):
     else:
         return f"Error, session status: {Session.sessions_d[sid].status}"
 
-@app.route("/api/v1/get_sheets_url/<sid>", methods=["GET"])
+
+@app.route("/api/v1/get_all_sheets_urls/<sid>", methods=["GET"])
 @validate(lock=True, check_sid=False)
-def get_sheets_url(sid):
+def get_all_sheets_urls(sid):
     if sid not in Session.sessions_d:
         if sid in Session.done_urls_d:
             return Session.done_urls_d[sid]
         else:
             return 'invalid sid'
     elif Session.sessions_d[sid].status == 'running':
-        return {s:sensor.output.url_v.value for s,sensor in Session.sessions_d[sid].sensors_d.items()}
+        return {s:stream.sensor.output.url_v.value for s,stream in Session.sessions_d[sid].streams_d.items()}
     else:
         return f"session is {Session.sessions_d[sid].status}"
     
-@app.route('/api/v1/get_data_dict/<sid>/<info>', methods=['GET'])
+
+@app.route('/api/v1/get_data_dict/<sid>/<stream_label>/<info>', methods=['GET'])
 @validate(lock=True, check_sid=False)
-def get_data_dict(sid,info):
+def get_data_dict(sid, stream_label, info):
     if sid not in Session.sessions_d:
         if sid in Session.done_urls_d:
             return "done"
@@ -219,15 +242,16 @@ def get_data_dict(sid,info):
         return f"session is {Session.sessions_d[sid].status}"
     else:
         if info == 'all_time':
-            return Session.sessions_d[sid].info_all_time.avg
+            return Session.sessions_d[sid].streams_d[stream_label].info_all_time.avg
         elif info == 'period':
-            return Session.sessions_d[sid].info_interval.avg
+            return Session.sessions_d[sid].streams_d[stream_label].info_interval.avg
         else:
             return "Ask only 'all_time' or 'period' "
 
-@app.route('/api/v1/get_tracking_frame/<sid>/', methods=['GET'])
+
+@app.route('/api/v1/get_tracking_frame/<sid>/<stream_label>', methods=['GET'])
 @validate(lock=True, check_sid=True)
-def get_tracking_frame(sid):
+def get_tracking_frame(sid, stream_label):
 
     status = Session.sessions_d[sid].status
     if status !='running':
@@ -236,8 +260,9 @@ def get_tracking_frame(sid):
     quality = int(flask.request.args.get('quality'))
     filetype = flask.request.args.get('filetype')
 
-    response = Session.sessions_d[sid].back_stream.yield_frame(quality=quality,filetype=filetype)
+    response = Session.sessions_d[sid].streams_d[stream_label].back_stream.yield_frame(quality=quality,filetype=filetype)
     return flask.Response(response, mimetype='multipart/x-mixed-replace; boundary=frame')
+
 
 if __name__ == "__main__":
 
@@ -275,14 +300,9 @@ if __name__ == "__main__":
 
         logging.info("Starting in SERVER mode")
 
-        # config.WH_SHOW = np.array([960,540])
-        config.START_FRAME_I = 0
-        config.SHOW_TRACKING = False
-        config.SAVE_TRACKING_VIDEO = False
-        config.SAVE_TRACKING_FRAMES = False
-        config.SHOW_TRACK = True
-        config.SHOW_BBOX_PREDICTED = False
-        config.SHOW_DETECTIONS = True
+        assert config.START_FRAME_I == 0
+        assert config.SAVE_TRACKING_VIDEO == False
+        assert config.SAVE_TRACKING_FRAMES == False
 
         Session.start_clean_temp()
 
@@ -301,21 +321,20 @@ if __name__ == "__main__":
     else:
         logging.info("Starting in LOCAL mode")
 
-        stream_name = 'side_tiny'
-        local_path = f'data/video_input/{stream_name}.mp4'
-        counters_dicts = json.load(open(f'data/{stream_name}.json','r'))
+        local_path = f'data/video_input/side_tiny.mp4'
+        streams_dict = json.load(open(f'data/side_tiny.json','r'))
 
         # '''
         # 1. Create session 
         # '''
-        # email = input("Enter your email, (default:aba's): ")
+        # user_email = input("Enter your email, (default:aba's): ")
         # if email == '':
-        #     email = 'abarajithan07@gmail.com'
+        #     user_email = 'abarajithan07@gmail.com'
         
         # auth_emails = json.load(open(config.AUTH_EMAILS_PATH,'r'))
 
         # if email in auth_emails:
-        #     session = Session(user_email=email, is_server=is_server, config=config)
+        #     session = Session(user_email=user_email, is_server=is_server, config=config)
         #     logging.info("New session created: ", session.sid)
         # else:
         #     logging.info("Email not in list")
@@ -335,30 +354,23 @@ if __name__ == "__main__":
         # else:
         #     logging.info('Invalid SID')
         #     exit()
-        
-        session = Session(user_email="abarajithan79@gmail.com", is_server=is_server, config=config)
+        user_email = "abarajithan79@gmail.com"
+        session = Session(user_email=user_email, is_server=is_server, config=config)
         sid = session.sid
         session.status = "verified"
 
         '''
         4. Simulate copy from S3
         '''
-        Session.sessions_d[sid].stream_info_d[stream_name] = get_stream_info(local_path,config.TRACKING_FPS_APPROX)
+        for stream_label, stream_dict in streams_dict.items():
+            Session.sessions_d[sid].streams_d[stream_label] = Stream(label=stream_label, 
+                                                                    info=get_stream_info(local_path,config.TRACKING_FPS_APPROX), 
+                                                                    user_email=user_email, 
+                                                                    sid=sid, 
+                                                                    is_server=is_server, 
+                                                                    config=config)  
+            Session.sessions_d[sid].streams_d[stream_label].set_config(stream_dict)
 
-        '''
-        6. Set count config
-        '''
-        classes = copy.copy(config.LABELS)
-        classes.remove('PER')
-
-        Session.sessions_d[sid].interval_mins = 0.05
-        Session.sessions_d[sid].classes = classes
-
-        '''
-        7. Set counters config
-        '''
-        Session.sessions_d[sid].set_counters_config(counters_dicts)
-        
         '''
         8. Start
         '''

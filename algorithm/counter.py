@@ -9,7 +9,7 @@ __email__ = "abarajithan07@gmail.com"
 __status__ = "Research"
 
 class Counter:
-    def __init__(self, counter_dict, config, group_label=None):
+    def __init__(self, label, counter_dict, config, group_label=None):
 
         self.type_counts = [0] * len(config.LABELS)
         self.prev_vehicle_label_text = ''
@@ -18,7 +18,7 @@ class Counter:
         self.group_label = group_label # timing
         self.config = config
 
-        self.label = counter_dict['label']
+        self.label = label
         self.update(counter_dict)
 
         self.frames_after_count = 0

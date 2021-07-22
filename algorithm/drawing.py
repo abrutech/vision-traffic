@@ -32,7 +32,7 @@ class Drawing:
                                 bboxes=bboxes,
                                 tracks=tracks,
                                 counters=counters,
-                                size_wh=config.WH_SHOW,
+                                size_wh=np.array(config.WH_SHOW),
                                 line_thickness=config.LINE_THICKNESS,
                                 config=config)
 
@@ -146,8 +146,8 @@ class Drawing:
     @staticmethod
     def draw_tracking_region(frame,size_wh,line_thickness,config):
 
-        p1 = tuple(np.int32(config.TRACKING_REIGION[0]*size_wh))
-        p2 = tuple(np.int32(config.TRACKING_REIGION[1]*size_wh))
+        p1 = tuple(np.int32(config.TRACKING_REGION[0]*size_wh))
+        p2 = tuple(np.int32(config.TRACKING_REGION[1]*size_wh))
 
         frame = cv2.rectangle(frame,p1,p2,(0,0,0), line_thickness)
 

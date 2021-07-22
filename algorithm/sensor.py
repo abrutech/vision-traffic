@@ -26,7 +26,7 @@ class Sensor:
     '''
 
     def __init__(self,
-                 counters_dicts,
+                 counters_dict,
                  output,
                  classes_i,
                  COUNTER_FRAMES,
@@ -35,7 +35,7 @@ class Sensor:
 
         self.config = config
 
-        self.COUNTERS = tuple([Counter(d,config=config) for d in counters_dicts])
+        self.COUNTERS = tuple([Counter(label=l, counter_dict=d, config=config) for l,d in counters_dict.items()])
         self.LINES = Counter.pack_lines(self.COUNTERS)
 
         self.tracker = IOU_Tracker(classes_i=classes_i, config=config)
@@ -46,15 +46,15 @@ class Sensor:
 
         self.timestamp_str = "00:00:00"
 
-    def update_counters(self, counters_dicts):
+    def update_counters(self, counters_dict):
         '''
         Do not update if set(labels) dont exactly match (handled outside)
         '''
 
         for counter in self.COUNTERS:
-            for counter_dict in counters_dicts:
-                if counter.label == counter_dict['label']:
-                    counter.update(counter_dict)
+            for label, d in counters_dict.items():
+                if counter.label == label:
+                    counter.update(d)
         self.LINES = Counter.pack_lines(self.COUNTERS)
 
     def measure(self, acc_dict, frame_i):

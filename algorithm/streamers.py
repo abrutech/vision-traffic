@@ -45,6 +45,8 @@ def stream(cap, frame_info, frame_valid, frame_consumed, back_stream, TRACKING_F
     while True:
         frame_info['i'] += 1
 
+        print(frame_info['i'])
+
         if not cap.grab():
             frame_consumed.wait()
             frame_info['frame'] = None
@@ -52,6 +54,7 @@ def stream(cap, frame_info, frame_valid, frame_consumed, back_stream, TRACKING_F
                 back_stream.raw_in.send(None)
             frame_valid.set()
             frame_consumed.clear()
+            print('exiting')
             return
         
         if frame_info['i'] % TRACKING_FPS_FACTOR_INT == 0:
@@ -65,8 +68,10 @@ def stream(cap, frame_info, frame_valid, frame_consumed, back_stream, TRACKING_F
             If out frame is needed
             '''
             if not back_stream.e_valid_raw.is_set():
+                print('raw is clear')
                 frame_visual_out = cv2.resize(src=frame_info['frame'],dsize=frame_info['visual_wh'])
                 back_stream.raw_in.send(frame_visual_out)
+                print('setting raw')
                 back_stream.e_valid_raw.set()
 
             frame_valid.set()
@@ -76,44 +81,43 @@ def stream_predict_wrapper(*args, **kwargs):
     stream_predict(*args, **kwargs)
 
 @profile
-def stream_predict(stream_info_d, config, in_bboxes, back_stream):
+def stream_predict(stream_info, config, in_bboxes, back_stream):
     cnn = CNN(config)
 
-    for s, info in stream_info_d.items():
-        logging.info(f"Starting new stream: {s}")
+    logging.info(f"Starting new stream from: {stream_info['PATH']}")
 
-        '''
-        Streaming thread updates these mutable values. 
-        '''
-        cap = cv2.VideoCapture(info['PATH'])
-        frame_valid = Event()
-        frame_consumed = Event()
-        frame_consumed.set()
-        frame_info = {
-            'i': 0,
-            'frame': np.empty(shape=(info['HEIGHT'],info['WIDTH'],3), dtype=np.uint8),
-            'frame_cnn': np.empty(shape=(config.CNN_H_IN,config.CNN_W_IN,3), dtype=np.uint8),
-            'visual_wh': tuple(config.WH_SHOW)
-            }
-        Thread(target=stream,args=(cap,frame_info,frame_valid,frame_consumed,back_stream,info['TRACKING_FPS_FACTOR_INT'])).start()
+    '''
+    Streaming thread updates these mutable values. 
+    '''
+    cap = cv2.VideoCapture(stream_info['PATH'])
+    frame_valid = Event()
+    frame_consumed = Event()
+    frame_consumed.set()
+    frame_info = {
+        'i': 0,
+        'frame': np.empty(shape=(stream_info['HEIGHT'],stream_info['WIDTH'],3), dtype=np.uint8),
+        'frame_cnn': np.empty(shape=(config.CNN_H_IN,config.CNN_W_IN,3), dtype=np.uint8),
+        'visual_wh': config.WH_SHOW
+        }
+    Thread(target=stream,args=(cap,frame_info,frame_valid,frame_consumed,back_stream,stream_info['TRACKING_FPS_FACTOR_INT'])).start()
 
-        while True:
-            frame_valid.wait()
+    while True:
+        frame_valid.wait()
 
-            if frame_info['frame'] is None:
-                in_bboxes.send(None)
-                break
-            
-            frame_i_recv = frame_info['i']
-            frame_cnn = np.copy(frame_info['frame_cnn'])
-
-            bboxes = cnn.predict_bboxes(frame_cnn)
-            in_bboxes.send((s, frame_i_recv, bboxes))
-
-            frame_valid.clear()
-            frame_consumed.set()
+        if frame_info['frame'] is None:
+            in_bboxes.send(None)
+            break
         
-        cap.release()
+        frame_i_recv = frame_info['i']
+        frame_cnn = np.copy(frame_info['frame_cnn'])
+
+        bboxes = cnn.predict_bboxes(frame_cnn)
+        in_bboxes.send((frame_i_recv, bboxes))
+
+        frame_valid.clear()
+        frame_consumed.set()
+    
+    cap.release()
 
 def get_stream_info(path, TRACKING_FPS_APPROX):
     cap = cv2.VideoCapture(path)
@@ -138,7 +142,7 @@ def get_stream_info(path, TRACKING_FPS_APPROX):
     TRACKING_FPS_FACTOR_INT =  round(VIDEO_FPS/TRACKING_FPS_APPROX)
     TRACKING_FPS = VIDEO_FPS / TRACKING_FPS_FACTOR_INT
 
-    info = {
+    stream_info = {
         'FILENAME': os.path.splitext(os.path.basename(path))[0],
         'PATH': path,
         'WIDTH': int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)),
@@ -150,7 +154,7 @@ def get_stream_info(path, TRACKING_FPS_APPROX):
     }
     cap.release()
 
-    return info
+    return stream_info
 
 def extract_frames_from_video(video_path, save_path, FPS_FACTOR):
 

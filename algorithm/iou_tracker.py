@@ -21,6 +21,7 @@ class IOU_Tracker:
     def __init__(self, classes_i, config):
         self.tracks = []
         self.classes_i = classes_i
+        self.TRACKING_REGION_NP = np.array(config.TRACKING_REGION)
         self.config = config
 
     def track(self, bboxes):
@@ -90,7 +91,7 @@ class IOU_Tracker:
             '''
             All four corners of bbox should be inside the tracking region
             '''
-            if not np.all((bbox.two_points > self.config.TRACKING_REIGION) == np.array([[True,True],[False,False]])):
+            if not np.all((bbox.two_points > self.TRACKING_REGION_NP) == np.array([[True,True],[False,False]])):
                 continue
 
             self.tracks += [Track(bbox=bbox,

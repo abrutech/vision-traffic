@@ -1,40 +1,15 @@
 import cv2
 import torch
-from numpy import random
 import time
-from pathlib import Path
 import matplotlib.pyplot as plt
-import math
 from glob import glob
 from time import time
 import os
-from torch._C import device
-from torchvision import transforms
 
 if __package__ == 'cnn':
     from cnn.bbox_utils import BoundBox, draw_boxes, non_max_suppression
 else:
     from bbox_utils import BoundBox, draw_boxes, non_max_suppression
-
-
-class Config:
-    def __init__(self):
-        self.CNN_DEVICE = 'cpu'
-        self.CNN_WEIGHTS_CPU_PATH ='./yolov5s_scripted_cpu.pt'
-        self.CNN_WEIGHTS_CPU_EIA_PATH ='./yolov5s_scripted_cpu_eia.pt'
-        self.CNN_WEIGHTS_CUDA_PATH ='./yolov5s_scripted_half.pt'
-        self.CNN_WEIGHTS_CPU_GDRIVE_ID = ''
-        self.CNN_WEIGHTS_CUDA_GDRIVE_ID = ''
-        self.CNN_WEIGHTS_CPU_EIA_GDRIVE_ID = ''
-        self.CNN_TEST_INPUT_DIR ='../test_data/input/'
-        self.CNN_TEST_OUTPUT_DIR = '../test_data/output/'
-        self.CNN_W_IN = 640
-        self.CNN_H_IN = 384
-        self.CNN_CONF_THRES = 0.25 
-        self.CNN_IOU_THRES = 0.45
-        self.CNN_AGNOSTIC_NMS = True
-        self.CNN_STRIDE = 32
-        self.LABELS = ['MCL:motorcycle', 'TWL:three-wheeler', 'CAR:car/jeep/cab', 'VAN:van', 'MBU:bus_medium/rosa_bus', 'LBU:bus_large', 'LGV:crew_cab/large_cab/lorry_small', 'MG1:lorry_medium/cantor', 'MG2:lorry_large', 'HG3:3_axle_combined', 'AG3:3_axle_articulated', 'AG4:4_axle', 'AG5:5_axle', 'AG6:6_axle', 'FVH:farm_vehicle/tractor/land_master', 'person', 'bicycle', 'train']
 
 class CNN:
     def __init__(self, config):
@@ -127,26 +102,32 @@ class CNN:
         plt.show()
 
 if __name__ == '__main__':
+    import os
+    os.chdir("../")
+
+    import yaml
+    from collections import namedtuple
+    config_dict = yaml.safe_load(open('config.yaml','r'))
+    config = namedtuple('Config', config_dict.keys())(**config_dict)
+
     time_start = time()
 
-    config = Config()
     cnn = CNN(config=config)
 
     time_setup = time() - time_start
     print(f"Time setup: {time_setup*1000:.0f} ms\n")
 
-    input_path = 'test_data/input/*'
-    output_dir = 'test_data/output/'
+    input_path = 'cnn/test_data/input/*'
+    output_dir = 'cnn/test_data/output/'
 
     for image_path in glob(input_path):
 
         image = cv2.imread(image_path)
         image = cv2.resize(image,(config.CNN_W_IN,config.CNN_H_IN))
-        image = cv2.cvtColor(image,cv2.COLOR_BGR2RGB)
-        tensor = CNN.prep_tensor(image)
+        image_cnn = cv2.cvtColor(image,cv2.COLOR_BGR2RGB)
 
         time_start = time()
-        bboxes = cnn.predict_bboxes(tensor)
+        bboxes = cnn.predict_bboxes(image_cnn)
         time_prediction = time()-time_start
 
         image = draw_boxes(image, bboxes, labels=config.LABELS)

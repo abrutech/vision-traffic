@@ -16,7 +16,7 @@ class Back_Stream:
         self.processed_out, self.processed_in = Pipe(duplex=False)
     
     def request_frame(self):
-        self.e_valid_raw.clear()            
+        self.e_valid_raw.clear()
         self.e_valid_processed.clear()
 
     def draw_if_needed(self, bboxes, tracks, counters, config):
@@ -36,7 +36,7 @@ class Back_Stream:
                     bboxes=bboxes,
                     tracks=tracks,
                     counters=counters,
-                    size_wh=config.WH_SHOW,
+                    size_wh=np.array(config.WH_SHOW),
                     line_thickness=config.LINE_THICKNESS,
                     config=config)
         self.processed_in.send(frame)
@@ -59,7 +59,7 @@ class Back_Stream:
             yield response
 
 class Data_Dict:
-    def __init__(self,labels_sc,class_labels):
+    def __init__(self,counter_labels,class_labels):
 
         self.lock = Lock()
         self.num_classes = len(class_labels)
@@ -68,27 +68,25 @@ class Data_Dict:
         Dictionary of raw, shared memory
         '''
         self._d = {
-                s: {
-                    c: {
-                        'counts': RawArray('i', self.num_classes),
-                        'sum_speed_kmph': RawValue('f'),
-                        'sum_time_headway_s': RawValue('f'),
-                        'sum_space_headway_m': RawValue('f')
-                    } for c in counter_labels
-            } for s, counter_labels in labels_sc.items()}
+                c: {
+                    'counts': RawArray('i', self.num_classes),
+                    'sum_speed_kmph': RawValue('f'),
+                    'sum_time_headway_s': RawValue('f'),
+                    'sum_space_headway_m': RawValue('f')
+                } for c in counter_labels
+            }
         
         '''
         Not thread safe. Access from outer process only
         '''
         self._avg_template = {
-                s: {
-                    c: {
-                        'counts': [0]*self.num_classes,
-                        'avg_speed_kmph': 0,
-                        'avg_time_headway_s': 0,
-                        'avg_space_headway_m': 0
-                    } for c in counter_labels
-            } for s, counter_labels in labels_sc.items()}
+                c: {
+                    'counts': [0]*self.num_classes,
+                    'avg_speed_kmph': 0,
+                    'avg_time_headway_s': 0,
+                    'avg_space_headway_m': 0
+                } for c in counter_labels
+            }
 
         self._avg = copy.deepcopy(self._avg_template)
         self.reset_d()
@@ -98,15 +96,14 @@ class Data_Dict:
         To be accessed from within owner process
         '''
         with self.lock:
-            for s in self._d:
-                for c in self._d[s]:
-                    for key in self._d[s][c]:
-                        if key == 'counts':
-                            raw_arr = self._d[s][c][key]
-                            for i in range(self.num_classes):
-                                raw_arr[i] = 0
-                        else:
-                            self._d[s][c][key].value = 0
+            for c in self._d:
+                for key in self._d[c]:
+                    if key == 'counts':
+                        raw_arr = self._d[c][key]
+                        for i in range(self.num_classes):
+                            raw_arr[i] = 0
+                    else:
+                        self._d[c][key].value = 0
 
     def __iadd__(self, other):
         '''
@@ -114,16 +111,15 @@ class Data_Dict:
         '''
 
         with self.lock:
-            for s in self._d:
-                for c in self._d[s]:
-                    for key in self._d[s][c]:
-                        if key == 'counts':
-                            raw_arr_1 = self._d[s][c][key]
-                            raw_arr_2 = other._d[s][c][key]
-                            for i in range(self.num_classes):
-                                raw_arr_1[i] = raw_arr_1[i] + raw_arr_2[i]
-                        else:
-                            self._d[s][c][key].value += other._d[s][c][key].value
+            for c in self._d:
+                for key in self._d[c]:
+                    if key == 'counts':
+                        raw_arr_1 = self._d[c][key]
+                        raw_arr_2 = other._d[c][key]
+                        for i in range(self.num_classes):
+                            raw_arr_1[i] = raw_arr_1[i] + raw_arr_2[i]
+                    else:
+                        self._d[c][key].value += other._d[c][key].value
         return self
 
     @property
@@ -132,14 +128,13 @@ class Data_Dict:
         To be accessed from within main process
         '''
         with self.lock:
-            for s in self._d:
-                for c in self._d[s]:
-                    sum_count = np.sum(np.frombuffer(self._d[s][c]['counts'],np.int))
-                    if sum_count:
-                        self._avg[s][c]['counts'] = np.frombuffer(self._d[s][c]['counts'],np.int).tolist()
-                        self._avg[s][c]['avg_speed_kmph'] = round(self._d[s][c]['sum_speed_kmph'].value / sum_count,1)
-                        self._avg[s][c]['avg_time_headway_s'] = round(self._d[s][c]['sum_time_headway_s'].value / sum_count,2)
-                        self._avg[s][c]['avg_space_headway_m'] = round(self._d[s][c]['sum_space_headway_m'].value / sum_count,2)
+            for c in self._d:
+                sum_count = np.sum(np.frombuffer(self._d[c]['counts'],np.int))
+                if sum_count:
+                    self._avg[c]['counts'] = np.frombuffer(self._d[c]['counts'],np.int).tolist()
+                    self._avg[c]['avg_speed_kmph'] = round(self._d[c]['sum_speed_kmph'].value / sum_count,1)
+                    self._avg[c]['avg_time_headway_s'] = round(self._d[c]['sum_time_headway_s'].value / sum_count,2)
+                    self._avg[c]['avg_space_headway_m'] = round(self._d[c]['sum_space_headway_m'].value / sum_count,2)
 
         return self._avg
 
@@ -150,17 +145,13 @@ class Data_Dict:
         '''
         with self.lock:
             zeroless = {}
-            for s in self._d:
-                ds = {}
-                for c in self._d[s]:
-                    dsc = {}
-                    for key in self._d[s][c]:
-                        dsc['counts'] = self._d[s][c]['counts']
-                        if key != 'counts':
-                            if self._d[s][c][key].value != 0:
-                                dsc[key] = self._d[s][c][key].value
-                    if dsc != {}:
-                        ds[c] = dsc
-                if ds != {}:
-                    zeroless[s] = ds
+            for c in self._d:
+                dc = {}
+                for key in self._d[c]:
+                    dc['counts'] = np.frombuffer(self._d[c]['counts'],np.int)
+                    if key != 'counts':
+                        if self._d[c][key].value != 0:
+                            dc[key] = self._d[c][key].value
+                if dc != {}:
+                    zeroless[c] = dc
         return zeroless

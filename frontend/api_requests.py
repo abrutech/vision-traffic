@@ -20,15 +20,17 @@ print("\n\nPress any key to TEST ECHO")
 r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/echo", data="Echo back!")
 print(r.text)
 
+
 '''
 Get ALL CLASSES
 '''
 print("\n\nPress any key to GET ALL CLASSES")
-r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_classes/all")
+r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_classes/all/all")
 try:
   print("Received: ", r.json())
 except:
   print("Error received: ", r.text)
+
 
 '''
 1. Create Session with email
@@ -40,6 +42,7 @@ if email == '':
 r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/new_session", data=email)
 print(f"Email:{email}, Result:{r.text}. Not verified yet")
 
+
 '''
 2. Verify Session ID
 '''
@@ -49,6 +52,7 @@ while verify_result != "OK":
   r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/verify_sid/{sid}")
   verify_result = r.text
   print(verify_result)
+
 
 '''
 3. Upload file
@@ -63,12 +67,14 @@ s3_path = f"uploads/{sid}/side_tiny.mp4"
 s3_client.upload_file(local_path, "abrutechtest", s3_path)
 print(f"Uploaded to S3: {local_path} -> {s3_path}")
 
+
 '''
 Get paths of all files in s3 (of this user)
 '''
 print(f"\n\n Press any key to get all s3 file paths of {sid}")
 r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_s3_file_paths/{sid}")
 print(r.text)
+
 
 '''
 4. Copy from S3->EC2
@@ -82,6 +88,7 @@ try:
 except:
   print("Error received: ", r.text)
 
+
 '''
 5. Get thumbnail paths
 '''
@@ -94,27 +101,17 @@ try:
 except:
   print("Error received: ", r.text)
 
-'''
-6. Send count config (classes & interval only) - classes must be set before counters
-'''
-print("\n\n6. Press any key to SET COUNT CONFIG")
-d = {
-  'interval_mins':0.1, 
-  'classes': CLASSES
-  }
-print("Sending: ", d)
-r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/set_count_config/{sid}", json=d)
-print("Received: ", r.text)
 
 '''
 7. Send streams config (counters)
 '''
-print("\n\n7. Press any key to SET COUNTERS CONFIG")
-streams_list = json.load(open("../data/side_tiny.json", "r"))
-d = streams_list
+print("\n\n7. Press any key to SET STREAMS CONFIG")
+streams_dict = json.load(open("../data/side_tiny.json", "r"))
+d = streams_dict
 print("Sending: ", d)
-r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/set_counters_config/{sid}", json=d)
+r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/set_streams_config/{sid}", json=d)
 print("Received: ", r.text)
+
 
 '''
 8. Start Algorithm
@@ -123,42 +120,71 @@ print("\n\n8. Press any key to START ALGORITHM")
 r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/start/{sid}")
 print(r.text)
 
-time.sleep(5)
 
 '''
 Get Back Stream (anytime)
 '''
-html = f'<html><body><img src="http://{PUBLIC_IP}:5000/api/v1/get_tracking_frame/{sid}/?quality=8&filetype=webp"></body></html>'
+stream_label = 'side_tiny'
+html = f'<html><body><img src="http://{PUBLIC_IP}:5000/api/v1/get_tracking_frame/{sid}/{stream_label}?quality=8&filetype=webp"></body></html>'
 with open("back_stream.html", "w") as f:
   f.write(html)
 print("\n\nOpen back_stream.html to see the stream")
 
+
 '''
-Get Counting Classes (Anytime)
+Wait for session to start running
 '''
-print("\n\nPress any key to GET CLASSES")
-r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_classes/{sid}")
+print("\n\nWaiting for session to start running")
+while True:
+  time.sleep(1)
+  r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_session_status/{sid}")
+  if r.text == 'running':
+    print("Session is running")
+    break
+
+
+'''
+Get Counting Classes of All streams (Anytime after starting)
+'''
+print("\n\nPress any key to GET CLASSES of all streams")
+r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_classes/{sid}/all")
 try:
   print("Received: ", r.json())
 except:
   print("Error received: ", r.text)
+
+
+'''
+Get Counting Classes of one streams (Anytime)
+'''
+print("\n\nPress any key to GET CLASSES of one stream")
+stream_label = 'side_tiny'
+r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_classes/{sid}/{stream_label}")
+try:
+  print("Received: ", r.json())
+except:
+  print("Error received: ", r.text)
+
 
 '''
 Change Counters (Anytime) 
 '''
 print("\n\n7. Press any key to CHANGE COUNTERS CONFIG")
 streams_list = json.load(open("../data/side_tiny.json", "r"))
-d = streams_list
-print("Sending: ", d)
-r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/set_counters_config/{sid}", json=streams_list)
+stream_label = 'side_tiny'
+counters_dict = streams_list[stream_label]['counters']
+print("Sending: ", counters_dict)
+r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/update_counters_config/{sid}/{stream_label}", json=counters_dict)
 print("Received: ", r.text)
+
 
 '''
 Get SHEETS URL (Anytime)
 '''
 print("\n\n9. Press any key to GET SHEETS URL")
-r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_sheets_url/{sid}")
+r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_all_sheets_urls/{sid}")
 print(r.text)
+
 
 '''
 Get counts (Anytime)
@@ -167,14 +193,16 @@ input("\n\n10. Press any key to START GETTING COUNTS")
 while r.text != 'done':
   time.sleep(1)
 
+  stream_label = 'side_tiny'
   for text in ["all_time", "period"]:
-    r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_data_dict/{sid}/{text}")
+    r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_data_dict/{sid}/{stream_label}/{text}")
     try:
       print(text, r.json())
     except:
       print(text, r.text)
 
 time.sleep(5)
+
 
 '''
 Inspect status of finished session (or anytime) 
@@ -183,9 +211,10 @@ input("\n\nPress any key to CHECK STATUS")
 r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_session_status/{sid}")
 print(r.text)
 
+
 '''
 Get SHEETS URL of finished session
 '''
 input("\n\nPress any key to GET SHEETS URL")
-r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_sheets_url/{sid}")
+r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_all_sheets_urls/{sid}")
 print(r.text)
