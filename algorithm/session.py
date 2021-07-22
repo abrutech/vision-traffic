@@ -1,3 +1,12 @@
+__author__ = "Abarajithan G"
+__copyright__ = "Copyright 2021"
+__credits__ = ["Abarajithan G"]
+__license__ = "GPL"
+__version__ = "1.0.0"
+__maintainer__ = "Abarajthan G"
+__email__ = "abarajithan07@gmail.com"
+__status__ = "Production"
+
 import time
 import numpy as np
 import threading
@@ -16,7 +25,7 @@ from .sensor import Sensor
 from .streamers import get_stream_info, stream_predict_wrapper
 from .output import Output
 from .profiling import profile
-from .data_dict import Data_Dict, Back_Stream
+from .out_data import Data_Dict, Back_Stream
 
 class Session:
   '''

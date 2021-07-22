@@ -2,7 +2,6 @@
 Creates a configuration object which is then imported and kept in all classes.
 '''
 
-
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2019, Final Year Project"
 __credits__ = ["Abarajithan G"]

@@ -1,7 +1,15 @@
-#!/usr/bin/env python
 '''
-Classes that support cap streaming from files and streams.
+Functions for threaded streaming
 '''
+
+__author__ = "Abarajithan G"
+__copyright__ = "Copyright 2021"
+__credits__ = ["Abarajithan G"]
+__license__ = "GPL"
+__version__ = "1.0.0"
+__maintainer__ = "Abarajthan G"
+__email__ = "abarajithan07@gmail.com"
+__status__ = "Production"
 
 import os
 import cv2
