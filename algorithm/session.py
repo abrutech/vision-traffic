@@ -94,9 +94,14 @@ class Session:
         '''
         Download each file from s3 to ec2, check if videos
         '''
+
         filename = s3_path.split('/')[-1]
+
+        if not s3_path.startswith(self.config.USER_UPLOAD_PATH_S3):
+          return f"Error: s3_path should be of the form {self.config.USER_UPLOAD_PATH_S3}/<sid>"
+
         local_path = local_dir + self.sid + filename
-        s3_client.download_file("abrutechtest", s3_path, local_path)
+        s3_client.download_file(self.config.S3_BUCKET_NAME, s3_path, local_path)
 
         stream_info = get_stream_info(local_path,self.config.TRACKING_FPS_APPROX)
 
@@ -134,7 +139,7 @@ class Session:
 
                   s3_path = f"thumbnails/{self.sid}/{stream_name}_{frame_i}.jpg"
 
-                  s3_client.upload_file(local_path, "abrutechtest", s3_path)
+                  s3_client.upload_file(local_path, self.config.S3_BUCKET_NAME, s3_path)
                   thumbnails_path_d[stream_name] += [s3_path]
       cap.release()
     return thumbnails_path_d

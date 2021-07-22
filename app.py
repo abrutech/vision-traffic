@@ -38,8 +38,8 @@ app.s3_client = boto3.client('s3',
     aws_secret_access_key=config.AWS_SECRET_ACCESS_KEY, 
     region_name=config.AWS_REGION)
 
-if not os.path.exists(config.USER_UPLOAD_PATH):
-    os.makedirs(config.USER_UPLOAD_PATH)
+if not os.path.exists(config.USER_UPLOAD_PATH_LOCAL):
+    os.makedirs(config.USER_UPLOAD_PATH_LOCAL)
 app.config["CORS_HEADERS"] = "Content-Type"
 cors = CORS(app, resources={r"/api/*": {"origins": "*"}})
 
@@ -133,13 +133,21 @@ def verify_sid(sid):
 def get_session_status(sid):
     return Session.sessions_d[sid].status
 
+
+@app.route("/api/v1/get_s3_file_paths/<sid>", methods=["GET"])
+@validate(lock=True, check_sid=True)
+def get_s3_file_paths(sid):
+    s3_objects = app.s3_client.list_objects(Bucket=config.S3_BUCKET_NAME, Prefix=f'uploads/{sid}')
+    s3_paths = [obj['Key'] for obj in s3_objects['Contents']]
+    return {'s3_paths': s3_paths}
+
 @app.route("/api/v1/copy_from_s3/<sid>", methods=["POST"])
 @validate(lock=True, check_sid=True)
 def copy_from_s3(sid):
     req_dict =  json.loads(flask.request.data.decode("UTF-8"))
     return Session.sessions_d[sid].copy_from_s3(
         s3_paths_d = req_dict,
-        local_dir=config.USER_UPLOAD_PATH,
+        local_dir=config.USER_UPLOAD_PATH_LOCAL,
         s3_client=app.s3_client)
     # returns validity of each stream
 

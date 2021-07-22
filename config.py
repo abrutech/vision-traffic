@@ -30,7 +30,9 @@ class Config():
         self.AWS_ACCESS_KEY_ID = "AKIASJAAQWS2GQQNXQH6"
         self.AWS_SECRET_ACCESS_KEY = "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"
         self.AWS_REGION = "ap-northeast-1"
-        self.USER_UPLOAD_PATH = "data/video_input/user/"
+        self.S3_BUCKET_NAME = "abrutechtest"
+        self.USER_UPLOAD_PATH_S3 = 'uploads/'
+        self.USER_UPLOAD_PATH_LOCAL = "data/video_input/user/"
 
         '''
         CONFIG VISUAL DEBUGGING

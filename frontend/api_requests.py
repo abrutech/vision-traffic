@@ -9,7 +9,7 @@ PUBLIC_IP = "127.0.0.1"
 AWS_ACCESS_KEY_ID = "AKIASJAAQWS2GQQNXQH6"
 AWS_SECRET_ACCESS_KEY = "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"
 AWS_REGION = "ap-northeast-1"
-USER_UPLOAD_PATH = "data/video_input/user/"
+USER_UPLOAD_PATH_LOCAL = "data/video_input/user/"
 CLASSES = ['MCL', 'TWL', 'CAR', 'VAN', 'MBU', 'LBU', 'LGV', 'MG1', 'MG2', 'HG3', 'AG3', 'AG4', 'AG5']
 filename = 'side_tiny.mp4'
 
@@ -62,6 +62,13 @@ local_path = "../data/video_input/side_tiny.mp4"
 s3_path = f"uploads/{sid}/side_tiny.mp4"
 s3_client.upload_file(local_path, "abrutechtest", s3_path)
 print(f"Uploaded to S3: {local_path} -> {s3_path}")
+
+'''
+Get paths of all files in s3 (of this user)
+'''
+print(f"\n\n Press any key to get all s3 file paths of {sid}")
+r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_s3_file_paths/{sid}")
+print(r.text)
 
 '''
 4. Copy from S3->EC2
