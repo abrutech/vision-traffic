@@ -35,7 +35,7 @@ config = Config(**config_dict)
 '''
 Flask App
 '''
-app = flask.Flask(__name__)
+application = app = flask.Flask(__name__)
 app.config["DEBUG"] = __debug__
 app.config["CORS_HEADERS"] = "Content-Type"
 cors = CORS(app, resources={r"/api/*": {"origins": "*"}})
