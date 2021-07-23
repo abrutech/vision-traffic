@@ -70,6 +70,7 @@ class Session:
         Session.sessions_d[self.sid] = self
 
         self.streams_d = {}
+        self.urls_str = ""
 
     def copy_from_s3(self, s3_paths_d, s3_client, local_dir):
         
@@ -138,7 +139,6 @@ class Session:
     def run(self):
 
         filenames_str = ','.join([stream.info['FILENAME'] for stream in self.streams_d.values()])
-        self.urls_str = ""
 
         '''
         Start all streams in parallel

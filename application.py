@@ -144,7 +144,7 @@ def new_session():
             logging.info(f"\n\nNew session started with sid: {session.sid}\n\n")
             return "OK"
         else:
-            return "invalid_email"
+            return "Error: invalid_email"
 
 
 @app.route("/api/v1/verify_sid/<sid>", methods=["POST"])
@@ -162,6 +162,17 @@ def verify_sid(sid):
 @validate(lock=True, check_sid=True)
 def get_session_status(sid):
     return Session.sessions_d[sid].status
+
+    
+@app.route("/api/v1/get_stream_status/<sid>/<stream_label>", methods=["GET"])
+@validate(lock=True, check_sid=True)
+def get_stream_status(sid, stream_label):
+    if stream_label in Session.sessions_d[sid].streams_d:
+        return Session.sessions_d[sid].streams_d[stream_label].status
+    elif stream_label == 'all':
+        return {label: stream.status for label, stream in Session.sessions_d[sid].streams_d.items()}
+    else:
+        return "Error: invalid stream_label"
 
 
 @app.route("/api/v1/get_s3_file_paths/<sid>", methods=["GET"])
@@ -218,6 +229,8 @@ def update_counters_config(sid, stream_label):
     
     if Session.sessions_d[sid].status != 'running':
         return f"Error: Counters can be updated when session is running. But session is {Session.sessions_d[sid].status}"
+    elif stream_label not in Session.sessions_d[sid].streams_d:
+        return "Error: invalid stream_label"
     else:
         Session.sessions_d[sid].streams_d[stream_label].update_counters_config(counters_dict)
         return "OK"
@@ -233,16 +246,21 @@ def start(sid):
         return f"Error, session status: {Session.sessions_d[sid].status}"
 
 
-@app.route("/api/v1/get_all_sheets_urls/<sid>", methods=["GET"])
+@app.route("/api/v1/get_sheet_url/<sid>/<stream_label>", methods=["GET"])
 @validate(lock=True, check_sid=False)
-def get_all_sheets_urls(sid):
+def get_sheet_url(sid, stream_label):
     if sid not in Session.sessions_d:
         if sid in Session.done_urls_d:
             return Session.done_urls_d[sid]
         else:
             return 'invalid sid'
     elif Session.sessions_d[sid].status == 'running':
-        return {s:stream.sensor.output.url_v.value for s,stream in Session.sessions_d[sid].streams_d.items()}
+        if stream_label == 'all':
+            return {s:stream.sensor.output.url_v.value for s,stream in Session.sessions_d[sid].streams_d.items()}
+        elif stream_label in Session.sessions_d[sid].streams_d:
+            return Session.sessions_d[sid].streams_d[stream_label].sensor.output.url_v.value
+        else:
+            return "invalid stream name"
     else:
         return f"session is {Session.sessions_d[sid].status}"
     
@@ -258,12 +276,15 @@ def get_data_dict(sid, stream_label, info):
     elif Session.sessions_d[sid].status != 'running':
         return f"session is {Session.sessions_d[sid].status}"
     else:
-        if info == 'all_time':
-            return Session.sessions_d[sid].streams_d[stream_label].info_all_time.avg
-        elif info == 'period':
-            return Session.sessions_d[sid].streams_d[stream_label].info_interval.avg
+        if stream_label not in Session.sessions_d[sid].streams_d:
+            return "Error: invalid stream_label"
         else:
-            return "Ask only 'all_time' or 'period' "
+            if info == 'all_time':
+                return Session.sessions_d[sid].streams_d[stream_label].info_all_time.avg
+            elif info == 'period':
+                return Session.sessions_d[sid].streams_d[stream_label].info_interval.avg
+            else:
+                return "Ask only 'all_time' or 'period' "
 
 
 @app.route('/api/v1/get_tracking_frame/<sid>/<stream_label>', methods=['GET'])
@@ -276,8 +297,12 @@ def get_tracking_frame(sid, stream_label):
     if status !='running':
         return f"session status: {status}"
 
-    quality = int(flask.request.args.get('quality'))
     filetype = flask.request.args.get('filetype')
+
+    if filetype not in ['webp', 'jpeg']:
+        return "Ask only webp or jpeg"
+
+    quality = 8 if 'webp' else 80
 
     response = Session.sessions_d[sid].streams_d[stream_label].back_stream.yield_frame(quality=quality,filetype=filetype)
     return flask.Response(response, mimetype='multipart/x-mixed-replace; boundary=frame')

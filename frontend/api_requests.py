@@ -126,7 +126,7 @@ print(r.text)
 Get Back Stream (anytime)
 '''
 stream_label = 'side_tiny'
-html = f'<html><body><img src="http://{PUBLIC_IP}:5000/api/v1/get_tracking_frame/{sid}/{stream_label}?quality=8&filetype=webp"></body></html>'
+html = f'<html><body><img src="http://{PUBLIC_IP}:5000/api/v1/get_tracking_frame/{sid}/{stream_label}?filetype=webp"></body></html>'
 with open("frontend/back_stream.html", "w") as f:
   f.write(html)
 print("\n\nOpen frontend/back_stream.html to see the stream")
@@ -189,7 +189,22 @@ print("Received: ", r.text)
 Get SHEETS URL (Anytime)
 '''
 print("\n\n9. Press any key to GET SHEETS URL")
-r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_all_sheets_urls/{sid}")
+r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_sheet_url/{sid}/{stream_label}")
+print(r.text)
+
+
+'''
+Get ALL STREAMS STATUS (Anytime)
+'''
+print("\n\n9. Press any key to GET ALL STREAMS STATUS")
+r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_stream_status/{sid}/all")
+print(r.text)
+
+'''
+Get STREAM STATUS (Anytime)
+'''
+print("\n\n9. Press any key to GET ONE STREAM STATUS")
+r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_stream_status/{sid}/{stream_label}")
 print(r.text)
 
 
@@ -222,6 +237,6 @@ print(r.text)
 '''
 Get SHEETS URL of finished session
 '''
-input("\n\nPress any key to GET SHEETS URL")
-r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_all_sheets_urls/{sid}")
+input("\n\nPress any key to GET SHEET URL")
+r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_sheet_url/{sid}/{stream_label}")
 print(r.text)

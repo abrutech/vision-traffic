@@ -21,6 +21,7 @@ class Stream:
     def __init__(self, label, info, user_email, sid, is_server, config):
 
         self.label = label
+        self.status = 'waiting'
         self.info = info
         self.user_email = user_email
         self.sid = sid
@@ -118,10 +119,12 @@ class Stream:
         self.p_analyze.start()
         self.e_done_output_setup.wait()
         self.p_predict.start()
+        self.status = 'running'
 
     def join(self):
         self.p_predict.join()
         self.p_analyze.join()
+        self.status = 'done'
 
 
 def analyze_wrapper(*args, **kwargs):
