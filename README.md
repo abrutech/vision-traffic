@@ -22,7 +22,7 @@ Run in background in production mode
 ```
 git clone https://github.com/abrutech/vision-traffic.git
 cd vision-traffic
-nohup python -O app.py
+nohup python -O application.py
 ```
 
 #### Client side:

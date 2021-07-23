@@ -354,17 +354,7 @@ if __name__ == "__main__":
         streams_dict = json.load(open(json_path,'r'))
         session.streams_d[stream_label].set_config(streams_dict[stream_label])
 
-        '''
-        Run flask app
-        '''
-        app.run(host='0.0.0.0', debug=__debug__, use_reloader=False)
-
-    else:
-        while True:
-            try:
-                app.run(host='0.0.0.0', debug=__debug__, use_reloader=False)
-            except KeyboardInterrupt:
-                exit()
-            except Exception as e:
-                e_str = f"Server crashed. Restarting: \n\n{e} \n\n{traceback.format_exc()}"
-                logging.critical(e_str)
+    '''
+    Run flask app
+    '''
+    app.run(host='0.0.0.0', debug=__debug__, use_reloader=False)
