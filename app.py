@@ -3,7 +3,6 @@ import logging
 import time
 import json
 import threading
-from flask.config import Config
 import yaml
 import boto3
 import traceback
@@ -13,6 +12,8 @@ from functools import wraps
 from collections import namedtuple
 
 from algorithm.session import Session
+from algorithm.streamers import get_stream_info
+from algorithm.stream import Stream
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2020"
@@ -312,7 +313,52 @@ if __name__ == "__main__":
     logging.info("\n\nStarting as a server\n\n")
     
     if __debug__:
+        '''
+        Create fake sessions for debugging
+        '''
+        email = 'abrutech.drive@gmail.com'
+        filename = 'side_tiny.mp4'
+        stream_label = 'side_tiny'
+        json_path = 'data/side_tiny.json'
+        
+
+        sid = 'TEMP'
+        session = Session(user_email=email, is_server=is_server, config=config, sid=sid, status='temp', verify_email=False)
+
+
+        sid = 'VERIFIED'
+        session = Session(user_email=email, is_server=is_server, config=config, sid=sid, status='verified', verify_email=False)
+
+
+        sid = 'S3_COPIED'
+        session = Session(user_email=email, is_server=is_server, config=config, sid=sid, status='verified', verify_email=False)
+
+        local_path = f"{config.USER_UPLOAD_PATH_LOCAL}/S3_COPIED/{filename}"
+        assert os.path.isfile(local_path)
+        stream_info = get_stream_info(local_path, config.TRACKING_FPS_APPROX)
+        session.streams_d[stream_label] = Stream(label=stream_label, 
+                                            info=stream_info, 
+                                            user_email=email, 
+                                            sid=sid, 
+                                            is_server=is_server, 
+                                            config=config)
+
+        sid = 'STREAMS_SET'
+        session = Session(user_email=email, is_server=is_server, config=config, sid=sid, status='verified', verify_email=False)
+        session.streams_d[stream_label] = Stream(label=filename, 
+                                            info=stream_info, 
+                                            user_email=email, 
+                                            sid=sid, 
+                                            is_server=is_server, 
+                                            config=config)
+        streams_dict = json.load(open(json_path,'r'))
+        session.streams_d[stream_label].set_config(streams_dict[stream_label])
+
+        '''
+        Run flask app
+        '''
         app.run(host='0.0.0.0', debug=__debug__, use_reloader=False)
+
     else:
         while True:
             try:

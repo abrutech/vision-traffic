@@ -41,7 +41,7 @@ class Session:
     done_urls_d = {}
     lock = Lock()
 
-    def __init__ (self, user_email, is_server, config):
+    def __init__ (self, user_email, is_server, config, sid=None, status='temp', verify_email=True):
         '''
         Session ID is unique: 8 letter alphanumeric, 
             the current millis() in base 36, 
@@ -50,8 +50,12 @@ class Session:
         '''
         self.user_email = user_email
         self.time_s = time.time()
-        self.sid = np.base_repr(round(self.time_s*1000),base=36)
-        self.sid = '-'.join(self.sid[i:i+4] for i in range(0, len(self.sid), 4))
+
+        if sid is None:
+            self.sid = np.base_repr(round(self.time_s*1000),base=36)
+            self.sid = '-'.join(self.sid[i:i+4] for i in range(0, len(self.sid), 4))
+        else:
+            self.sid = sid
 
         self.is_server = is_server
         self.config = config
@@ -59,9 +63,10 @@ class Session:
         '''
         Send verification email
         '''
-        mail.send_email_verification(sid=self.sid, user_email=self.user_email, EMAIL_ID=config.EMAIL_ID, PASSWORD=config.PASSWORD)
+        if verify_email:
+            mail.send_email_verification(sid=self.sid, user_email=self.user_email, EMAIL_ID=config.EMAIL_ID, PASSWORD=config.PASSWORD)
 
-        self.status = "temp" # temp, verified, running
+        self.status = status # temp, verified, running
         Session.sessions_d[self.sid] = self
 
         self.streams_d = {}
@@ -79,7 +84,8 @@ class Session:
                 if not s3_path.startswith(self.config.USER_UPLOAD_PATH_S3):
                     return f"Error: s3_path should be of the form {self.config.USER_UPLOAD_PATH_S3}/<sid>"
 
-                local_path = local_dir + self.sid + filename
+                os.mkdir(f"{local_dir}{self.sid}/")
+                local_path = f"{local_dir}{self.sid}/{filename}"
                 s3_client.download_file(self.config.S3_BUCKET_NAME, s3_path, local_path)
 
                 stream_info = get_stream_info(local_path,self.config.TRACKING_FPS_APPROX)
@@ -170,7 +176,7 @@ class Session:
 
             Session.done_urls_d[self.sid] = {s:stream.sensor.output.url_v.value for s,stream in self.streams_d.items()}
             
-            if self.is_server:
+            if self.is_server and not __debug__:
                 ''' Delete video files when session is deleted '''
                 for stream in self.streams_d.values():
                     os.remove(stream.info['PATH'])
