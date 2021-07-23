@@ -102,8 +102,6 @@ class CNN:
         plt.show()
 
 if __name__ == '__main__':
-    import os
-    os.chdir("../")
 
     import yaml
     from collections import namedtuple

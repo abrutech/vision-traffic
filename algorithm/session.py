@@ -17,7 +17,7 @@ import logging
 import gc
 from threading import Lock
 
-from .streamers import get_stream_info
+from .streamers import get_stream_info, stream
 from .profiling import profile
 from .stream import Stream
 

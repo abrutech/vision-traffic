@@ -8,8 +8,7 @@ __email__ = "abarajithan07@gmail.com"
 __status__ = "Production"
 
 import pprint
-from multiprocessing import Process, Pipe, Event, Manager
-from ctypes import c_char_p
+from multiprocessing import Process, Pipe, Event
 
 from .sensor import Sensor
 from .streamers import stream_predict_wrapper
@@ -38,7 +37,6 @@ class Stream:
 
         self.e_counters_valid = Event()
         self.out_counters, self.in_counters = Pipe(duplex=False)
-        # self.visual_out = {'frame':None, 'bboxes':None, 'tracks':None, 'counters':None, 'stream_label':None, 'video_writer': None, 'config' : None }
 
     def set_config(self, config_dict):
 

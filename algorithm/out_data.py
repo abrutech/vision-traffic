@@ -3,6 +3,7 @@ import numpy as np
 import cv2
 from multiprocessing import RawArray, RawValue, Event, Lock, Pipe
 from .drawing import Drawing
+import logging
 
 class Back_Stream:
     def __init__(self):
@@ -29,7 +30,11 @@ class Back_Stream:
         '''
         if self.e_valid_processed.is_set():
             return # frame not needed
+        
+        logging.debug("e_valid_processed is clear. waiting for raw")
         frame = self.raw_out.recv()
+        logging.debug("got raw")
+
         if frame is not None:
             frame = Drawing.draw_all(
                     frame=frame,
@@ -39,13 +44,23 @@ class Back_Stream:
                     size_wh=np.array(config.WH_SHOW),
                     line_thickness=config.LINE_THICKNESS,
                     config=config)
+
+        logging.debug("sending processed")
         self.processed_in.send(frame)
+
+        logging.debug("setting e_valid_processed")
         self.e_valid_processed.set()
 
     def yield_frame(self, quality, filetype):
+
         while True:
-            self.request_frame()        
+            logging.debug("requesting back frame")
+            self.request_frame()
+
+            logging.debug("waiting for processed frame")
             frame = self.processed_out.recv()
+            logging.debug("got processed frame")
+
             if frame is None:
                 return
 

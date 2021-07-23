@@ -2,16 +2,16 @@ import requests
 import json
 import time
 import boto3
+import yaml
+from collections import namedtuple
 
-# PUBLIC_IP = "18.181.208.121"
-PUBLIC_IP = "127.0.0.1"
+config_dict = yaml.safe_load(open('config.yaml','r'))
+Config = namedtuple('Config', config_dict.keys())
+config = Config(**config_dict)
 
-AWS_ACCESS_KEY_ID = "AKIASJAAQWS2GQQNXQH6"
-AWS_SECRET_ACCESS_KEY = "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"
-AWS_REGION = "ap-northeast-1"
-USER_UPLOAD_PATH_LOCAL = "data/video_input/user/"
-CLASSES = ['MCL', 'TWL', 'CAR', 'VAN', 'MBU', 'LBU', 'LGV', 'MG1', 'MG2', 'HG3', 'AG3', 'AG4', 'AG5']
-filename = 'side_tiny.mp4'
+PUBLIC_IP = "127.0.0.1" # config.EC2_IP_DEV
+FILE_NAME = 'side_tiny.mp4'
+JSON_PATH = "./data/side_tiny.json"
 
 '''
 Test echo
@@ -57,15 +57,16 @@ while verify_result != "OK":
 '''
 3. Upload file
 '''
+FILE_PATH_LOCAL = f"./data/video_input/{FILE_NAME}"
+FILE_PATH_S3 = f"uploads/{sid}/{FILE_NAME}"
+
 print("\n\n3. Press any key to UPLOAD FILE (mimics uppy)")
 s3_client = boto3.client('s3', 
-    aws_access_key_id=AWS_ACCESS_KEY_ID, 
-    aws_secret_access_key=AWS_SECRET_ACCESS_KEY, 
-    region_name=AWS_REGION)
-local_path = "../data/video_input/side_tiny.mp4"
-s3_path = f"uploads/{sid}/side_tiny.mp4"
-s3_client.upload_file(local_path, "abrutechtest", s3_path)
-print(f"Uploaded to S3: {local_path} -> {s3_path}")
+    aws_access_key_id=config.AWS_ACCESS_KEY_ID, 
+    aws_secret_access_key=config.AWS_SECRET_ACCESS_KEY, 
+    region_name=config.AWS_REGION)
+s3_client.upload_file(FILE_PATH_LOCAL, config.S3_BUCKET_NAME, FILE_PATH_S3)
+print(f"Uploaded to S3: {FILE_PATH_LOCAL} -> {FILE_PATH_S3}")
 
 
 '''
@@ -80,7 +81,7 @@ print(r.text)
 4. Copy from S3->EC2
 '''
 print("\n\n4. Press any key to COPY FILES FROM S3->EC2")
-send_dict = {'side_tiny':s3_path}
+send_dict = {'side_tiny':FILE_PATH_S3}
 print("Sending: ", send_dict)
 r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/copy_from_s3/{sid}", json=send_dict)
 try:
@@ -106,7 +107,7 @@ except:
 7. Send streams config (counters)
 '''
 print("\n\n7. Press any key to SET STREAMS CONFIG")
-streams_dict = json.load(open("../data/side_tiny.json", "r"))
+streams_dict = json.load(open(JSON_PATH, "r"))
 d = streams_dict
 print("Sending: ", d)
 r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/set_streams_config/{sid}", json=d)
@@ -126,9 +127,9 @@ Get Back Stream (anytime)
 '''
 stream_label = 'side_tiny'
 html = f'<html><body><img src="http://{PUBLIC_IP}:5000/api/v1/get_tracking_frame/{sid}/{stream_label}?quality=8&filetype=webp"></body></html>'
-with open("back_stream.html", "w") as f:
+with open("frontend/back_stream.html", "w") as f:
   f.write(html)
-print("\n\nOpen back_stream.html to see the stream")
+print("\n\nOpen frontend/back_stream.html to see the stream")
 
 
 '''
@@ -142,6 +143,12 @@ while True:
     print("Session is running")
     break
 
+time.sleep(2)
+r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_object_graph", data=config.DEBUG_API_PASSCODE)
+try:
+  print("Received: ", r.json())
+except:
+  print("Error received: ", r.text)
 
 '''
 Get Counting Classes of All streams (Anytime after starting)
@@ -170,7 +177,7 @@ except:
 Change Counters (Anytime) 
 '''
 print("\n\n7. Press any key to CHANGE COUNTERS CONFIG")
-streams_list = json.load(open("../data/side_tiny.json", "r"))
+streams_list = json.load(open(JSON_PATH, "r"))
 stream_label = 'side_tiny'
 counters_dict = streams_list[stream_label]['counters']
 print("Sending: ", counters_dict)

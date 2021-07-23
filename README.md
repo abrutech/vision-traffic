@@ -2,7 +2,7 @@
 
 ### Server side:
 
-Local machine with conda:
+Local server with conda:
 ```
 conda create -n server_eia python=3.6
 conda activate server_eia
@@ -22,13 +22,12 @@ Run in background in production mode
 ```
 git clone https://github.com/abrutech/vision-traffic.git
 cd vision-traffic
-nohup python -O app.py --server
+nohup python -O app.py
 ```
 
 #### Client side:
 ```
-cd frontend
-python api_requests.py
+python frontend/api_requests.py
 ```
 
 ## Demo CNN only

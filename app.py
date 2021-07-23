@@ -1,8 +1,6 @@
 import os
 import logging
-import cv2
 import time
-import argparse
 import json
 import threading
 from flask.config import Config
@@ -15,8 +13,6 @@ from functools import wraps
 from collections import namedtuple
 
 from algorithm.session import Session
-from algorithm.streamers import get_stream_info
-from algorithm.stream import Stream
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2020"
@@ -25,6 +21,8 @@ __version__ = "1.0.0"
 __maintainer__ = "Abarajthan G"
 __email__ = "abarajithan07@gmail.com"
 __status__ = "Development"
+
+is_server = True
 
 '''
 Load config from yaml into a namedtuple instance
@@ -38,17 +36,20 @@ Flask App
 '''
 app = flask.Flask(__name__)
 app.config["DEBUG"] = __debug__
-is_server = False
+app.config["CORS_HEADERS"] = "Content-Type"
+cors = CORS(app, resources={r"/api/*": {"origins": "*"}})
 
-app.s3_client = boto3.client('s3', 
+'''
+S3
+'''
+s3_client_lock = threading.Lock()
+s3_client = boto3.client('s3', 
     aws_access_key_id=config.AWS_ACCESS_KEY_ID, 
     aws_secret_access_key=config.AWS_SECRET_ACCESS_KEY, 
     region_name=config.AWS_REGION)
 
 if not os.path.exists(config.USER_UPLOAD_PATH_LOCAL):
     os.makedirs(config.USER_UPLOAD_PATH_LOCAL)
-app.config["CORS_HEADERS"] = "Content-Type"
-cors = CORS(app, resources={r"/api/*": {"origins": "*"}})
 
 '''
 API Routes
@@ -98,6 +99,18 @@ def validate(lock=False, check_sid=False):
 @validate()
 def echo():
     return flask.request.data.decode("UTF-8")
+
+
+@app.route("/api/v1/get_object_graph", methods=["GET"])
+@validate(lock=True)
+def get_object_graph():
+    debug_passcode = flask.request.data.decode("UTF-8")
+
+    if debug_passcode == config.DEBUG_API_PASSCODE:
+        return "Not implemented, cuz it's not safe"
+        # return json.loads(json.dumps(Session.sessions_d, default=lambda o: getattr(o, '__dict__', str(o) if o is not config else "config")))
+    else:
+        return "invalid"
 
 
 @app.route('/api/v1/get_classes/<sid>/<stream_label>', methods=['GET'])
@@ -153,7 +166,8 @@ def get_session_status(sid):
 @app.route("/api/v1/get_s3_file_paths/<sid>", methods=["GET"])
 @validate(lock=True, check_sid=True)
 def get_s3_file_paths(sid):
-    s3_objects = app.s3_client.list_objects(Bucket=config.S3_BUCKET_NAME, Prefix=f'uploads/{sid}')
+    with s3_client_lock:
+        s3_objects = s3_client.list_objects(Bucket=config.S3_BUCKET_NAME, Prefix=f'uploads/{sid}')
     s3_paths = [obj['Key'] for obj in s3_objects['Contents']]
     return {'s3_paths': s3_paths}
 
@@ -162,23 +176,25 @@ def get_s3_file_paths(sid):
 @validate(lock=True, check_sid=True)
 def copy_from_s3(sid):
     req_dict =  json.loads(flask.request.data.decode("UTF-8"))
-    return Session.sessions_d[sid].copy_from_s3(
-        s3_paths_d = req_dict,
-        local_dir=config.USER_UPLOAD_PATH_LOCAL,
-        s3_client=app.s3_client)
-    # returns validity of each stream
+    with s3_client_lock:
+        valid_stream_d = Session.sessions_d[sid].copy_from_s3(
+            s3_paths_d = req_dict,
+            local_dir=config.USER_UPLOAD_PATH_LOCAL,
+            s3_client=s3_client)
+    return valid_stream_d
 
 
 @app.route("/api/v1/get_thumbnail_paths/<sid>", methods=["GET"])
 @validate(lock=True, check_sid=True)
 def get_thumbnails(sid):
-    return Session.sessions_d[sid].get_thumbnail_paths(
-        frames_between=int(flask.request.args.get('frames_between')), 
-        num_thumbnails=int(flask.request.args.get('num_thumbnails')), 
-        width=int(flask.request.args.get('width')), 
-        height=int(flask.request.args.get('height')), 
-        s3_client=app.s3_client)
-    # returns dicts with s3_paths
+    with s3_client_lock:
+        thumbnails_s3_paths_d = Session.sessions_d[sid].get_thumbnail_paths(
+            frames_between=int(flask.request.args.get('frames_between')), 
+            num_thumbnails=int(flask.request.args.get('num_thumbnails')), 
+            width=int(flask.request.args.get('width')), 
+            height=int(flask.request.args.get('height')), 
+            s3_client=s3_client)
+    return thumbnails_s3_paths_d
 
 
 @app.route("/api/v1/set_streams_config/<sid>", methods=["POST"])
@@ -253,6 +269,8 @@ def get_data_dict(sid, stream_label, info):
 @validate(lock=True, check_sid=True)
 def get_tracking_frame(sid, stream_label):
 
+    logging.debug("back frame requested")
+
     status = Session.sessions_d[sid].status
     if status !='running':
         return f"session status: {status}"
@@ -265,24 +283,10 @@ def get_tracking_frame(sid, stream_label):
 
 
 if __name__ == "__main__":
-
-    '''
-    Command line arguments
-    '''
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--server', dest='is_server', action='store_const',
-                        const=True, default=False,
-                        help='To be given when runnign from server')
-    parser.add_argument("-l", "--log", default="INFO",
-                        help=("Provide logging level. Example --log WARNING', default='INFO'"))
-
-    args = parser.parse_args()
-    is_server = args.is_server
-
     '''
     Configure Logging
     '''
-    log_level_str = args.log
+    log_level_str = "DEBUG" if __debug__ else "INFO"
     log_level_num = getattr(logging, log_level_str.upper())
     log_dir = f"{config.LOG_PATH}logs"
     if not os.path.exists(log_dir):
@@ -291,90 +295,30 @@ if __name__ == "__main__":
     logging.basicConfig(filename=f"{log_dir}/{time_str}_{log_level_str}.log",
                         level=log_level_num)
     logging.getLogger().addHandler(logging.StreamHandler())
+    
+    '''
+    If incorrect, these settings (from yaml) can crash the server / cause incorrect behavior
+    '''
+    assert config.SHOW_TRACKING == False
+    assert config.START_FRAME_I == 0
+    assert config.SAVE_TRACKING_VIDEO == False
+    assert config.SAVE_TRACKING_FRAMES == False
 
-    # Suppress Tensorflow warnings
-    os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
-    logging.getLogger('tensorflow').setLevel(logging.FATAL)
+    '''
+    Cleans up sessions every few hours
+    '''
+    Session.start_clean_temp()
 
-    if is_server:
-
-        logging.info("Starting in SERVER mode")
-
-        assert config.START_FRAME_I == 0
-        assert config.SAVE_TRACKING_VIDEO == False
-        assert config.SAVE_TRACKING_FRAMES == False
-
-        Session.start_clean_temp()
-
-        if __debug__:
-            app.run(host='0.0.0.0', debug=__debug__, use_reloader=False)
-        else:
-            while True:
-                try:
-                    app.run(host='0.0.0.0', debug=__debug__, use_reloader=False)
-                except KeyboardInterrupt:
-                    exit()
-                except Exception as e:
-                    e_str = f"Server crashed. Restarting: \n\n{e} \n\n{traceback.format_exc()}"
-                    logging.critical(e_str)
-
+    logging.info("\n\nStarting as a server\n\n")
+    
+    if __debug__:
+        app.run(host='0.0.0.0', debug=__debug__, use_reloader=False)
     else:
-        logging.info("Starting in LOCAL mode")
-
-        local_path = f'data/video_input/side_tiny.mp4'
-        streams_dict = json.load(open(f'data/side_tiny.json','r'))
-
-        # '''
-        # 1. Create session 
-        # '''
-        # user_email = input("Enter your email, (default:aba's): ")
-        # if email == '':
-        #     user_email = 'abarajithan07@gmail.com'
-        
-        # auth_emails = json.load(open(config.AUTH_EMAILS_PATH,'r'))
-
-        # if email in auth_emails:
-        #     session = Session(user_email=user_email, is_server=is_server, config=config)
-        #     logging.info("New session created: ", session.sid)
-        # else:
-        #     logging.info("Email not in list")
-        #     exit()
-
-        # '''
-        # 2. Verify email
-        # '''
-        # sid = input("Enter sid from email: ")
-
-        # if sid in Session.sessions_d:
-        #     session = Session.sessions_d[sid]
-        #     if session.status == "temp":
-        #         session.status = "verified"
-            
-        #     logging.info(sid, session.status)
-        # else:
-        #     logging.info('Invalid SID')
-        #     exit()
-        user_email = "abarajithan79@gmail.com"
-        session = Session(user_email=user_email, is_server=is_server, config=config)
-        sid = session.sid
-        session.status = "verified"
-
-        '''
-        4. Simulate copy from S3
-        '''
-        for stream_label, stream_dict in streams_dict.items():
-            Session.sessions_d[sid].streams_d[stream_label] = Stream(label=stream_label, 
-                                                                    info=get_stream_info(local_path,config.TRACKING_FPS_APPROX), 
-                                                                    user_email=user_email, 
-                                                                    sid=sid, 
-                                                                    is_server=is_server, 
-                                                                    config=config)  
-            Session.sessions_d[sid].streams_d[stream_label].set_config(stream_dict)
-
-        '''
-        8. Start
-        '''
-        Session.sessions_d[sid].run()
-
-        if config.SHOW_TRACKING:
-            cv2.destroyAllWindows()
+        while True:
+            try:
+                app.run(host='0.0.0.0', debug=__debug__, use_reloader=False)
+            except KeyboardInterrupt:
+                exit()
+            except Exception as e:
+                e_str = f"Server crashed. Restarting: \n\n{e} \n\n{traceback.format_exc()}"
+                logging.critical(e_str)

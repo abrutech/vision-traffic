@@ -45,7 +45,7 @@ def stream(cap, frame_info, frame_valid, frame_consumed, back_stream, TRACKING_F
     while True:
         frame_info['i'] += 1
 
-        print(frame_info['i'])
+        logging.debug(frame_info['i'])
 
         if not cap.grab():
             frame_consumed.wait()
@@ -54,7 +54,8 @@ def stream(cap, frame_info, frame_valid, frame_consumed, back_stream, TRACKING_F
                 back_stream.raw_in.send(None)
             frame_valid.set()
             frame_consumed.clear()
-            print('exiting')
+
+            logging.debug('stream done, exiting')
             return
         
         if frame_info['i'] % TRACKING_FPS_FACTOR_INT == 0:
@@ -68,10 +69,10 @@ def stream(cap, frame_info, frame_valid, frame_consumed, back_stream, TRACKING_F
             If out frame is needed
             '''
             if not back_stream.e_valid_raw.is_set():
-                print('raw is clear')
+                logging.debug('raw is clear')
                 frame_visual_out = cv2.resize(src=frame_info['frame'],dsize=frame_info['visual_wh'])
                 back_stream.raw_in.send(frame_visual_out)
-                print('setting raw')
+                logging.debug('setting raw')
                 back_stream.e_valid_raw.set()
 
             frame_valid.set()
@@ -159,7 +160,7 @@ def get_stream_info(path, TRACKING_FPS_APPROX):
 def extract_frames_from_video(video_path, save_path, FPS_FACTOR):
 
     for path in [video_path, save_path]:
-        print(path, ' does not exist')
+        logging.debug(path, ' does not exist')
         return
 
     cap = cv2.VideoCapture(video_path)
@@ -176,7 +177,7 @@ def extract_frames_from_video(video_path, save_path, FPS_FACTOR):
             break
         save_i += 1
         filename = save_path+'debug_'+str(save_i)+'.jpg'
-        print(filename)
+        logging.debug(filename)
         cv2.imwrite(filename, frame)
         cv2.imshow('Tracking', frame)
         cv2.waitKey(25)
@@ -186,7 +187,7 @@ if __name__ == '__main__':
     try:
         _, video_path, save_path, FPS_FACTOR = sys.argv
     except:
-        print('using default paths')
+        logging.debug('using default paths')
         video_path = '../data/stream_input/e_c.MOV'
         save_path = '../data/log/extract_frames/'
         FPS_FACTOR = 3

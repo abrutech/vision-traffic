@@ -213,10 +213,7 @@ class Output:
 
 
 if __name__ == "__main__":
-
-  import os
-  os.chdir("../")
-
+  
   import yaml
   from collections import namedtuple
   config_dict = yaml.safe_load(open('config.yaml','r'))
