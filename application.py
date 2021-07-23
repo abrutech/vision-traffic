@@ -341,7 +341,7 @@ if __name__ == "__main__":
         '''
         Create fake sessions for debugging
         '''
-        email = 'abrutech.drive@gmail.com'
+        email = config.DEV_EMAIL
         filename = 'side_tiny.mp4'
         stream_label = 'side_tiny'
         json_path = 'data/side_tiny.json'
@@ -368,7 +368,7 @@ if __name__ == "__main__":
                                             is_server=is_server, 
                                             config=config)
 
-        sid = 'STREAMS_SET'
+        sid = 'TO_START'
         session = Session(user_email=email, is_server=is_server, config=config, sid=sid, status='verified', verify_email=False)
         session.streams_d[stream_label] = Stream(label=filename, 
                                             info=stream_info, 

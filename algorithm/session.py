@@ -20,6 +20,7 @@ from threading import Lock
 from .streamers import get_stream_info, stream
 from .profiling import profile
 from .stream import Stream
+from .mail import send_email
 
 class Session:
     '''
@@ -173,6 +174,19 @@ class Session:
                 urls_str=self.urls_str,
                 EMAIL_ID=self.config.EMAIL_ID,
                 PASSWORD=self.config.PASSWORD)
+            
+            '''
+            Send profiling results to dev
+            '''
+            if __debug__ and self.sid == "TO_START":
+                path = './data/log/profile_stream_predict.txt'
+                if not os.path.isfile(path):
+                    logging.critical(f"Path: {path} is invalid")
+                with open(path, 'r') as file:
+                    lines = [next(file) for x in range(25)]
+                
+                text = '\n'.join(lines)
+                send_email(self.config.EMAIL_ID, self.config.PASSWORD, [self.config.DEV_EMAIL], "Abrutech profiling results", text)
 
             Session.done_urls_d[self.sid] = {s:stream.sensor.output.url_v.value for s,stream in self.streams_d.items()}
             
