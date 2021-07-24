@@ -129,7 +129,7 @@ def get_classes(sid, stream_label):
             logging.critical(e)
             return "not started"
     else:
-        return "invalid sid"
+        return "invalid_sid"
 
 
 @app.route("/api/v1/new_session", methods=["POST"])
@@ -172,15 +172,18 @@ def get_stream_status(sid, stream_label):
     elif stream_label == 'all':
         return {label: stream.status for label, stream in Session.sessions_d[sid].streams_d.items()}
     else:
-        return "Error: invalid stream_label"
+        return "invalid_stream_label"
 
 
 @app.route("/api/v1/get_s3_file_paths/<sid>", methods=["GET"])
 @validate(lock=True, check_sid=True)
 def get_s3_file_paths(sid):
-    with s3_client_lock:
-        s3_objects = s3_client.list_objects(Bucket=config.S3_BUCKET_NAME, Prefix=f'uploads/{sid}')
-    s3_paths = [obj['Key'] for obj in s3_objects['Contents']]
+    try:
+        with s3_client_lock:
+            s3_objects = s3_client.list_objects(Bucket=config.S3_BUCKET_NAME, Prefix=f'uploads/{sid}')
+        s3_paths = [obj['Key'] for obj in s3_objects['Contents']]
+    except KeyError:
+        s3_paths = []
     return {'s3_paths': s3_paths}
 
 
@@ -230,7 +233,7 @@ def update_counters_config(sid, stream_label):
     if Session.sessions_d[sid].status != 'running':
         return f"Error: Counters can be updated when session is running. But session is {Session.sessions_d[sid].status}"
     elif stream_label not in Session.sessions_d[sid].streams_d:
-        return "Error: invalid stream_label"
+        return "invalid_stream_label"
     else:
         Session.sessions_d[sid].streams_d[stream_label].update_counters_config(counters_dict)
         return "OK"
@@ -256,16 +259,16 @@ def get_sheet_url(sid, stream_label):
             elif stream_label in Session.done_urls_d[sid]:
                 return Session.done_urls_d[sid][stream_label]
             else:
-                return "invalid stream name"
+                return "invalid_stream_label"
         else:
-            return 'invalid sid'
+            return 'invalid_sid'
     elif Session.sessions_d[sid].status == 'running':
         if stream_label == 'all':
             return {s:stream.sensor.output.url_v.value for s,stream in Session.sessions_d[sid].streams_d.items()}
         elif stream_label in Session.sessions_d[sid].streams_d:
             return Session.sessions_d[sid].streams_d[stream_label].sensor.output.url_v.value
         else:
-            return "invalid stream name"
+            return "invalid_stream_label"
     else:
         return f"session is {Session.sessions_d[sid].status}"
     
@@ -277,12 +280,12 @@ def get_data_dict(sid, stream_label, info):
         if sid in Session.done_urls_d:
             return "done"
         else:
-            return 'invalid sid'
+            return 'invalid_sid'
     elif Session.sessions_d[sid].status != 'running':
         return f"session is {Session.sessions_d[sid].status}"
     else:
         if stream_label not in Session.sessions_d[sid].streams_d:
-            return "Error: invalid stream_label"
+            return "Error: invalid_stream_label"
         else:
             if info == 'all_time':
                 return Session.sessions_d[sid].streams_d[stream_label].info_all_time.avg
