@@ -36,9 +36,8 @@ except:
 1. Create Session with email
 '''
 print("\n\n1. Press any key to CREATE SESSION")
-email = input("Enter your email (default aba): ")
-if email == '':
-  email = 'abarajithan07@gmail.com'
+email = config.DEV_EMAIL
+print(f"Your email (from config.yaml): {email} will be used")
 r = requests.post(f"http://{PUBLIC_IP}:5000/api/v1/new_session", data=email)
 print(f"Email:{email}, Result:{r.text}. Not verified yet")
 
@@ -123,16 +122,6 @@ print(r.text)
 
 
 '''
-Get Back Stream (anytime)
-'''
-stream_label = 'side_tiny'
-html = f'<html><body><img src="http://{PUBLIC_IP}:5000/api/v1/get_tracking_frame/{sid}/{stream_label}?filetype=webp"></body></html>'
-with open("frontend/back_stream.html", "w") as f:
-  f.write(html)
-print("\n\nOpen frontend/back_stream.html to see the stream")
-
-
-'''
 Wait for session to start running
 '''
 print("\n\nWaiting for session to start running")
@@ -143,12 +132,16 @@ while True:
     print("Session is running")
     break
 
-time.sleep(2)
-r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_object_graph", data=config.DEBUG_API_PASSCODE)
-try:
-  print("Received: ", r.json())
-except:
-  print("Error received: ", r.text)
+
+'''
+Get Back Stream (anytime)
+'''
+stream_label = 'side_tiny'
+html = f'<html><body><img src="http://{PUBLIC_IP}:5000/api/v1/get_tracking_frame/{sid}/{stream_label}?filetype=webp"></body></html>'
+with open("frontend/back_stream.html", "w") as f:
+  f.write(html)
+print("\n\nOpen frontend/back_stream.html to see the stream")
+
 
 '''
 Get Counting Classes of All streams (Anytime after starting)

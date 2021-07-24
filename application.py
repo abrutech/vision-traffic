@@ -74,10 +74,10 @@ def validate(lock=False, check_sid=False):
                         if not kwargs['sid'] in Session.sessions_d:
                             if kwargs['sid'] in Session.done_urls_d:
                                 Session.lock.release()
-                                return "Finished"
+                                return "done"
                             else:
                                 Session.lock.release()
-                                return "Invalid sid"
+                                return "invalid_sid"
                     result = func(*args, **kwargs)
                     Session.lock.release()
                     return result
@@ -251,7 +251,12 @@ def start(sid):
 def get_sheet_url(sid, stream_label):
     if sid not in Session.sessions_d:
         if sid in Session.done_urls_d:
-            return Session.done_urls_d[sid]
+            if stream_label == 'all':
+                return Session.done_urls_d[sid]
+            elif stream_label in Session.done_urls_d[sid]:
+                return Session.done_urls_d[sid][stream_label]
+            else:
+                return "invalid stream name"
         else:
             return 'invalid sid'
     elif Session.sessions_d[sid].status == 'running':
@@ -370,7 +375,7 @@ if __name__ == "__main__":
 
         sid = 'TO_START'
         session = Session(user_email=email, is_server=is_server, config=config, sid=sid, status='verified', verify_email=False)
-        session.streams_d[stream_label] = Stream(label=filename, 
+        session.streams_d[stream_label] = Stream(label=stream_label, 
                                             info=stream_info, 
                                             user_email=email, 
                                             sid=sid, 
@@ -382,4 +387,4 @@ if __name__ == "__main__":
     '''
     Run flask app
     '''
-    app.run(host='0.0.0.0', debug=__debug__, use_reloader=False)
+    app.run(host='0.0.0.0', debug=__debug__)
