@@ -124,7 +124,7 @@ class Session:
                     ret, frame = cap.read()
                     if ret:
                             frame_i += 1
-                            if not frame_i % (frames_between*num_thumbnails):
+                            if not frame_i % (frames_between*(num_thumbnails + 1)):
                                     break
                             elif not frame_i % frames_between:
                                     frame = cv2.resize(frame, (width,height))
@@ -135,6 +135,9 @@ class Session:
 
                                     s3_client.upload_file(local_path, self.config.S3_BUCKET_NAME, s3_path)
                                     thumbnails_path_d[stream_label] += [s3_path]
+                    else:
+                        break
+
             cap.release()
         return thumbnails_path_d
     
