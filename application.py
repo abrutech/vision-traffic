@@ -1,4 +1,5 @@
 import os
+import shutil
 import logging
 import time
 import json
@@ -191,12 +192,16 @@ def get_s3_file_paths(sid):
 @validate(lock=True, check_sid=True)
 def copy_from_s3(sid):
     req_dict =  json.loads(flask.request.data.decode("UTF-8"))
-    with s3_client_lock:
-        valid_stream_d = Session.sessions_d[sid].copy_from_s3(
-            s3_paths_d = req_dict,
-            local_dir=config.USER_UPLOAD_PATH_LOCAL,
-            s3_client=s3_client)
-    return valid_stream_d
+
+    try:
+        with s3_client_lock:
+            valid_stream_d = Session.sessions_d[sid].copy_from_s3(
+                s3_paths_d = req_dict,
+                local_dir=config.USER_UPLOAD_PATH_LOCAL,
+                s3_client=s3_client)
+        return valid_stream_d
+    except FileExistsError:
+        return "Error: at least one file exists locally"
 
 
 @app.route("/api/v1/get_thumbnail_paths/<sid>", methods=["GET"])
@@ -363,10 +368,18 @@ if __name__ == "__main__":
         session = Session(user_email=email, is_server=is_server, config=config, sid=sid, status='verified', verify_email=False)
 
 
+        sid = 'UPLOADED'
+        session = Session(user_email=email, is_server=is_server, config=config, sid=sid, status='verified', verify_email=False)
+
+        local_path = f"{config.USER_UPLOAD_PATH_LOCAL}/{sid}/"
+        if os.path.exists(local_path):
+            shutil.rmtree(local_path)
+
+
         sid = 'S3_COPIED'
         session = Session(user_email=email, is_server=is_server, config=config, sid=sid, status='verified', verify_email=False)
 
-        local_path = f"{config.USER_UPLOAD_PATH_LOCAL}/S3_COPIED/{filename}"
+        local_path = f"{config.USER_UPLOAD_PATH_LOCAL}/{sid}/{filename}"
         assert os.path.isfile(local_path)
         stream_info = get_stream_info(local_path, config.TRACKING_FPS_APPROX)
         session.streams_d[stream_label] = Stream(label=stream_label, 
