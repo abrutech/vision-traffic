@@ -24,3 +24,8 @@
 **backend/cache**
 **backend/node_modules**
 **backend/.serverless**
+
+
+# Beanstalk files
+!.elasticbeanstalk/config.yml
+!.ebextensions/**
