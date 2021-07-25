@@ -1,44 +1,31 @@
 # This is a basic workflow to help you get started with Actions
 
-name: CI
+name: EB deploy
 
 # Controls when the workflow will run
 on:
-  # Triggers the workflow on push or pull request events but only for the master branch
   push:
-    branches: [ eb-setup-2 ]
+    branches:
+    - eb-setup-2
 
-  # Allows you to run this workflow manually from the Actions tab
-  workflow_dispatch:
-
-# A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
-  # This workflow contains a single job called "build"
   build:
-    # The type of runner that the job will run on
     runs-on: ubuntu-latest
-
-    # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
-      # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
-      - uses: actions/checkout@v2
 
-      - name: Beanstalk Deploy
-        # You may pin to the exact commit or the version.
-        # uses: einaregilsson/beanstalk-deploy@75b541583c94bec6dde89fff8b8642ea9da27f6b
-        uses: einaregilsson/beanstalk-deploy@v17
-        with:
-          # AWS Access Key
-          aws_access_key: AKIAS3WAAORRVH7TKLGZ
-          # AWS Secret Key
-          aws_secret_key: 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
-          # AWS Session Token when using temporary security credentials such as when assuming a role in AWS through STS
-          aws_session_token: ''
-          # AWS Region
-          region: us-east-1
-          # Beanstalk application name
-          application_name: vision-traffic-app
-          # Beanstalk environment name. If empty a version will be created but not deployed anywhere.
-          environment_name: vision-traffic-env
-          # Version label for new Beanstalk version
-          version_label: 1.0
+    - name: Checkout source code
+      uses: actions/checkout@v2
+
+    - name: Generate deployment package
+      run: zip -r deploy.zip . -x '*.git*'
+
+    - name: Deploy to EB
+      uses: einaregilsson/beanstalk-deploy@v16
+      with:
+        aws_access_key: AKIAS3WAAORRVH7TKLGZ
+        aws_secret_key: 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
+        application_name: vision-traffic-app
+        environment_name: vision-traffic-env
+        version_label: 12345
+        region: us-east-1
+        deployment_package: deploy.zip

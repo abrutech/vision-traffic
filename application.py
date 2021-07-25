@@ -434,4 +434,4 @@ if __name__ == "__main__":
     '''
     Run flask app
     '''
-    app.run(debug=__debug__, use_reloader=False)
+    app.run()
