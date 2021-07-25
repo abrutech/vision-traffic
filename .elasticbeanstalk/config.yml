@@ -1,6 +1,6 @@
 branch-defaults:
   eb-setup-2:
-    environment: null
+    environment: myenv2
   eb_setup:
     environment: null
     group_suffix: null
