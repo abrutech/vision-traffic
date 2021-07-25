@@ -55,6 +55,16 @@ cd vision-traffic/cnn
 python ./yolov5.py
 ```
 
+## Deploy to elastic beanstalk
+
+1. Create an aws profile named `eb-cli` and configure it with your access keys
+2. Install EB CLI tools
+3. Commit all pending changes
+4. deploy to EB with command
+```
+eb deploy
+```
+
 ## TODO
 - Density measurement
 - Queue Length
