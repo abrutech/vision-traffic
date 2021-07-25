@@ -40,7 +40,7 @@ paramiko==2.7.2
 # pystache==0.5.4
 # python-daemon==2.2.3
 # python-dateutil==2.8.1
-# PyYAML==5.4.1
+PyYAML==5.4.1
 # requests==2.25.1
 # semantic-version==2.8.5
 # simplejson==3.2.0
