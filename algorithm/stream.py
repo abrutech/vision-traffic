@@ -14,7 +14,7 @@ from .sensor import Sensor
 from .streamers import stream_predict_wrapper
 from .output import Output
 from .profiling import profile
-from .out_data import Data_Dict, Back_Stream
+from .out_data import Data_Dict, Back_Stream, Data
 
 
 class Stream:
@@ -28,14 +28,16 @@ class Stream:
         self.is_server = is_server
         self.config = config
 
-        self.classes = None
-        self.classes_i = None
+        self.counter_labels = []
+        self.classes = []
+        self.classes_i = []
         self.interval_mins = None
         self.sensor = None
 
         self.cnn = None
         self.back_stream = Back_Stream()
 
+        self.counters_config_dict = {}
         self.e_counters_valid = Event()
         self.out_counters, self.in_counters = Pipe(duplex=False)
 
@@ -45,26 +47,26 @@ class Stream:
         self.classes_i = [i for i, label in enumerate(self.config.LABELS) if label in self.classes]
         self.interval_mins = config_dict['interval_mins']
 
-        counters_dict = config_dict['counters']
+        self.counters_config_dict = config_dict['counters']
 
         output = Output(stream_label= self.label,
                         USER_EMAIL= self.user_email,
                         SESSION_ID= self.sid,
-                        COUNTER_LABELS= counters_dict.keys(),
+                        COUNTER_LABELS= self.counters_config_dict.keys(),
                         VEHICLE_LABELS= self.classes,
                         INTERVAL_FRAMES= self.info['VIDEO_FPS'] * self.interval_mins * 60,
                         INTERVAL_MINS= self.interval_mins,
                         TRACKING_FPS= self.info['TRACKING_FPS'],
                         config=self.config)
 
-        self.sensor = Sensor(counters_dict=counters_dict,
+        self.sensor = Sensor(counters_dict=self.counters_config_dict,
                             output=output,
                             classes_i=self.classes_i,
                             COUNTER_FRAMES=self.info['COUNTER_FRAMES'],
                             VIDEO_FPS=self.info['VIDEO_FPS'],
                             config=self.config)
 
-        self.counter_labels = counters_dict.keys()
+        self.counter_labels = self.counters_config_dict.keys()
         self.e_counters_valid.set()
 
     def update_counters_config(self, counters_dict):
@@ -74,12 +76,17 @@ class Stream:
         self.in_counters.send(counters_dict)
         self.e_counters_valid.clear()
         self.e_counters_valid.wait()
+
+        self.counters_config_dict = counters_dict
         return "OK"
 
     def start(self):
-        info_frame = Data_Dict(counter_labels=self.counter_labels, class_labels=self.classes)
-        self.info_interval = Data_Dict(counter_labels=self.counter_labels, class_labels=self.classes)
-        self.info_all_time = Data_Dict(counter_labels=self.counter_labels, class_labels=self.classes)
+
+        self.data = Data(
+            all_time= Data_Dict(counter_labels=self.counter_labels, class_labels=self.classes),
+            frame= Data_Dict(counter_labels=self.counter_labels, class_labels=self.classes),
+            interval= Data_Dict(counter_labels=self.counter_labels, class_labels=self.classes),
+        )
         
         '''
         Setup subprocesses and pipes
@@ -102,9 +109,7 @@ class Stream:
             kwargs={
                 'sensor': self.sensor, 
                 'out_bboxes': out_bboxes, 
-                'info_frame': info_frame, 
-                'info_interval': self.info_interval, 
-                'info_all_time': self.info_all_time, 
+                'data': self.data,
                 'back_stream': self.back_stream, 
                 'e_counters_valid': self.e_counters_valid, 
                 'e_done_output_setup': self.e_done_output_setup,
@@ -134,9 +139,7 @@ def analyze_wrapper(*args, **kwargs):
 def analyze(
     sensor, 
     out_bboxes, 
-    info_frame, 
-    info_interval, 
-    info_all_time, 
+    data, 
     back_stream, 
     e_counters_valid, 
     e_done_output_setup,
@@ -169,20 +172,20 @@ def analyze(
             e_counters_valid.set()
         
         sensor.tracker.track(bboxes=bboxes)
-        info_frame.reset_d()
+        data.frame.reset_d()
 
-        with info_frame.lock:
-            sensor.measure(acc_dict=info_frame._d, frame_i=frame_i)
+        with data.frame.lock:
+            sensor.measure(acc_dict=data.frame._d, frame_i=frame_i)
 
         '''
         Accumulate counts
         '''
         if not frame_i % sensor.output.INTERVAL_FRAMES:
-            sensor.output.send_interval_info(info_interval.avg, sensor.timestamp_str)
-            info_interval.reset_d()
+            sensor.output.send_interval_info(data.interval.avg, sensor.timestamp_str)
+            data.interval.reset_d()
 
-        info_all_time += info_frame
-        info_interval += info_frame  
+        data.all_time.accumulate(data.frame)
+        data.interval.accumulate(data.frame)  
 
         if __debug__ and not is_server:
             back_stream.request_frame()
@@ -204,10 +207,10 @@ def analyze(
                 sensor.output.save_count += 1
 
         if __debug__:
-            pprint.pprint(info_all_time.zeroless)
+            pprint.pprint(data.all_time.zeroless)
     
     '''
     Cleanup
     '''
     sensor.output.add_vehicle_info(flush=True)
-    sensor.output.send_interval_info(info_interval.avg, sensor.timestamp_str)
+    sensor.output.send_interval_info(data.interval.avg, sensor.timestamp_str)

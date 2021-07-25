@@ -2,8 +2,12 @@ import copy
 import numpy as np
 import cv2
 from multiprocessing import RawArray, RawValue, Event, Lock, Pipe
-from .drawing import Drawing
 import logging
+from collections import namedtuple
+
+from .drawing import Drawing
+
+Data = namedtuple('Data', 'all_time interval frame')
 
 class Back_Stream:
     def __init__(self):
@@ -120,7 +124,7 @@ class Data_Dict:
                     else:
                         self._d[c][key].value = 0
 
-    def __iadd__(self, other):
+    def accumulate(self, other):
         '''
         To be accessed from within owner process
         '''
@@ -135,7 +139,6 @@ class Data_Dict:
                             raw_arr_1[i] = raw_arr_1[i] + raw_arr_2[i]
                     else:
                         self._d[c][key].value += other._d[c][key].value
-        return self
 
     @property
     def avg(self):

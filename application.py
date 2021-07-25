@@ -53,6 +53,14 @@ s3_client = boto3.client('s3',
 if not os.path.exists(config.USER_UPLOAD_PATH_LOCAL):
     os.makedirs(config.USER_UPLOAD_PATH_LOCAL)
 
+class CustomException(Exception):
+    def __init__(self, message):
+        super().__init__()
+        self.message = message
+
+    def __str__(self) -> str:
+        return self.message
+
 '''
 API Routes
 '''
@@ -70,29 +78,27 @@ def validate(lock=False, check_sid=False):
         def wrap_f(*args, **kwargs):
             try:
                 if lock:
-                    Session.lock.acquire()
-                    if check_sid:
-                        if not kwargs['sid'] in Session.sessions_d:
-                            if kwargs['sid'] in Session.done_urls_d:
-                                Session.lock.release()
-                                return "done"
-                            else:
-                                Session.lock.release()
-                                return "invalid_sid"
-                    result = func(*args, **kwargs)
-                    Session.lock.release()
-                    return result
+                    with Session.lock:
+                        if check_sid:
+                            if not kwargs['sid'] in Session.sessions_d:
+                                if kwargs['sid'] in Session.done_urls_d:
+                                    return "done"
+                                else:
+                                    raise CustomException("invalid sid")
+                        result = func(*args, **kwargs)
+                        return result
                 else:
                     return func(*args, **kwargs)
                     
             except Exception as e:
-                e_str = f"Error: \n\n{e} \n\n{traceback.format_exc()}"
-                logging.error(e_str)
-
-                if __debug__:
-                    return e_str
+                if isinstance(e, CustomException):
+                    logging.error(f'CustomException: {e}\n')
                 else:
-                    return f"Error: {e}"
+                    e_str = f"Unhandled Exception: {e} \n{traceback.format_exc()} \n\n"
+                    logging.critical(e_str)
+
+                return str(e)
+
         return wrap_f
     return decorate_f
 
@@ -118,19 +124,20 @@ def get_object_graph():
 @app.route('/api/v1/get_classes/<sid>/<stream_label>', methods=['GET'])
 @validate(lock=True)
 def get_classes(sid, stream_label):
+
     if sid == 'all':
         return {'classes': config.LABELS}
-    elif sid in Session.sessions_d:
-        try:
-            if stream_label == 'all':
-                return {label:stream.classes for label,stream in Session.sessions_d[sid].streams_d.items()}
-            else:
-                return {stream_label: Session.sessions_d[sid].streams_d[stream_label].classes}
-        except Exception as e:
-            logging.critical(e)
-            return "not started"
+    elif sid not in Session.sessions_d:
+        raise CustomException("invalid_sid")
+    
+    stream_classes_d = {label: stream.classes for label,stream in Session.sessions_d[sid].streams_d.items()}
+
+    if stream_label == 'all':
+        return stream_classes_d
+    elif stream_label in stream_classes_d:
+        return {'classes': stream_classes_d[stream_label]}
     else:
-        return "invalid_sid"
+        raise CustomException("invalid stream_id")
 
 
 @app.route("/api/v1/new_session", methods=["POST"])
@@ -140,12 +147,13 @@ def new_session():
     
     with open(config.AUTH_EMAILS_PATH,'r') as f:
         auth_emails = json.load(f)
-        if email in auth_emails:
-            session = Session(user_email=email, is_server=is_server, config=config)
-            logging.info(f"\n\nNew session started with sid: {session.sid}\n\n")
-            return "OK"
-        else:
-            return "Error: invalid_email"
+
+        if email not in auth_emails:
+            raise CustomException("invalid_email")
+
+        session = Session(user_email=email, is_server=is_server, config=config)
+        logging.info(f"\n\nNew session started with sid: {session.sid}\n\n")
+        return "OK"
 
 
 @app.route("/api/v1/verify_sid/<sid>", methods=["POST"])
@@ -168,12 +176,15 @@ def get_session_status(sid):
 @app.route("/api/v1/get_stream_status/<sid>/<stream_label>", methods=["GET"])
 @validate(lock=True, check_sid=True)
 def get_stream_status(sid, stream_label):
-    if stream_label in Session.sessions_d[sid].streams_d:
-        return Session.sessions_d[sid].streams_d[stream_label].status
-    elif stream_label == 'all':
-        return {label: stream.status for label, stream in Session.sessions_d[sid].streams_d.items()}
+
+    status_d = {label: stream.status for label, stream in Session.sessions_d[sid].streams_d.items()}
+
+    if stream_label == 'all':
+        return status_d
+    elif stream_label in status_d:
+        return status_d[stream_label]
     else:
-        return "invalid_stream_label"
+        raise CustomException("invalid_stream_label")
 
 
 @app.route("/api/v1/get_s3_file_paths/<sid>", methods=["GET"])
@@ -201,7 +212,7 @@ def copy_from_s3(sid):
                 s3_client=s3_client)
         return valid_stream_d
     except FileExistsError:
-        return "Error: at least one file exists locally"
+        raise CustomException("at least one file exists locally")
 
 
 @app.route("/api/v1/get_thumbnail_paths/<sid>", methods=["GET"])
@@ -223,11 +234,27 @@ def set_streams_config(sid):
     streams_dict = json.loads(flask.request.data.decode("UTF-8"))
     
     if Session.sessions_d[sid].status == 'running':
-        return "Error: Cannot set streams_config when session is running"
+        raise CustomException("cannot set streams_config when session is running")
+    if set(streams_dict.keys()) != set(Session.sessions_d[sid].streams_d.keys()):
+        raise CustomException("stream labels don't match")
+
+    for label, config_dict in streams_dict.items():
+        Session.sessions_d[sid].streams_d[label].set_config(config_dict)
+    return "OK"
+
+
+@app.route("/api/v1/get_counters_dict/<sid>/<stream_label>", methods=["GET"])
+@validate(lock=True, check_sid=True)
+def get_counters_dict(sid, stream_label):
+
+    stream_counters_d = {label: stream.counters_config_dict for label, stream in Session.sessions_d[sid].streams_d.items()}
+
+    if stream_label == 'all':
+        return stream_counters_d
+    elif stream_label in stream_counters_d:
+        return stream_counters_d[stream_label]
     else:
-        for label, config_dict in streams_dict.items():
-            Session.sessions_d[sid].streams_d[label].set_config(config_dict)
-        return "OK"
+        raise CustomException("invalid_stream_label")
 
 
 @app.route("/api/v1/update_counters_config/<sid>/<stream_label>", methods=["POST"])
@@ -236,68 +263,69 @@ def update_counters_config(sid, stream_label):
     counters_dict = json.loads(flask.request.data.decode("UTF-8"))
     
     if Session.sessions_d[sid].status != 'running':
-        return f"Error: Counters can be updated when session is running. But session is {Session.sessions_d[sid].status}"
-    elif stream_label not in Session.sessions_d[sid].streams_d:
-        return "invalid_stream_label"
-    else:
-        Session.sessions_d[sid].streams_d[stream_label].update_counters_config(counters_dict)
-        return "OK"
+        raise CustomException(f"counters can be updated when session is running. But session is {Session.sessions_d[sid].status}")
+    if stream_label not in Session.sessions_d[sid].streams_d:
+        raise CustomException("invalid_stream_label")
+
+    Session.sessions_d[sid].streams_d[stream_label].update_counters_config(counters_dict)
+    return "OK"
 
 
 @app.route("/api/v1/start/<sid>", methods=["POST"])
 @validate(lock=True, check_sid=True)
 def start(sid):
-    if Session.sessions_d[sid].status == 'verified':
-        threading.Thread(target=Session.sessions_d[sid].run, daemon=False).start()
-        return "OK"
-    else:
-        return f"Error, session status: {Session.sessions_d[sid].status}"
+    if Session.sessions_d[sid].status != 'verified':
+        raise CustomException(f"session not verified, but: {Session.sessions_d[sid].status}")
+    if not Session.sessions_d[sid].streams_d:
+        raise CustomException(f"no streams")
+    for label, stream in Session.sessions_d[sid].streams_d.items():
+        if not stream.sensor.COUNTERS:
+            raise CustomException(f"no counters set for stream{label}")
+
+    threading.Thread(target=Session.sessions_d[sid].run, daemon=False).start()
+    return "OK"
 
 
 @app.route("/api/v1/get_sheet_url/<sid>/<stream_label>", methods=["GET"])
 @validate(lock=True, check_sid=False)
 def get_sheet_url(sid, stream_label):
-    if sid not in Session.sessions_d:
-        if sid in Session.done_urls_d:
-            if stream_label == 'all':
-                return Session.done_urls_d[sid]
-            elif stream_label in Session.done_urls_d[sid]:
-                return Session.done_urls_d[sid][stream_label]
-            else:
-                return "invalid_stream_label"
-        else:
-            return 'invalid_sid'
-    elif Session.sessions_d[sid].status == 'running':
-        if stream_label == 'all':
-            return {s:stream.sensor.output.url_v.value for s,stream in Session.sessions_d[sid].streams_d.items()}
-        elif stream_label in Session.sessions_d[sid].streams_d:
-            return Session.sessions_d[sid].streams_d[stream_label].sensor.output.url_v.value
-        else:
-            return "invalid_stream_label"
+
+    if sid in Session.done_urls_d:
+        urls_d = Session.done_urls_d[sid]
+    elif sid in Session.sessions_d:
+        urls_d = {s:stream.sensor.output.url_v.value for s,stream in Session.sessions_d[sid].streams_d.items()}
     else:
-        return f"session is {Session.sessions_d[sid].status}"
+        raise CustomException("invalid_sid")
+
+    if stream_label == 'all':
+        return urls_d
+    elif stream_label in urls_d:
+        return urls_d[stream_label]
+    else:
+        raise CustomException("invalid stream_label")
     
 
 @app.route('/api/v1/get_data_dict/<sid>/<stream_label>/<info>', methods=['GET'])
 @validate(lock=True, check_sid=False)
 def get_data_dict(sid, stream_label, info):
+
+    if sid in Session.done_urls_d:
+        return "done"
+
     if sid not in Session.sessions_d:
-        if sid in Session.done_urls_d:
-            return "done"
-        else:
-            return 'invalid_sid'
-    elif Session.sessions_d[sid].status != 'running':
-        return f"session is {Session.sessions_d[sid].status}"
-    else:
-        if stream_label not in Session.sessions_d[sid].streams_d:
-            return "Error: invalid_stream_label"
-        else:
-            if info == 'all_time':
-                return Session.sessions_d[sid].streams_d[stream_label].info_all_time.avg
-            elif info == 'period':
-                return Session.sessions_d[sid].streams_d[stream_label].info_interval.avg
-            else:
-                return "Ask only 'all_time' or 'period' "
+        raise CustomException('invalid_sid')
+
+    session = Session.sessions_d[sid]
+    if session.status != 'running':
+        raise CustomException(f"session is not running, but: {session.status}")
+    if stream_label not in session.streams_d:
+        raise CustomException("invalid stream_label")
+    
+    stream = session.streams_d[stream_label]
+    if info not in ['all_time', 'interval']:
+        raise CustomException("Ask only 'all_time' or 'interval' ")
+
+    return getattr(stream.data,info).avg
 
 
 @app.route('/api/v1/get_tracking_frame/<sid>/<stream_label>', methods=['GET'])
@@ -308,15 +336,13 @@ def get_tracking_frame(sid, stream_label):
 
     status = Session.sessions_d[sid].status
     if status !='running':
-        return f"session status: {status}"
+        raise CustomException(f"session is not running. but: {status}")
 
     filetype = flask.request.args.get('filetype')
-
     if filetype not in ['webp', 'jpeg']:
-        return "Ask only webp or jpeg"
+        raise CustomException("Ask only webp or jpeg")
 
     quality = 8 if 'webp' else 80
-
     response = Session.sessions_d[sid].streams_d[stream_label].back_stream.yield_frame(quality=quality,filetype=filetype)
     return flask.Response(response, mimetype='multipart/x-mixed-replace; boundary=frame')
 
@@ -338,10 +364,15 @@ if __name__ == "__main__":
     '''
     If incorrect, these settings (from yaml) can crash the server / cause incorrect behavior
     '''
-    assert config.SHOW_TRACKING == False
-    assert config.START_FRAME_I == 0
-    assert config.SAVE_TRACKING_VIDEO == False
-    assert config.SAVE_TRACKING_FRAMES == False
+    LOCAL_ONLY_CONFIG = [
+        config.SHOW_TRACKING == True, 
+        config.START_FRAME_I != 0,
+        config.SAVE_TRACKING_VIDEO == True,
+        config.SAVE_TRACKING_FRAMES == True
+    ]
+    if any(LOCAL_ONLY_CONFIG):
+        logging.critical(f'Critical error: one of local_only_config is true: {LOCAL_ONLY_CONFIG}')
+        exit()
 
     '''
     Cleans up sessions every few hours
@@ -403,4 +434,4 @@ if __name__ == "__main__":
     '''
     Run flask app
     '''
-    app.run(host='0.0.0.0', debug=__debug__)
+    app.run(host='0.0.0.0', debug=__debug__, use_reloader=False)

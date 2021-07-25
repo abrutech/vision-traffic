@@ -165,6 +165,28 @@ try:
 except:
   print("Error received: ", r.text)
 
+'''
+Get Counters_dict of All streams (Anytime after starting)
+'''
+print("\n\nPress any key to GET COUNTERS_DICT of all streams")
+r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_counters_dict/{sid}/all")
+try:
+  print("Received: ", r.json())
+except:
+  print("Error received: ", r.text)
+
+
+'''
+Get Counters_dict of one stream (Anytime)
+'''
+print("\n\nPress any key to GET COUNTERS_DICT of one stream")
+stream_label = 'side_tiny'
+r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_counters_dict/{sid}/{stream_label}")
+try:
+  print("Received: ", r.json())
+except:
+  print("Error received: ", r.text)
+
 
 '''
 Change Counters (Anytime) 
@@ -209,7 +231,7 @@ while r.text != 'done':
   time.sleep(1)
 
   stream_label = 'side_tiny'
-  for text in ["all_time", "period"]:
+  for text in ["all_time", "interval"]:
     r = requests.get(f"http://{PUBLIC_IP}:5000/api/v1/get_data_dict/{sid}/{stream_label}/{text}")
     try:
       print(text, r.json())
