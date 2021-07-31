@@ -1,6 +1,7 @@
 branch-defaults:
   eb-setup-2:
-    environment: myenv2
+    environment: vision-traffic
+    group_suffix: null
   eb_setup:
     environment: null
     group_suffix: null
