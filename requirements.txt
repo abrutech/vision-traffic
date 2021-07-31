@@ -1,0 +1,15 @@
+boto3==1.18.6
+botocore==1.21.6
+Flask==2.0.1
+Flask-Cors==3.0.10
+gdown==3.13.0
+gspread==3.7.0
+Jinja2==3.0.1
+matplotlib==3.4.2
+numpy==1.21.0
+opencv-python==4.5.2.54
+paramiko==2.7.2
+PyYAML==5.4.1
+torch==1.5.1
+torchvision==0.6.1
+tqdm==4.61.2

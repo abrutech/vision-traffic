@@ -55,6 +55,25 @@ cd vision-traffic/cnn
 python ./yolov5.py
 ```
 
+## Deploy to elastic beanstalk
+
+1. Create an aws profile named `eb-cli` and configure it with your access keys
+2. Install EB CLI tools
+3. Commit all pending changes
+4. Create environment with required env name and instance type (Preferably t2.large)
+```
+eb create my-env --instance_type=t2.large
+```
+5. After doing any changes, commit them to git and push
+6. Deploy to environment 
+```
+eb deploy
+```
+7. Terminate the env after usage
+```
+eb terminate
+```
+
 ## TODO
 - Density measurement
 - Queue Length
