@@ -74,8 +74,6 @@ eb deploy
 eb terminate
 ```
 
-## Configuring codepipeline
-
 ## TODO
 - Density measurement
 - Queue Length
