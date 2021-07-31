@@ -4,7 +4,7 @@
 
 
 ## Testing
-<!-- How did you test it? We need to know you did your best not to fuck up -->
+<!-- How did you test it? We need to know you did your best to not fuck up -->
 
 
 ## Screenshots
