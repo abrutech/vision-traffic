@@ -144,16 +144,16 @@ def get_classes(sid, stream_label):
 @app.route("/api/v1/get_upload_url", methods=["POST"])
 @validate(lock=True)
 def get_upload_url():
-    data = flask.request.data.decode("UTF-8")
+    filepath = flask.request.data.decode("UTF-8")
     
     # Generate a presigned S3 POST URL
-    print("uploaded file: {}".format(data.get('filename')))
+    print("uploaded file: {}".format(filepath))
 
     response = s3_client.generate_presigned_url(
         ClientMethod="put_object",
         Params={
             "Bucket": bucket_name,
-            "Key": "{}/{}".format(data.get('destination'), data.get('filename'))
+            "Key": filepath
         },
         ExpiresIn=3600, 
         HttpMethod="PUT",
