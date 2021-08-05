@@ -16,8 +16,6 @@ from algorithm.session import Session
 from algorithm.streamers import get_stream_info
 from algorithm.stream import Stream
 
-from botocore.client import Config
-
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2020"
 __credits__ = ["Abarajithan G"]
@@ -52,7 +50,6 @@ s3_client = boto3.client('s3',
     aws_access_key_id=config.AWS_ACCESS_KEY_ID, 
     aws_secret_access_key=config.AWS_SECRET_ACCESS_KEY, 
     region_name=config.AWS_REGION,
-    config=Config(signature_version="s3v4"),
 )
 
 if not os.path.exists(config.USER_UPLOAD_PATH_LOCAL):
