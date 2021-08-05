@@ -48,7 +48,8 @@ s3_client_lock = threading.Lock()
 s3_client = boto3.client('s3', 
     aws_access_key_id=config.AWS_ACCESS_KEY_ID, 
     aws_secret_access_key=config.AWS_SECRET_ACCESS_KEY, 
-    region_name=config.AWS_REGION)
+    region_name=config.AWS_REGION,
+)
 
 if not os.path.exists(config.USER_UPLOAD_PATH_LOCAL):
     os.makedirs(config.USER_UPLOAD_PATH_LOCAL)
@@ -138,6 +139,29 @@ def get_classes(sid, stream_label):
         return {'classes': stream_classes_d[stream_label]}
     else:
         raise CustomException("invalid stream_id")
+
+
+@app.route("/api/v1/get_signed_upload_url/<sid>/<filename>", methods=['GET'])
+@validate(lock=True, check_sid=True)
+def get_upload_url(sid, filename):    
+    response = s3_client.generate_presigned_url(
+        ClientMethod="put_object",
+        Params={
+            "Bucket": config.S3_BUCKET_NAME,
+            "Key": f"{config.USER_UPLOAD_PATH_S3}{sid}/{filename}"
+        },
+        ExpiresIn=3600, 
+        HttpMethod="GET",
+    )
+
+    return {
+        "statusCode": 200,
+        "body": response,
+        "headers": {
+            "Content-Type": "application/json",
+            "Access-Control-Allow-Origin": "*",
+        },
+    }
 
 
 @app.route("/api/v1/new_session", methods=["POST"])

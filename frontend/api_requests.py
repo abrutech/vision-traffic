@@ -54,6 +54,13 @@ while verify_result != "OK":
   verify_result = r.text
   print(verify_result)
 
+'''
+Get pre-signed url for uppy upload
+'''
+print(f"\n\n Press any key to get presigned url for: {sid}, {FILE_NAME}")
+r = requests.get(f"http://{PUBLIC_IP_PORT}/api/v1/get_signed_upload_url/{sid}/{FILE_NAME}")
+print('Received: ', r.json())
+
 
 '''
 3. Upload file

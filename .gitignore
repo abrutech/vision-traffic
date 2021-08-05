@@ -24,3 +24,17 @@ notebooks/**
 
 # in subfolders also
 !*/
+
+# requirements file
+!backend/requirements.txt
+
+# generated python files
+**backend/cache**
+**backend/node_modules**
+**backend/.serverless**
+**test**
+
+
+# Beanstalk files
+!.ebextensions/**
+.elasticbeanstalk/config.yml
