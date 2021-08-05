@@ -1,6 +1,6 @@
 branch-defaults:
   cw-upload-url:
-    environment: testenv
+    environment: null
   eb-setup-2:
     environment: vision-traffic
     group_suffix: null

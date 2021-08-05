@@ -28,5 +28,4 @@
 
 
 # Beanstalk files
-!.elasticbeanstalk/**
 !.ebextensions/**
