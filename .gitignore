@@ -28,5 +28,5 @@
 
 
 # Beanstalk files
-!.elasticbeanstalk/**
 !.ebextensions/**
+.elasticbeanstalk/config.yml

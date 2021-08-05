@@ -45,10 +45,12 @@ cors = CORS(app, resources={r"/api/*": {"origins": "*"}})
 S3
 '''
 s3_client_lock = threading.Lock()
+bucket_name = "abrutechtest"
 s3_client = boto3.client('s3', 
     aws_access_key_id=config.AWS_ACCESS_KEY_ID, 
     aws_secret_access_key=config.AWS_SECRET_ACCESS_KEY, 
-    region_name=config.AWS_REGION)
+    region_name=config.AWS_REGION,
+)
 
 if not os.path.exists(config.USER_UPLOAD_PATH_LOCAL):
     os.makedirs(config.USER_UPLOAD_PATH_LOCAL)
@@ -138,6 +140,33 @@ def get_classes(sid, stream_label):
         return {'classes': stream_classes_d[stream_label]}
     else:
         raise CustomException("invalid stream_id")
+
+@app.route("/api/v1/get_upload_url", methods=["POST"])
+@validate(lock=True)
+def get_upload_url():
+    filepath = flask.request.data.decode("UTF-8")
+    
+    # Generate a presigned S3 POST URL
+    print("uploaded file: {}".format(filepath))
+
+    response = s3_client.generate_presigned_url(
+        ClientMethod="put_object",
+        Params={
+            "Bucket": bucket_name,
+            "Key": filepath
+        },
+        ExpiresIn=3600, 
+        HttpMethod="PUT",
+    )
+
+    return {
+        "statusCode": 200,
+        "body": response,
+        "headers": {
+            "Content-Type": "application/json",
+            "Access-Control-Allow-Origin": "*",
+        },
+    }
 
 
 @app.route("/api/v1/new_session", methods=["POST"])
