@@ -161,7 +161,8 @@ def new_session():
 def verify_sid(sid):
     session = Session.sessions_d[sid]
     if session.status == "temp":
-        session.status = "verified"
+        if not sid == 'TEMP':
+            session.status = "verified"
         return "OK"
     else:
         return session.status

@@ -1,6 +1,6 @@
 *
 
-# only track .py, .md, .c, .cpp
+# Allow
 
 !*.gitignore
 !*.py
@@ -9,24 +9,18 @@
 !*.md
 !*.json
 !*.yml
-
-#ignore anything in .ipynb folder
-**.ipynb**
-
-# in subfolders also
-
-!*/
-
-# requirements file
-!backend/requirements.txt
-
-# generated python files
-**backend/cache**
-**backend/node_modules**
-**backend/.serverless**
-**test**
-
-
-# Beanstalk files
+!requirements.txt
 !.elasticbeanstalk/**
 !.ebextensions/**
+
+
+#ignore folders
+**.ipynb**
+.vscode/**
+.idea/**
+cnn/yolov5/**
+data/**
+notebooks/**
+
+# in subfolders also
+!*/
