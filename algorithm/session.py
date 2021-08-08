@@ -210,7 +210,13 @@ class Session:
     def clean_temp_loop():
         while True:
             now = time.time()
-            for sid, session in Session.sessions_d.items():
+            for sid in list(Session.sessions_d.keys()):
+
+                ''' Do not remove fake sessions (ones without -) '''
+                if '-' not in sid:
+                    continue
+
+                session = Session.sessions_d[sid]
                 if session.status != "running":
                     if now - session.time_s > 3*60*60: # 3 hours
                         with Session.lock:
