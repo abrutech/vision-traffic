@@ -154,33 +154,6 @@ def get_upload_url(sid, filename):
             "Key": f"{config.USER_UPLOAD_PATH_S3}{sid}/{filename}"
         },
         ExpiresIn=3600, 
-        HttpMethod="GET",
-    )
-
-    return {
-        "statusCode": 200,
-        "body": response,
-        "headers": {
-            "Content-Type": "application/json",
-            "Access-Control-Allow-Origin": "*",
-        },
-    }
-
-@app.route("/api/v1/get_signed_upload_url_2", methods=['POST'])
-@validate()
-def get_upload_url_2():    
-
-    data =  json.loads(flask.request.data.decode("UTF-8"))
-    path = f"{config.USER_UPLOAD_PATH_S3}{data['sid']}/{data['filename']}"
-
-    print("filename: ", data['filename'])
-    print("sid: ", data['sid'])
-    print("path: ", path)
-
-    response = s3_client.generate_presigned_url(
-        ClientMethod="put_object",
-        Params={"Bucket": config.S3_BUCKET_NAME, "Key": path},
-        ExpiresIn=3600, 
         HttpMethod="PUT",
     )
 
