@@ -86,10 +86,10 @@ class Session:
                 if not s3_path.startswith(self.config.USER_UPLOAD_PATH_S3):
                     return f"Error: s3_path should be of the form {self.config.USER_UPLOAD_PATH_S3}/<sid>"
 
-                local_dir = f"{local_dir}{self.sid}/"
-                if not os.path.exists(local_dir):
-                    os.mkdir(local_dir)
-                local_path = f"{local_dir}/{filename}"
+                local_dir_sid = f"{local_dir}{self.sid}/"
+                if not os.path.exists(local_dir_sid):
+                    os.mkdir(local_dir_sid)
+                local_path = f"{local_dir_sid}/{filename}"
                 s3_client.download_file(self.config.S3_BUCKET_NAME, s3_path, local_path)
 
                 stream_info = get_stream_info(local_path,self.config.TRACKING_FPS_APPROX)
