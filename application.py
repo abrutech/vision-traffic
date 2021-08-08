@@ -6,6 +6,7 @@ import json
 import threading
 import yaml
 import boto3
+import botocore
 import traceback
 import flask
 from flask_cors import CORS
@@ -45,7 +46,9 @@ cors = CORS(app, resources={r"/api/*": {"origins": "*"}})
 S3
 '''
 s3_client_lock = threading.Lock()
-s3_client = boto3.client('s3', 
+s3_client = boto3.client(
+    's3', 
+    config=botocore.client.Config(signature_version="s3v4"),
     aws_access_key_id=config.AWS_ACCESS_KEY_ID, 
     aws_secret_access_key=config.AWS_SECRET_ACCESS_KEY, 
     region_name=config.AWS_REGION,
@@ -152,6 +155,33 @@ def get_upload_url(sid, filename):
         },
         ExpiresIn=3600, 
         HttpMethod="GET",
+    )
+
+    return {
+        "statusCode": 200,
+        "body": response,
+        "headers": {
+            "Content-Type": "application/json",
+            "Access-Control-Allow-Origin": "*",
+        },
+    }
+
+@app.route("/api/v1/get_signed_upload_url_2", methods=['POST'])
+@validate()
+def get_upload_url_2():    
+
+    data =  json.loads(flask.request.data.decode("UTF-8"))
+    path = f"{config.USER_UPLOAD_PATH_S3}{data['sid']}/{data['filename']}"
+
+    print("filename: ", data['filename'])
+    print("sid: ", data['sid'])
+    print("path: ", path)
+
+    response = s3_client.generate_presigned_url(
+        ClientMethod="put_object",
+        Params={"Bucket": config.S3_BUCKET_NAME, "Key": path},
+        ExpiresIn=3600, 
+        HttpMethod="PUT",
     )
 
     return {
