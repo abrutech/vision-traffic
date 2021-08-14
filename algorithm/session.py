@@ -144,15 +144,19 @@ class Session:
     @profile
     def run(self):
 
-        filenames_str = ','.join([stream.info['FILENAME'] for stream in self.streams_d.values()])
-
         '''
         Start all streams in parallel
         '''
         for label, stream in self.streams_d.items():
-            stream.start()
+            stream.start_analyze()
             self.urls_str += f"\n{label}: {stream.sensor.output.url_v.value}" 
+            
+        for label, stream in self.streams_d.items():
+            stream.start_predict()
 
+        self.status = "running"
+
+        filenames_str = ','.join([stream.info['FILENAME'] for stream in self.streams_d.values()])
         mail.send_email_start(
             sid=self.sid,
             user_email=self.user_email,
@@ -160,8 +164,6 @@ class Session:
             urls_str=self.urls_str,
             EMAIL_ID=self.config.EMAIL_ID,
             PASSWORD=self.config.PASSWORD)
-
-        self.status = "running"
 
         '''
         Wait for all streams to complete in parallel
