@@ -17,7 +17,7 @@ Local server with conda:
 ```
 conda create -n server_eia python=3.6
 conda activate server_eia
-conda install flask
+conda install fastapi
 conda install -c conda-forge opencv
 conda install -c pytorch pytorch=1.5 torchvision
 ```

@@ -8,10 +8,13 @@ import yaml
 import boto3
 import botocore
 import traceback
-import flask
-from flask_cors import CORS
 from functools import wraps
 from collections import namedtuple
+
+import uvicorn
+from fastapi import FastAPI, Request, Response
+from fastapi.responses import StreamingResponse
+from fastapi.middleware.cors import CORSMiddleware
 
 from algorithm.session import Session
 from algorithm.streamers import get_stream_info
@@ -37,10 +40,14 @@ config = Config(**config_dict)
 '''
 Flask App
 '''
-application = app = flask.Flask(__name__)
-app.config["DEBUG"] = __debug__
-app.config["CORS_HEADERS"] = "Content-Type"
-cors = CORS(app, resources={r"/api/*": {"origins": "*"}})
+application = app = FastAPI(debug=__debug__)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins="*",
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 '''
 S3
@@ -79,20 +86,27 @@ def validate(lock=False, check_sid=False):
     '''
     def decorate_f(func):
         @wraps(func)
-        def wrap_f(*args, **kwargs):
+        async def wrap_f(*args, **kwargs):
             try:
+                '''
+                Validate sid
+                '''
+                if check_sid:
+                    with Session.lock:
+                        if not kwargs['sid'] in Session.sessions_d:
+                            if kwargs['sid'] in Session.done_urls_d:
+                                return Response("done")
+                            else:
+                                raise CustomException("invalid sid")
+                                
+                '''
+                Execute with lock (optionally)
+                '''
                 if lock:
                     with Session.lock:
-                        if check_sid:
-                            if not kwargs['sid'] in Session.sessions_d:
-                                if kwargs['sid'] in Session.done_urls_d:
-                                    return "done"
-                                else:
-                                    raise CustomException("invalid sid")
-                        result = func(*args, **kwargs)
-                        return result
+                        return await func(*args, **kwargs)
                 else:
-                    return func(*args, **kwargs)
+                    return await func(*args, **kwargs)
                     
             except Exception as e:
                 if isinstance(e, CustomException):
@@ -101,33 +115,22 @@ def validate(lock=False, check_sid=False):
                     e_str = f"Unhandled Exception: {e} \n{traceback.format_exc()} \n\n"
                     logging.critical(e_str)
 
-                return str(e)
+                return Response(str(e))
 
         return wrap_f
     return decorate_f
 
 
-@app.route("/api/v1/echo", methods=["POST"])
+@app.post("/api/v1/echo/")
 @validate()
-def echo():
-    return flask.request.data.decode("UTF-8")
+async def echo(request: Request):
+    body = await request.body()
+    return Response(body)
 
 
-@app.route("/api/v1/get_object_graph", methods=["GET"])
+@app.get('/api/v1/get_classes/{sid}/{stream_label}')
 @validate(lock=True)
-def get_object_graph():
-    debug_passcode = flask.request.data.decode("UTF-8")
-
-    if debug_passcode == config.DEBUG_API_PASSCODE:
-        return "Not implemented, cuz it's not safe"
-        # return json.loads(json.dumps(Session.sessions_d, default=lambda o: getattr(o, '__dict__', str(o) if o is not config else "config")))
-    else:
-        return "invalid"
-
-
-@app.route('/api/v1/get_classes/<sid>/<stream_label>', methods=['GET'])
-@validate(lock=True)
-def get_classes(sid, stream_label):
+async def get_classes(sid: str, stream_label: str):
 
     if sid == 'all':
         return {'classes': config.LABELS}
@@ -144,10 +147,10 @@ def get_classes(sid, stream_label):
         raise CustomException("invalid stream_id")
 
 
-@app.route("/api/v1/get_signed_upload_url/<sid>/<filename>", methods=['GET'])
+@app.get("/api/v1/get_signed_upload_url/{sid}/{filename}")
 @validate(lock=True, check_sid=True)
-def get_upload_url(sid, filename):    
-    response = s3_client.generate_presigned_url(
+async def get_upload_url(sid: str, filename: str):    
+    content = s3_client.generate_presigned_url(
         ClientMethod="put_object",
         Params={
             "Bucket": config.S3_BUCKET_NAME,
@@ -159,7 +162,7 @@ def get_upload_url(sid, filename):
 
     return {
         "statusCode": 200,
-        "body": response,
+        "body": content,
         "headers": {
             "Content-Type": "application/json",
             "Access-Control-Allow-Origin": "*",
@@ -167,10 +170,11 @@ def get_upload_url(sid, filename):
     }
 
 
-@app.route("/api/v1/new_session", methods=["POST"])
+@app.post("/api/v1/new_session")
 @validate(lock=True)
-def new_session():
-    email = flask.request.data.decode("UTF-8")
+async def new_session(request: Request):
+    body = await request.body()
+    email = body.decode('utf-8')
     
     with open(config.AUTH_EMAILS_PATH,'r') as f:
         auth_emails = json.load(f)
@@ -180,44 +184,44 @@ def new_session():
 
         session = Session(user_email=email, is_server=is_server, config=config)
         logging.info(f"\n\nNew session started with sid: {session.sid}\n\n")
-        return "OK"
+        return Response("OK")
 
 
-@app.route("/api/v1/verify_sid/<sid>", methods=["POST"])
+@app.post("/api/v1/verify_sid/{sid}")
 @validate(lock=True, check_sid=True)
-def verify_sid(sid):
+async def verify_sid(sid: str):
     session = Session.sessions_d[sid]
     if session.status == "temp":
         if not sid == 'TEMP':
             session.status = "verified"
-        return "OK"
+        return Response("OK")
     else:
-        return session.status
+        return Response(session.status)
 
 
-@app.route("/api/v1/get_session_status/<sid>", methods=["GET"])
+@app.get("/api/v1/get_session_status/{sid}")
 @validate(lock=True, check_sid=True)
-def get_session_status(sid):
-    return Session.sessions_d[sid].status
+async def get_session_status(sid: str):
+    return Response(Session.sessions_d[sid].status)
 
     
-@app.route("/api/v1/get_stream_status/<sid>/<stream_label>", methods=["GET"])
+@app.get("/api/v1/get_stream_status/{sid}/{stream_label}")
 @validate(lock=True, check_sid=True)
-def get_stream_status(sid, stream_label):
+async def get_stream_status(sid: str, stream_label: str):
 
     status_d = {label: stream.status for label, stream in Session.sessions_d[sid].streams_d.items()}
 
     if stream_label == 'all':
         return status_d
     elif stream_label in status_d:
-        return status_d[stream_label]
+        return Response(status_d[stream_label])
     else:
         raise CustomException("invalid_stream_label")
 
 
-@app.route("/api/v1/get_s3_file_paths/<sid>", methods=["GET"])
+@app.get("/api/v1/get_s3_file_paths/{sid}")
 @validate(lock=True, check_sid=True)
-def get_s3_file_paths(sid):
+async def get_s3_file_paths(sid: str):
     try:
         with s3_client_lock:
             s3_objects = s3_client.list_objects(Bucket=config.S3_BUCKET_NAME, Prefix=f'uploads/{sid}')
@@ -227,10 +231,11 @@ def get_s3_file_paths(sid):
     return {'s3_paths': s3_paths}
 
 
-@app.route("/api/v1/copy_from_s3/<sid>", methods=["POST"])
+@app.post("/api/v1/copy_from_s3/{sid}")
 @validate(lock=True, check_sid=True)
-def copy_from_s3(sid):
-    req_dict =  json.loads(flask.request.data.decode("UTF-8"))
+async def copy_from_s3(sid: str, request: Request):
+    
+    req_dict = await request.json()
 
     try:
         with s3_client_lock:
@@ -243,23 +248,24 @@ def copy_from_s3(sid):
         raise CustomException("at least one file exists locally")
 
 
-@app.route("/api/v1/get_thumbnail_paths/<sid>", methods=["GET"])
+@app.get("/api/v1/get_thumbnail_paths/{sid}")
 @validate(lock=True, check_sid=True)
-def get_thumbnails(sid):
+async def get_thumbnails(sid: str, frames_between: int, num_thumbnails: int, width: int, height: int):
     with s3_client_lock:
         thumbnails_s3_paths_d = Session.sessions_d[sid].get_thumbnail_paths(
-            frames_between=int(flask.request.args.get('frames_between')), 
-            num_thumbnails=int(flask.request.args.get('num_thumbnails')), 
-            width=int(flask.request.args.get('width')), 
-            height=int(flask.request.args.get('height')), 
+            frames_between=frames_between, 
+            num_thumbnails=num_thumbnails, 
+            width=width, 
+            height=height, 
             s3_client=s3_client)
     return thumbnails_s3_paths_d
 
 
-@app.route("/api/v1/set_streams_config/<sid>", methods=["POST"])
+@app.post("/api/v1/set_streams_config/{sid}")
 @validate(lock=True, check_sid=True)
-def set_streams_config(sid):
-    streams_dict = json.loads(flask.request.data.decode("UTF-8"))
+async def set_streams_config(sid: str, request: Request):
+
+    streams_dict = await request.json()
     
     if Session.sessions_d[sid].status == 'running':
         raise CustomException("cannot set streams_config when session is running")
@@ -268,12 +274,12 @@ def set_streams_config(sid):
 
     for label, config_dict in streams_dict.items():
         Session.sessions_d[sid].streams_d[label].set_config(config_dict)
-    return "OK"
+    return Response("OK")
 
 
-@app.route("/api/v1/get_counters_dict/<sid>/<stream_label>", methods=["GET"])
+@app.get("/api/v1/get_counters_dict/{sid}/{stream_label}")
 @validate(lock=True, check_sid=True)
-def get_counters_dict(sid, stream_label):
+async def get_counters_dict(sid: str, stream_label: str):
 
     stream_counters_d = {label: stream.counters_config_dict for label, stream in Session.sessions_d[sid].streams_d.items()}
 
@@ -285,10 +291,11 @@ def get_counters_dict(sid, stream_label):
         raise CustomException("invalid_stream_label")
 
 
-@app.route("/api/v1/update_counters_config/<sid>/<stream_label>", methods=["POST"])
+@app.post("/api/v1/update_counters_config/{sid}/{stream_label}")
 @validate(lock=True, check_sid=True)
-def update_counters_config(sid, stream_label):
-    counters_dict = json.loads(flask.request.data.decode("UTF-8"))
+async def update_counters_config(sid: str, stream_label: str, request: Request):
+
+    counters_dict = await request.json()
     
     if Session.sessions_d[sid].status != 'running':
         raise CustomException(f"counters can be updated when session is running. But session is {Session.sessions_d[sid].status}")
@@ -296,12 +303,12 @@ def update_counters_config(sid, stream_label):
         raise CustomException("invalid_stream_label")
 
     Session.sessions_d[sid].streams_d[stream_label].update_counters_config(counters_dict)
-    return "OK"
+    return Response("OK")
 
 
-@app.route("/api/v1/start/<sid>", methods=["POST"])
+@app.post("/api/v1/start/{sid}")
 @validate(lock=True, check_sid=True)
-def start(sid):
+async def start(sid: str):
     if Session.sessions_d[sid].status != 'verified':
         raise CustomException(f"session not verified, but: {Session.sessions_d[sid].status}")
     if not Session.sessions_d[sid].streams_d:
@@ -311,12 +318,12 @@ def start(sid):
             raise CustomException(f"no counters set for stream{label}")
 
     threading.Thread(target=Session.sessions_d[sid].run, daemon=False).start()
-    return "OK"
+    return Response("OK")
 
 
-@app.route("/api/v1/get_sheet_url/<sid>/<stream_label>", methods=["GET"])
+@app.get("/api/v1/get_sheet_url/{sid}/{stream_label}")
 @validate(lock=True, check_sid=False)
-def get_sheet_url(sid, stream_label):
+async def get_sheet_url(sid: str, stream_label: str):
 
     if sid in Session.done_urls_d:
         urls_d = Session.done_urls_d[sid]
@@ -328,17 +335,17 @@ def get_sheet_url(sid, stream_label):
     if stream_label == 'all':
         return urls_d
     elif stream_label in urls_d:
-        return urls_d[stream_label]
+        return Response(urls_d[stream_label])
     else:
         raise CustomException("invalid stream_label")
     
 
-@app.route('/api/v1/get_data_dict/<sid>/<stream_label>/<info>', methods=['GET'])
+@app.get('/api/v1/get_data_dict/{sid}/{stream_label}/{info}')
 @validate(lock=True, check_sid=False)
-def get_data_dict(sid, stream_label, info):
+async def get_data_dict(sid: str, stream_label: str, info: str):
 
     if sid in Session.done_urls_d:
-        return "done"
+        return Response("done")
 
     if sid not in Session.sessions_d:
         raise CustomException('invalid_sid')
@@ -356,23 +363,30 @@ def get_data_dict(sid, stream_label, info):
     return getattr(stream.data,info).avg
 
 
-@app.route('/api/v1/get_tracking_frame/<sid>/<stream_label>', methods=['GET'])
-@validate(lock=True, check_sid=True)
-def get_tracking_frame(sid, stream_label):
+@app.get('/api/v1/get_tracking_frame/{sid}/{stream_label}')
+@validate()
+async def get_tracking_frame(sid: str, stream_label: str, filetype: str):
 
     logging.debug("back frame requested")
 
-    status = Session.sessions_d[sid].status
-    if status !='running':
-        raise CustomException(f"session is not running. but: {status}")
+    with Session.lock:
+        if sid not in Session.sessions_d:
+            raise CustomException('invalid_sid')
+        session = Session.sessions_d[sid]
 
-    filetype = flask.request.args.get('filetype')
+    if session.status !='running':
+        raise CustomException(f"session is not running. but: {session.status}")
+    if stream_label not in session.streams_d:
+        raise CustomException("invalid stream_label")
     if filetype not in ['webp', 'jpeg']:
         raise CustomException("Ask only webp or jpeg")
 
-    quality = 8 if 'webp' else 80
-    response = Session.sessions_d[sid].streams_d[stream_label].back_stream.yield_frame(quality=quality,filetype=filetype)
-    return flask.Response(response, mimetype='multipart/x-mixed-replace; boundary=frame')
+    quality = config.BACK_STREAM_QUALITY[filetype]
+    back_stream = session.streams_d[stream_label].back_stream
+
+    return StreamingResponse(
+        content= back_stream.yield_frame(quality=quality, filetype=filetype), 
+        media_type="multipart/x-mixed-replace;boundary=frame")
 
 
 if __name__ == "__main__":
@@ -460,6 +474,6 @@ if __name__ == "__main__":
         session.streams_d[stream_label].set_config(streams_dict[stream_label])
 
     '''
-    Run flask app
+    Run app
     '''
-    app.run(debug=True)
+    uvicorn.run("application:app")

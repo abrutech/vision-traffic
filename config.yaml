@@ -15,7 +15,9 @@ USER_UPLOAD_PATH_LOCAL: "data/video_input/user/"
 LOG_PATH: "data/log/"
 WH_SHOW: [640,384]
 LINE_THICKNESS: 2
-DEBUG_API_PASSCODE: "not-safe"
+BACK_STREAM_QUALITY: 
+  webp: 8
+  jpeg: 80
 
 START_FRAME_I: 0
 SHOW_TRACKING: False

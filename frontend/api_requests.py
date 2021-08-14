@@ -10,7 +10,7 @@ config_dict = yaml.safe_load(open('config.yaml','r'))
 Config = namedtuple('Config', config_dict.keys())
 config = Config(**config_dict)
 
-PUBLIC_IP_PORT = "127.0.0.1:5000" # config.EC2_IP_DEV
+PUBLIC_IP_PORT = "127.0.0.1:8000" # config.EC2_IP_DEV
 # PUBLIC_IP_PORT = "myenv2.eba-j3cqn4et.us-east-1.elasticbeanstalk.com"
 FILE_NAME = 'side_tiny.mp4'
 JSON_PATH = "./data/side_tiny.json"
@@ -19,7 +19,7 @@ JSON_PATH = "./data/side_tiny.json"
 Test echo
 '''
 print("\n\nPress any key to TEST ECHO")
-r = requests.post(f"http://{PUBLIC_IP_PORT}/api/v1/echo", data="Echo back!")
+r = requests.post(f"http://{PUBLIC_IP_PORT}/api/v1/echo/", data="Echo back!")
 print(r.text)
 
 
@@ -52,7 +52,6 @@ while verify_result != "OK":
   sid = input("\n\n2. Input sid from email: ")
   r = requests.post(f"http://{PUBLIC_IP_PORT}/api/v1/verify_sid/{sid}")
   verify_result = r.text
-  print(verify_result)
 
 '''
 Get pre-signed url for uppy upload

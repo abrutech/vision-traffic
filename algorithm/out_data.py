@@ -71,11 +71,10 @@ class Back_Stream:
             cv2_filetype_q = int(getattr(cv2,f'IMWRITE_{filetype.upper()}_QUALITY'))
             result, encimg = cv2.imencode(f'.{filetype}', frame, [cv2_filetype_q, quality])
 
-            response = (b'--frame\r\n'
-                        b'Content-Type: image/' + filetype.encode() + b'\r\n'
-                        b'Content-Length: ' + str(len(encimg)).encode() + b'\r\n'
-                        b'\r\n'+ bytearray(encimg) + b'\r\n')
-            yield response
+            yield ( b'--frame\r\n'
+                    b'Content-Type: image/' + filetype.encode() + b'\r\n'
+                    b'Content-Length: ' + str(len(encimg)).encode() + b'\r\n'
+                    b'\r\n'+ bytearray(encimg) + b'\r\n')
 
 class Data_Dict:
     def __init__(self,counter_labels,class_labels):
