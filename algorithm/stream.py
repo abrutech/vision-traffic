@@ -80,7 +80,7 @@ class Stream:
         self.counters_config_dict = counters_dict
         return "OK"
 
-    def start(self):
+    def start_analyze(self):
 
         self.data = Data(
             all_time= Data_Dict(counter_labels=self.counter_labels, class_labels=self.classes),
@@ -88,27 +88,14 @@ class Stream:
             interval= Data_Dict(counter_labels=self.counter_labels, class_labels=self.classes),
         )
         
-        '''
-        Setup subprocesses and pipes
-        '''
-        out_bboxes, in_bboxes = Pipe(duplex=False)
-
-        self.p_predict = Process(
-            target=stream_predict_wrapper,
-            kwargs= {
-                'stream_info': self.info, 
-                'config': self.config, 
-                'in_bboxes': in_bboxes, 
-                'back_stream': self.back_stream
-                })
-
+        self.out_bboxes, self.in_bboxes = Pipe(duplex=False)
         self.e_done_output_setup = Event()
 
         self.p_analyze = Process(
             target=analyze_wrapper, 
             kwargs={
                 'sensor': self.sensor, 
-                'out_bboxes': out_bboxes, 
+                'out_bboxes': self.out_bboxes, 
                 'data': self.data,
                 'back_stream': self.back_stream, 
                 'e_counters_valid': self.e_counters_valid, 
@@ -118,10 +105,19 @@ class Stream:
                 'config': self.config
                 })
         
-        '''
-        Start
-        '''
         self.p_analyze.start()
+
+    def start_predict(self):
+
+        self.p_predict = Process(
+            target=stream_predict_wrapper,
+            kwargs= {
+                'stream_info': self.info, 
+                'config': self.config, 
+                'in_bboxes': self.in_bboxes, 
+                'back_stream': self.back_stream
+                })
+
         self.e_done_output_setup.wait()
         self.p_predict.start()
         self.status = 'running'
