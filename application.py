@@ -20,7 +20,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from algorithm.session import Session, Session_Status
 from algorithm.streamers import get_stream_info
 from algorithm.stream import Stream, Stream_Config
-from algorithm.counter import Counter_Config
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2020"
