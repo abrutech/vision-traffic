@@ -38,3 +38,4 @@ notebooks/**
 # Beanstalk files
 !.ebextensions/**
 .elasticbeanstalk/config.yml
+!procfile
