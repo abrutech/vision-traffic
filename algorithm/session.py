@@ -15,7 +15,7 @@ import os
 from . import mail
 import logging
 import gc
-from threading import Lock
+from threading import Lock, Event
 
 from .streamers import get_stream_info, stream
 from .profiling import profile
@@ -72,6 +72,8 @@ class Session:
 
         self.streams_d = {}
         self.urls_str = ""
+
+        self.e_started = Event()
 
     def copy_from_s3(self, s3_paths_d, s3_client, local_dir):
         
@@ -155,6 +157,7 @@ class Session:
             stream.start_predict()
 
         self.status = "running"
+        self.e_started.set()
 
         filenames_str = ','.join([stream.info['FILENAME'] for stream in self.streams_d.values()])
         mail.send_email_start(

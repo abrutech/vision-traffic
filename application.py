@@ -307,17 +307,22 @@ async def update_counters_config(sid: str, stream_label: str, request: Request):
 
 
 @app.post("/api/v1/start/{sid}")
-@validate(lock=True, check_sid=True)
+@validate(check_sid=True)
 async def start(sid: str):
-    if Session.sessions_d[sid].status != 'verified':
-        raise CustomException(f"session not verified, but: {Session.sessions_d[sid].status}")
-    if not Session.sessions_d[sid].streams_d:
+
+    with Session.lock:
+        session = Session.sessions_d[sid]
+
+    if session.status != 'verified':
+        raise CustomException(f"session not verified, but: {session.status}")
+    if not session.streams_d:
         raise CustomException(f"no streams")
-    for label, stream in Session.sessions_d[sid].streams_d.items():
+    for label, stream in session.streams_d.items():
         if not stream.sensor.COUNTERS:
             raise CustomException(f"no counters set for stream{label}")
 
-    threading.Thread(target=Session.sessions_d[sid].run, daemon=False).start()
+    threading.Thread(target=session.run, daemon=False).start()
+    session.e_started.wait()
     return Response("OK")
 
 
