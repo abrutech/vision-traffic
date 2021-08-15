@@ -166,8 +166,11 @@ class Session:
             stream.start_analyze()
             self.urls_str += f"\n{label}: {stream.sensor.output.url_v.value}" 
             
-        for label, stream in self.streams_d.items():
+        for stream in self.streams_d.values():
             stream.start_predict()
+
+        for stream in self.streams_d.values():
+            stream.e_started.wait()
 
         self.status = Session_Status.RUNNING
         self.e_started.set()

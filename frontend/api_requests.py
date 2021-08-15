@@ -198,18 +198,6 @@ except:
 
 
 '''
-Change Counters (Anytime) 
-'''
-print("\n\n7. Wait to CHANGE COUNTERS CONFIG")
-streams_list = json.load(open(JSON_PATH, "r"))
-stream_label = 'side_tiny'
-counters_dict = streams_list[stream_label]['counters']
-print("Sending: ", counters_dict)
-r = requests.post(f"http://{PUBLIC_IP_PORT}/api/v1/update_counters_config/{sid}/{stream_label}", json=counters_dict)
-print("Received: ", r.text)
-
-
-'''
 Get SHEETS URL (Anytime)
 '''
 print("\n\n9. Wait to GET SHEETS URL")

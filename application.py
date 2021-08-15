@@ -303,19 +303,6 @@ async def get_counters_dict(sid: str, stream_label: str):
         raise CustomException("invalid_stream_label")
 
 
-@app.post("/api/v1/update_counters_config/{sid}/{stream_label}")
-@validate(lock=True, check_sid=True)
-async def update_counters_config(sid: str, stream_label: str, counters_dict: Dict[str, Counter_Config]):
-    
-    if Session.sessions_d[sid].status != Session_Status.RUNNING:
-        raise CustomException(f"counters can be updated when session is running. But session is {Session.sessions_d[sid].status.name}")
-    if stream_label not in Session.sessions_d[sid].streams_d:
-        raise CustomException("invalid_stream_label")
-
-    Session.sessions_d[sid].streams_d[stream_label].update_counters_config(counters_dict)
-    return Response("OK")
-
-
 @app.post("/api/v1/start/{sid}")
 @validate(check_sid=True)
 async def start(sid: str):

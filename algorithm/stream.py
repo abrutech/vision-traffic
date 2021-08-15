@@ -51,10 +51,8 @@ class Stream:
 
         self.cnn = None
         self.back_stream = Back_Stream()
-
         self.counters_config_dict : Dict[str, Counter_Config] = {}
-        self.e_counters_valid = Event()
-        self.out_counters, self.in_counters = Pipe(duplex=False)
+        self.e_started = Event()
 
     def set_config(self, stream_config):
 
@@ -82,18 +80,6 @@ class Stream:
                             config=self.config)
 
         self.counter_labels = self.counters_config_dict.keys()
-        self.e_counters_valid.set()
-
-    def update_counters_config(self, counters_dict):
-        if set(counters_dict.keys()) != set([counter.label for counter in self.sensor.COUNTERS]):
-            return "Error: Can only update the points & speed distance. All counters should be provided"
-        
-        self.in_counters.send(counters_dict)
-        self.e_counters_valid.clear()
-        self.e_counters_valid.wait()
-
-        self.counters_config_dict = counters_dict
-        return "OK"
 
     def start_analyze(self):
 
@@ -112,10 +98,9 @@ class Stream:
                 'sensor': self.sensor, 
                 'out_bboxes': self.out_bboxes, 
                 'data': self.data,
-                'back_stream': self.back_stream, 
-                'e_counters_valid': self.e_counters_valid, 
+                'back_stream': self.back_stream,
                 'e_done_output_setup': self.e_done_output_setup,
-                'out_counters': self.out_counters, 
+                'e_started': self.e_started,
                 'is_server': self.is_server,
                 'config': self.config
                 })
@@ -152,9 +137,8 @@ def analyze(
     out_bboxes, 
     data, 
     back_stream, 
-    e_counters_valid, 
     e_done_output_setup,
-    out_counters, 
+    e_started,
     is_server,
     config
     ):
@@ -169,18 +153,12 @@ def analyze(
 
     while True:
         recv = out_bboxes.recv()
+        e_started.set()
 
         if recv is None:
             break
         else:
             frame_i, bboxes = recv
-
-        '''
-        Update counters if needed
-        '''
-        if not e_counters_valid.is_set():
-            sensor.update_counters(out_counters.recv())
-            e_counters_valid.set()
         
         sensor.tracker.track(bboxes=bboxes)
         data.frame.reset_d()
