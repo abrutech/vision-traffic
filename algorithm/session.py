@@ -16,11 +16,22 @@ from . import mail
 import logging
 import gc
 from threading import Lock, Event
+from enum import Enum, auto
 
 from .streamers import get_stream_info, stream
 from .profiling import profile
 from .stream import Stream
 from .mail import send_email
+
+class Session_Status(Enum):
+    TEMP = auto()
+    VERIFIED = auto()
+    S3_UPLOADED = auto()
+    S3_DOWNLOADED = auto()
+    COUNTERS_SET = auto()
+    RUNNING = auto()
+    DONE = auto()
+
 
 class Session:
     '''
@@ -42,7 +53,7 @@ class Session:
     done_urls_d = {}
     lock = Lock()
 
-    def __init__ (self, user_email, is_server, config, sid=None, status='temp', verify_email=True):
+    def __init__ (self, user_email, is_server, config, sid=None, status=Session_Status.TEMP, verify_email=True):
         '''
         Session ID is unique: 8 letter alphanumeric, 
             the current millis() in base 36, 
@@ -67,7 +78,7 @@ class Session:
         if verify_email:
             mail.send_email_verification(sid=self.sid, user_email=self.user_email, EMAIL_ID=config.EMAIL_ID, PASSWORD=config.PASSWORD)
 
-        self.status = status # temp, verified, running
+        self.status = status
         Session.sessions_d[self.sid] = self
 
         self.streams_d = {}
@@ -109,7 +120,9 @@ class Session:
                                                         sid=self.sid, 
                                                         is_server=self.is_server, 
                                                         config=self.config)
-                    
+                
+                self.status = Session_Status.S3_DOWNLOADED
+
         return is_valid_d
 
     def get_thumbnail_paths(self, frames_between, num_thumbnails, width, height, s3_client):
@@ -156,7 +169,7 @@ class Session:
         for label, stream in self.streams_d.items():
             stream.start_predict()
 
-        self.status = "running"
+        self.status = Session_Status.RUNNING
         self.e_started.set()
 
         filenames_str = ','.join([stream.info['FILENAME'] for stream in self.streams_d.values()])
@@ -222,7 +235,7 @@ class Session:
                     continue
 
                 session = Session.sessions_d[sid]
-                if session.status != "running":
+                if session.status != Session_Status.RUNNING:
                     if now - session.time_s > 3*60*60: # 3 hours
                         with Session.lock:
                             Session.sessions_d.pop(sid)

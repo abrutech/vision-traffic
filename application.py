@@ -10,15 +10,17 @@ import botocore
 import traceback
 from functools import wraps
 from collections import namedtuple
+from typing import Dict
 
 import uvicorn
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 
-from algorithm.session import Session
+from algorithm.session import Session, Session_Status
 from algorithm.streamers import get_stream_info
-from algorithm.stream import Stream
+from algorithm.stream import Stream, Stream_Config
+from algorithm.counter import Counter_Config
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2020"
@@ -65,7 +67,7 @@ if not os.path.exists(config.USER_UPLOAD_PATH_LOCAL):
     os.makedirs(config.USER_UPLOAD_PATH_LOCAL)
 
 class CustomException(Exception):
-    def __init__(self, message):
+    def __init__(self, message: str) -> None:
         super().__init__()
         self.message = message
 
@@ -76,7 +78,7 @@ class CustomException(Exception):
 API Routes
 '''
 
-def validate(lock=False, check_sid=False):
+def validate(lock: bool = False, check_sid: bool = False):
     '''
     Decorator (parameterized) to validate api callbacks
 
@@ -95,7 +97,7 @@ def validate(lock=False, check_sid=False):
                     with Session.lock:
                         if not kwargs['sid'] in Session.sessions_d:
                             if kwargs['sid'] in Session.done_urls_d:
-                                return Response("done")
+                                return Response(Session_Status.DONE.name)
                             else:
                                 raise CustomException("invalid sid")
                                 
@@ -191,9 +193,9 @@ async def new_session(request: Request):
 @validate(lock=True, check_sid=True)
 async def verify_sid(sid: str):
     session = Session.sessions_d[sid]
-    if session.status == "temp":
+    if session.status == Session_Status.TEMP:
         if not sid == 'TEMP':
-            session.status = "verified"
+            session.status = Session_Status.VERIFIED
         return Response("OK")
     else:
         return Response(session.status)
@@ -202,14 +204,14 @@ async def verify_sid(sid: str):
 @app.get("/api/v1/get_session_status/{sid}")
 @validate(lock=True, check_sid=True)
 async def get_session_status(sid: str):
-    return Response(Session.sessions_d[sid].status)
+    return Response(Session.sessions_d[sid].status.name)
 
     
 @app.get("/api/v1/get_stream_status/{sid}/{stream_label}")
 @validate(lock=True, check_sid=True)
 async def get_stream_status(sid: str, stream_label: str):
 
-    status_d = {label: stream.status for label, stream in Session.sessions_d[sid].streams_d.items()}
+    status_d = {label: stream.status.name for label, stream in Session.sessions_d[sid].streams_d.items()}
 
     if stream_label == 'all':
         return status_d
@@ -229,6 +231,13 @@ async def get_s3_file_paths(sid: str):
     except KeyError:
         s3_paths = []
     return {'s3_paths': s3_paths}
+
+
+@app.post("/api/v1/set_session_status_uploaded/{sid}")
+@validate(lock=True, check_sid=True)
+async def copy_from_s3(sid: str):
+    Session.sessions_d[sid].status = Session_Status.S3_UPLOADED
+    return Response("OK")
 
 
 @app.post("/api/v1/copy_from_s3/{sid}")
@@ -263,17 +272,20 @@ async def get_thumbnails(sid: str, frames_between: int, num_thumbnails: int, wid
 
 @app.post("/api/v1/set_streams_config/{sid}")
 @validate(lock=True, check_sid=True)
-async def set_streams_config(sid: str, request: Request):
+async def set_streams_config(sid: str, streams_dict: Dict[str, Stream_Config]):
 
-    streams_dict = await request.json()
+    session = Session.sessions_d[sid]
     
-    if Session.sessions_d[sid].status == 'running':
+    if session.status == Session_Status.RUNNING:
         raise CustomException("cannot set streams_config when session is running")
-    if set(streams_dict.keys()) != set(Session.sessions_d[sid].streams_d.keys()):
+    if set(streams_dict.keys()) != set(session.streams_d.keys()):
         raise CustomException("stream labels don't match")
 
     for label, config_dict in streams_dict.items():
-        Session.sessions_d[sid].streams_d[label].set_config(config_dict)
+        session.streams_d[label].set_config(config_dict)
+
+    session.status = Session_Status.COUNTERS_SET
+
     return Response("OK")
 
 
@@ -293,12 +305,10 @@ async def get_counters_dict(sid: str, stream_label: str):
 
 @app.post("/api/v1/update_counters_config/{sid}/{stream_label}")
 @validate(lock=True, check_sid=True)
-async def update_counters_config(sid: str, stream_label: str, request: Request):
-
-    counters_dict = await request.json()
+async def update_counters_config(sid: str, stream_label: str, counters_dict: Dict[str, Counter_Config]):
     
-    if Session.sessions_d[sid].status != 'running':
-        raise CustomException(f"counters can be updated when session is running. But session is {Session.sessions_d[sid].status}")
+    if Session.sessions_d[sid].status != Session_Status.RUNNING:
+        raise CustomException(f"counters can be updated when session is running. But session is {Session.sessions_d[sid].status.name}")
     if stream_label not in Session.sessions_d[sid].streams_d:
         raise CustomException("invalid_stream_label")
 
@@ -313,13 +323,8 @@ async def start(sid: str):
     with Session.lock:
         session = Session.sessions_d[sid]
 
-    if session.status != 'verified':
-        raise CustomException(f"session not verified, but: {session.status}")
-    if not session.streams_d:
-        raise CustomException(f"no streams")
-    for label, stream in session.streams_d.items():
-        if not stream.sensor.COUNTERS:
-            raise CustomException(f"no counters set for stream{label}")
+    if session.status != Session_Status.COUNTERS_SET:
+        raise CustomException(f"Error: counters not set")
 
     threading.Thread(target=session.run, daemon=False).start()
     session.e_started.wait()
@@ -350,14 +355,14 @@ async def get_sheet_url(sid: str, stream_label: str):
 async def get_data_dict(sid: str, stream_label: str, info: str):
 
     if sid in Session.done_urls_d:
-        return Response("done")
+        return Response(Session_Status.DONE.name)
 
     if sid not in Session.sessions_d:
         raise CustomException('invalid_sid')
 
     session = Session.sessions_d[sid]
-    if session.status != 'running':
-        raise CustomException(f"session is not running, but: {session.status}")
+    if session.status != Session_Status.RUNNING:
+        raise CustomException(f"session is not running, but: {session.status.name}")
     if stream_label not in session.streams_d:
         raise CustomException("invalid stream_label")
     
@@ -379,8 +384,8 @@ async def get_tracking_frame(sid: str, stream_label: str, filetype: str):
             raise CustomException('invalid_sid')
         session = Session.sessions_d[sid]
 
-    if session.status !='running':
-        raise CustomException(f"session is not running. but: {session.status}")
+    if session.status != Session_Status.RUNNING:
+        raise CustomException(f"session is not running. but: {session.status.name}")
     if stream_label not in session.streams_d:
         raise CustomException("invalid stream_label")
     if filetype not in ['webp', 'jpeg']:
@@ -439,23 +444,23 @@ if __name__ == "__main__":
         
 
         sid = 'TEMP'
-        session = Session(user_email=email, is_server=is_server, config=config, sid=sid, status='temp', verify_email=False)
+        session = Session(user_email=email, is_server=is_server, config=config, sid=sid, status=Session_Status.TEMP, verify_email=False)
 
 
         sid = 'VERIFIED'
-        session = Session(user_email=email, is_server=is_server, config=config, sid=sid, status='verified', verify_email=False)
+        session = Session(user_email=email, is_server=is_server, config=config, sid=sid, status=Session_Status.VERIFIED, verify_email=False)
 
 
-        sid = 'UPLOADED'
-        session = Session(user_email=email, is_server=is_server, config=config, sid=sid, status='verified', verify_email=False)
+        sid = 'S3_UPLOADED'
+        session = Session(user_email=email, is_server=is_server, config=config, sid=sid, status=Session_Status.S3_UPLOADED, verify_email=False)
 
         local_path = f"{config.USER_UPLOAD_PATH_LOCAL}/{sid}/"
         if os.path.exists(local_path):
             shutil.rmtree(local_path)
 
 
-        sid = 'S3_COPIED'
-        session = Session(user_email=email, is_server=is_server, config=config, sid=sid, status='verified', verify_email=False)
+        sid = 'S3_DOWNLOADED'
+        session = Session(user_email=email, is_server=is_server, config=config, sid=sid, status=Session_Status.S3_DOWNLOADED, verify_email=False)
 
         local_path = f"{config.USER_UPLOAD_PATH_LOCAL}/{sid}/{filename}"
         assert os.path.isfile(local_path)
@@ -467,8 +472,8 @@ if __name__ == "__main__":
                                             is_server=is_server, 
                                             config=config)
 
-        sid = 'TO_START'
-        session = Session(user_email=email, is_server=is_server, config=config, sid=sid, status='verified', verify_email=False)
+        sid = 'COUNTERS_SET'
+        session = Session(user_email=email, is_server=is_server, config=config, sid=sid, status=Session_Status.COUNTERS_SET, verify_email=False)
         session.streams_d[stream_label] = Stream(label=stream_label, 
                                             info=stream_info, 
                                             user_email=email, 
@@ -476,9 +481,9 @@ if __name__ == "__main__":
                                             is_server=is_server, 
                                             config=config)
         streams_dict = json.load(open(json_path,'r'))
-        session.streams_d[stream_label].set_config(streams_dict[stream_label])
+        session.streams_d[stream_label].set_config(Stream_Config(**streams_dict[stream_label]))
 
     '''
     Run app
     '''
-    uvicorn.run("application:app")
+    uvicorn.run("application:application")

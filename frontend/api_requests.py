@@ -37,7 +37,7 @@ except:
 '''
 1. Create Session with email
 '''
-print("\n\n1. Press any key to CREATE SESSION")
+print("\n\n1. Wait to CREATE SESSION")
 email = config.DEV_EMAIL
 print(f"Your email (from config.yaml): {email} will be used")
 r = requests.post(f"http://{PUBLIC_IP_PORT}/api/v1/new_session", data=email)
@@ -56,7 +56,7 @@ while verify_result != "OK":
 '''
 Get pre-signed url for uppy upload
 '''
-print(f"\n\n Press any key to get presigned url for: {sid}, {FILE_NAME}")
+print(f"\n\n Wait to get presigned url for: {sid}, {FILE_NAME}")
 r = requests.get(f"http://{PUBLIC_IP_PORT}/api/v1/get_signed_upload_url/{sid}/{FILE_NAME}")
 print('Received: ', r.json())
 
@@ -67,7 +67,7 @@ print('Received: ', r.json())
 FILE_PATH_LOCAL = f"./data/video_input/{FILE_NAME}"
 FILE_PATH_S3 = f"uploads/{sid}/{FILE_NAME}"
 
-print("\n\n3. Press any key to UPLOAD FILE (mimics uppy)")
+print("\n\n3. Wait to UPLOAD FILE (mimics uppy)")
 s3_client = boto3.client('s3', 
     aws_access_key_id=config.AWS_ACCESS_KEY_ID, 
     aws_secret_access_key=config.AWS_SECRET_ACCESS_KEY, 
@@ -79,7 +79,7 @@ print(f"Uploaded to S3: {FILE_PATH_LOCAL} -> {FILE_PATH_S3}")
 '''
 Get paths of all files in s3 (of this user)
 '''
-print(f"\n\n Press any key to get all s3 file paths of {sid}")
+print(f"\n\n Wait to get all s3 file paths of {sid}")
 r = requests.get(f"http://{PUBLIC_IP_PORT}/api/v1/get_s3_file_paths/{sid}")
 print(r.text)
 
@@ -87,7 +87,7 @@ print(r.text)
 '''
 4. Copy from S3->EC2
 '''
-print("\n\n4. Press any key to COPY FILES FROM S3->EC2")
+print("\n\n4. Wait to COPY FILES FROM S3->EC2")
 send_dict = {'side_tiny':FILE_PATH_S3}
 print("Sending: ", send_dict)
 r = requests.post(f"http://{PUBLIC_IP_PORT}/api/v1/copy_from_s3/{sid}", json=send_dict)
@@ -100,7 +100,7 @@ except:
 '''
 5. Get thumbnail paths
 '''
-print("\n\n5. Press any key to GET THUMBNAILS")
+print("\n\n5. Wait to GET THUMBNAILS")
 
 print("Sending: ", send_dict)
 r = requests.get(f"http://{PUBLIC_IP_PORT}/api/v1/get_thumbnail_paths/{sid}?height={384}&width={640}&num_thumbnails={10}&frames_between={10}&")
@@ -113,7 +113,7 @@ except:
 '''
 7. Send streams config (counters)
 '''
-print("\n\n7. Press any key to SET STREAMS CONFIG")
+print("\n\n7. Wait to SET STREAMS CONFIG")
 streams_dict = json.load(open(JSON_PATH, "r"))
 d = streams_dict
 print("Sending: ", d)
@@ -124,7 +124,7 @@ print("Received: ", r.text)
 '''
 8. Start Algorithm
 '''
-print("\n\n8. Press any key to START ALGORITHM")
+print("\n\n8. Wait to START ALGORITHM")
 r = requests.post(f"http://{PUBLIC_IP_PORT}/api/v1/start/{sid}")
 print(r.text)
 
@@ -136,7 +136,7 @@ print("\n\nWaiting for session to start running")
 while True:
   time.sleep(1)
   r = requests.get(f"http://{PUBLIC_IP_PORT}/api/v1/get_session_status/{sid}")
-  if r.text == 'running':
+  if r.text == 'RUNNING':
     print("Session is running")
     break
 
@@ -200,7 +200,7 @@ except:
 '''
 Change Counters (Anytime) 
 '''
-print("\n\n7. Press any key to CHANGE COUNTERS CONFIG")
+print("\n\n7. Wait to CHANGE COUNTERS CONFIG")
 streams_list = json.load(open(JSON_PATH, "r"))
 stream_label = 'side_tiny'
 counters_dict = streams_list[stream_label]['counters']
@@ -212,7 +212,7 @@ print("Received: ", r.text)
 '''
 Get SHEETS URL (Anytime)
 '''
-print("\n\n9. Press any key to GET SHEETS URL")
+print("\n\n9. Wait to GET SHEETS URL")
 r = requests.get(f"http://{PUBLIC_IP_PORT}/api/v1/get_sheet_url/{sid}/{stream_label}")
 print(r.text)
 
@@ -220,14 +220,14 @@ print(r.text)
 '''
 Get ALL STREAMS STATUS (Anytime)
 '''
-print("\n\n9. Press any key to GET ALL STREAMS STATUS")
+print("\n\n9. Wait to GET ALL STREAMS STATUS")
 r = requests.get(f"http://{PUBLIC_IP_PORT}/api/v1/get_stream_status/{sid}/all")
 print(r.text)
 
 '''
 Get STREAM STATUS (Anytime)
 '''
-print("\n\n9. Press any key to GET ONE STREAM STATUS")
+print("\n\n9. Wait to GET ONE STREAM STATUS")
 r = requests.get(f"http://{PUBLIC_IP_PORT}/api/v1/get_stream_status/{sid}/{stream_label}")
 print(r.text)
 
@@ -236,7 +236,7 @@ print(r.text)
 Get counts (Anytime)
 '''
 input("\n\n10. Press any key to START GETTING COUNTS")
-while r.text != 'done':
+while r.text != 'DONE':
   time.sleep(1)
 
   stream_label = 'side_tiny'

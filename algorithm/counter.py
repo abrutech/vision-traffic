@@ -1,4 +1,6 @@
 import numpy as np
+from pydantic import BaseModel
+from typing import Tuple
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2021"
@@ -8,8 +10,17 @@ __maintainer__ = "Abarajthan G"
 __email__ = "abarajithan07@gmail.com"
 __status__ = "Research"
 
+Line = Tuple[Tuple[float,float], Tuple[float,float]]
+class Counter_Config(BaseModel):
+    count_line: Line
+    exit_line: Line
+    speed_line: Line
+
+    is_speed: bool
+    speed_distance: float
+
 class Counter:
-    def __init__(self, label, counter_dict, config, group_label=None):
+    def __init__(self, label: str, counter_config: Counter_Config, config, group_label=None):
 
         self.type_counts = [0] * len(config.LABELS)
         self.prev_vehicle_label_text = ''
@@ -19,31 +30,30 @@ class Counter:
         self.config = config
 
         self.label = label
-        self.update(counter_dict)
+        self.update(counter_config)
 
         self.frames_after_count = 0
 
-    def update(self, counter_dict):
+        self.is_speed : bool
+        self.count_line : np.ndarray
+        self.exit_line : np.ndarray
+        self.speed_line : np.ndarray
+        self.speed_distance : np.ndarray
+
+    def update(self, counter_config: Counter_Config):
         '''
         Parse JSON as packed by react frontend
         '''
-        self.is_speed = counter_dict['is_speed']
+        self.is_speed = counter_config.is_speed
 
-        self.count_line = np.array([
-            counter_dict['count_line_p1'], 
-            counter_dict['count_line_p2']])
-        self.exit_line = np.array([
-            counter_dict['exit_line_p1'], 
-            counter_dict['exit_line_p2']])
+        self.count_line = np.array(counter_config.count_line)
+        self.exit_line = np.array(counter_config.exit_line)
+        self.speed_line = np.array(counter_config.speed_line)
 
         if self.is_speed:
-            self.speed_line = np.array([
-                counter_dict['speed_line_p1'], 
-                counter_dict['speed_line_p2']])
-            self.speed_distance = counter_dict['speed_distance']
+            self.speed_distance = counter_config.speed_distance
         else:
-            self.speed_line = np.zeros((2,2))
-            self.speed_distance = None
+            self.speed_distance = 0
 
     @staticmethod
     def pack_lines(counters):

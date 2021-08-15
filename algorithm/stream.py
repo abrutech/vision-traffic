@@ -10,18 +10,33 @@ __status__ = "Production"
 import pprint
 from multiprocessing import Process, Pipe, Event
 
+from pydantic import BaseModel
+from typing import List, Dict
+from enum import Enum, auto
+
 from .sensor import Sensor
 from .streamers import stream_predict_wrapper
 from .output import Output
 from .profiling import profile
 from .out_data import Data_Dict, Back_Stream, Data
+from .counter import Counter_Config
+
+class Stream_Config(BaseModel):
+    classes: List[str]
+    interval_mins: float
+    counters: Dict[str, Counter_Config]
+
+class Session_Status(Enum):
+    WAITING = auto()
+    RUNNING = auto()
+    DONE = auto()
 
 
 class Stream:
     def __init__(self, label, info, user_email, sid, is_server, config):
 
         self.label = label
-        self.status = 'waiting'
+        self.status = Session_Status.WAITING
         self.info = info
         self.user_email = user_email
         self.sid = sid
@@ -37,17 +52,17 @@ class Stream:
         self.cnn = None
         self.back_stream = Back_Stream()
 
-        self.counters_config_dict = {}
+        self.counters_config_dict : Dict[str, Counter_Config] = {}
         self.e_counters_valid = Event()
         self.out_counters, self.in_counters = Pipe(duplex=False)
 
-    def set_config(self, config_dict):
+    def set_config(self, stream_config):
 
-        self.classes = config_dict['classes']
+        self.classes = stream_config.classes
         self.classes_i = [i for i, label in enumerate(self.config.LABELS) if label in self.classes]
-        self.interval_mins = config_dict['interval_mins']
+        self.interval_mins = stream_config.interval_mins
 
-        self.counters_config_dict = config_dict['counters']
+        self.counters_config_dict = stream_config.counters
 
         output = Output(stream_label= self.label,
                         USER_EMAIL= self.user_email,
@@ -120,12 +135,12 @@ class Stream:
 
         self.e_done_output_setup.wait()
         self.p_predict.start()
-        self.status = 'running'
+        self.status = Session_Status.RUNNING
 
     def join(self):
         self.p_predict.join()
         self.p_analyze.join()
-        self.status = 'done'
+        self.status = Session_Status.DONE
 
 
 def analyze_wrapper(*args, **kwargs):

@@ -35,7 +35,7 @@ class Sensor:
 
         self.config = config
 
-        self.COUNTERS = tuple([Counter(label=l, counter_dict=d, config=config) for l,d in counters_dict.items()])
+        self.COUNTERS = tuple([Counter(label=l, counter_config=d, config=config) for l,d in counters_dict.items()])
         self.LINES = Counter.pack_lines(self.COUNTERS)
 
         self.tracker = IOU_Tracker(classes_i=classes_i, config=config)

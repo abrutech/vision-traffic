@@ -6,7 +6,7 @@
 3. Send an empty post request to following endpoint to start the fake (and ready) session. At the end of the session (after a minute) you'll get an email with profiling results. Note down the configuration and 'percall' of 'predict_bboxes' in a sheet.
 
 ```
-http://{IP_ADDRESS}:5000/api/v1/start/TO_START
+http://{IP_ADDRESS}:5000/api/v1/start/COUNTERS_SET
 ```
 
 ## Run the server demo
@@ -17,8 +17,7 @@ Local server with conda:
 ```
 conda create -n server_eia python=3.6
 conda activate server_eia
-conda install fastapi
-conda install -c conda-forge opencv
+conda install -c conda-forge opencv fastapi uvicorn
 conda install -c pytorch pytorch=1.5 torchvision
 ```
 
