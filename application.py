@@ -121,7 +121,7 @@ def validate(lock=False, check_sid=False):
     return decorate_f
 
 
-@app.post("/api/v1/echo/")
+@app.websocket("/api/v1/echo/")
 @validate()
 async def echo(request: Request):
     body = await request.body()
