@@ -194,9 +194,9 @@ async def verify_sid(sid: str):
     session = Session.sessions_d[sid]
     if session.status == Session_Status.TEMP:
         if sid == 'TEMP':
-            return Response(Session_Status.VERIFIED)
+            return Response(Session_Status.VERIFIED.name)
         session.status = Session_Status.VERIFIED
-    return Response(session.status)
+    return Response(session.status.name)
 
 
 @app.get("/api/v1/get_session_status/{sid}")
