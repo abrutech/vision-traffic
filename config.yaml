@@ -87,6 +87,6 @@ SHEETS_CREDS_PATH: "data/config/google_sheets.json"
 VEHICLE_ROW_BUFFER: 2
 
 # CONFIG EMAIL
-EMAIL_ID: "abrutech.drive@gmail.com"
-PASSWORD: "@bRuTeCh"
+EMAIL_ID: "info@abrutech.com"
+PASSWORD: "@bRuT3ChNC"
 AUTH_EMAILS_PATH: "data/config/auth_emails.json"
