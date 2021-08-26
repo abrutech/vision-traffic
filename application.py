@@ -22,6 +22,18 @@ from algorithm.session import Session, Session_Status
 from algorithm.streamers import get_stream_info
 from algorithm.stream import Stream, Stream_Config
 
+from logging.handlers import RotatingFileHandler
+import logging
+
+formatter = logging.Formatter(
+    "[%(asctime)s.%(msecs)03d] %(levelname)s [%(thread)d] - %(message)s", "%Y-%m-%d %H:%M:%S")
+handler = RotatingFileHandler('/var/log/abc.log', backupCount=0)
+logging.getLogger().setLevel(logging.NOTSET)
+fastapi_logger.addHandler(handler)
+handler.setFormatter(formatter)
+
+fastapi_logger.info('****************** Starting Server *****************')
+
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2020"
 __credits__ = ["Abarajithan G"]
