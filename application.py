@@ -127,7 +127,12 @@ def validate(lock: bool = False, check_sid: bool = False):
 @validate()
 async def echo(request: Request):
     body = await request.body()
-    return Response(body)
+    return Response(body)@app.post("/api/v1/echo/")
+
+@app.post("/")
+@validate()
+async def home():
+    return 'Nothing to see here. Please use API!'
 
 
 @app.get('/api/v1/get_classes/{sid}/{stream_label}')
@@ -474,3 +479,6 @@ if __name__ == "__main__":
     Run app
     '''
     uvicorn.run("application:application")
+    gunicorn_logger = logging.getLogger('gunicorn.error')
+    application.logger.handlers = gunicorn_logger.handlers
+    application.logger.setLevel(logging.INFO)
