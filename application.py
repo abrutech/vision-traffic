@@ -16,13 +16,11 @@ import uvicorn
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.logger import logger as fastapi_logger
+# from fastapi.logger import logger as fastapi_logger
 
 from algorithm.session import Session, Session_Status
 from algorithm.streamers import get_stream_info
 from algorithm.stream import Stream, Stream_Config
-import logging
-logging.basicConfig(filename='/var/log/my.log', level=logging.DEBUG)
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2020"
@@ -52,6 +50,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+fastapi_logger = application.logging
 
 '''
 S3
