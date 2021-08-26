@@ -11,9 +11,9 @@ phases:
     commands:
       - python -m pytest --junitxml=test/pytest.xml
 
-reports:
-  pytest_reports:
-    files:
-      - pytest.xml
-    base-directory: test
-    file-format: JUNITXML
+# reports:
+#   pytest_reports:
+#     files:
+#       - pytest.xml
+#     base-directory: test
+#     file-format: JUNITXML
