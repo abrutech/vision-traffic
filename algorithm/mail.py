@@ -76,8 +76,8 @@ def send_email_complete(sid,user_email,urls_str,EMAIL_ID,PASSWORD):
 
 if __name__ == "__main__":
     send_email(
-        EMAIL_ID="abrutech.drive@gmail.com",
-        PASSWORD="@bRuTeCh",
+        EMAIL_ID="info@abrutech.com",
+        PASSWORD="@bRuT3ChNC",
         to=["abarajithan07@gmail.com", "abarajithan79@gmail.com"],
         subject="This is title",
         body="line1 \n line2 \n link: www.google.com"

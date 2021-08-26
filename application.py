@@ -16,6 +16,7 @@ import uvicorn
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.logger import logger as fastapi_logger
 
 from algorithm.session import Session, Session_Status
 from algorithm.streamers import get_stream_info
@@ -111,10 +112,10 @@ def validate(lock: bool = False, check_sid: bool = False):
                     
             except Exception as e:
                 if isinstance(e, CustomException):
-                    logging.error(f'CustomException: {e}\n')
+                    fastapi_logger.error(f'CustomException: {e}\n')
                 else:
                     e_str = f"Unhandled Exception: {e} \n{traceback.format_exc()} \n\n"
-                    logging.critical(e_str)
+                    fastapi_logger.critical(e_str)
 
                 return Response(str(e))
 
@@ -184,7 +185,7 @@ async def new_session(request: Request):
             raise CustomException("invalid_email")
 
         session = Session(user_email=email, is_server=is_server, config=config)
-        logging.info(f"\n\nNew session started with sid: {session.sid}\n\n")
+        fastapi_logger.info(f"\n\nNew session started with sid: {session.sid}\n\n")
         return Response("OK")
 
 
@@ -362,7 +363,7 @@ async def get_data_dict(sid: str, stream_label: str, info: str):
 @validate()
 async def get_tracking_frame(sid: str, stream_label: str, filetype: str):
 
-    logging.debug("back frame requested")
+    fastapi_logger.debug("back frame requested")
 
     with Session.lock:
         if sid not in Session.sessions_d:
@@ -397,6 +398,7 @@ if __name__ == "__main__":
     logging.basicConfig(filename=f"{log_dir}/{time_str}_{log_level_str}.log",
                         level=log_level_num)
     logging.getLogger().addHandler(logging.StreamHandler())
+    fastapi_logger.addHandler(logging.StreamHandler())
     
     '''
     If incorrect, these settings (from yaml) can crash the server / cause incorrect behavior
@@ -408,7 +410,7 @@ if __name__ == "__main__":
         config.SAVE_TRACKING_FRAMES == True
     ]
     if any(LOCAL_ONLY_CONFIG):
-        logging.critical(f'Critical error: one of local_only_config is true: {LOCAL_ONLY_CONFIG}')
+        fastapi_logger.critical(f'Critical error: one of local_only_config is true: {LOCAL_ONLY_CONFIG}')
         exit()
 
     '''
@@ -416,7 +418,7 @@ if __name__ == "__main__":
     '''
     Session.start_clean_temp()
 
-    logging.info("\n\nStarting as a server\n\n")
+    fastapi_logger.info("\n\nStarting as a server\n\n")
     
     if __debug__:
         '''
