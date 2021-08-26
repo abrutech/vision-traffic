@@ -7,9 +7,9 @@ phases:
     commands:
       - pip3 install pytest
       - pip3 install -r requirements.txt
-  build:
-    commands:
-      - python -m pytest --junitxml=test/pytest.xml
+  # build:
+  #   commands:
+  #     - python -m pytest --junitxml=test/pytest.xml
 
 # reports:
 #   pytest_reports:
