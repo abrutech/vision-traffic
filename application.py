@@ -16,7 +16,6 @@ import uvicorn
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.logger import logger as fastapi_logger
 
 from algorithm.session import Session, Session_Status
 from algorithm.streamers import get_stream_info
@@ -112,10 +111,10 @@ def validate(lock: bool = False, check_sid: bool = False):
                     
             except Exception as e:
                 if isinstance(e, CustomException):
-                    fastapi_logger.error(f'CustomException: {e}\n')
+                    logging.error(f'CustomException: {e}\n')
                 else:
                     e_str = f"Unhandled Exception: {e} \n{traceback.format_exc()} \n\n"
-                    fastapi_logger.critical(e_str)
+                    logging.critical(e_str)
 
                 return Response(str(e))
 
@@ -127,7 +126,7 @@ def validate(lock: bool = False, check_sid: bool = False):
 @validate()
 async def echo(request: Request):
     body = await request.body()
-    return Response(body)@app.post("/api/v1/echo/")
+    return Response(body)
 
 @app.post("/")
 @validate()
@@ -190,7 +189,7 @@ async def new_session(request: Request):
             raise CustomException("invalid_email")
 
         session = Session(user_email=email, is_server=is_server, config=config)
-        fastapi_logger.info(f"\n\nNew session started with sid: {session.sid}\n\n")
+        logging.info(f"\n\nNew session started with sid: {session.sid}\n\n")
         return Response("OK")
 
 
@@ -368,7 +367,7 @@ async def get_data_dict(sid: str, stream_label: str, info: str):
 @validate()
 async def get_tracking_frame(sid: str, stream_label: str, filetype: str):
 
-    fastapi_logger.debug("back frame requested")
+    logging.debug("back frame requested")
 
     with Session.lock:
         if sid not in Session.sessions_d:
@@ -402,8 +401,12 @@ if __name__ == "__main__":
     time_str = time.strftime('%Y-%m-%d--%H-%M', time.localtime(time.time()))
     logging.basicConfig(filename=f"{log_dir}/{time_str}_{log_level_str}.log",
                         level=log_level_num)
-    logging.getLogger().addHandler(logging.StreamHandler())
-    fastapi_logger.addHandler(logging.StreamHandler())
+    # logger = logging.getLogger()
+    logger = logging.getLogger()
+    logger.addHandler(logging.StreamHandler())
+
+    http_handler = logging.handlers.HTTPHandler(f'{config.LOG_IP_PORT}', '/log', method='POST')
+    logger.addHandler(http_handler)
     
     '''
     If incorrect, these settings (from yaml) can crash the server / cause incorrect behavior
@@ -415,7 +418,7 @@ if __name__ == "__main__":
         config.SAVE_TRACKING_FRAMES == True
     ]
     if any(LOCAL_ONLY_CONFIG):
-        fastapi_logger.critical(f'Critical error: one of local_only_config is true: {LOCAL_ONLY_CONFIG}')
+        logging.critical(f'Critical error: one of local_only_config is true: {LOCAL_ONLY_CONFIG}')
         exit()
 
     '''
@@ -423,7 +426,7 @@ if __name__ == "__main__":
     '''
     Session.start_clean_temp()
 
-    fastapi_logger.info("\n\nStarting as a server\n\n")
+    logging.info("\n\nStarting as a server\n\n")
     
     if __debug__:
         '''
@@ -479,6 +482,3 @@ if __name__ == "__main__":
     Run app
     '''
     uvicorn.run("application:application")
-    gunicorn_logger = logging.getLogger('gunicorn.error')
-    application.logger.handlers = gunicorn_logger.handlers
-    application.logger.setLevel(logging.INFO)
