@@ -6,7 +6,7 @@ def send_email(EMAIL_ID, PASSWORD, to, subject, body):
     context = ssl.create_default_context()
 
     try:
-        with smtplib.SMTP_SSL(host="smtp.gmail.com", port=465, context=context) as email_server:
+        with smtplib.SMTP_SSL(host="mail.privateemail.com", port=465, context=context) as email_server:
             email_server.login(EMAIL_ID, PASSWORD)
 
             message = MIMEMultipart()
