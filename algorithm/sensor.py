@@ -34,6 +34,7 @@ class Sensor:
                  config):
 
         self.config = config
+        self.classes_i = classes_i
 
         self.COUNTERS = tuple([Counter(label=l, counter_config=d, config=config) for l,d in counters_dict.items()])
         self.LINES = Counter.pack_lines(self.COUNTERS)
@@ -144,7 +145,11 @@ class Sensor:
         '''
         Accumulate into frame dict
         '''
-        acc_dict[counter.label]['counts'][track.label_i] += 1
+        if track.label_i not in self.classes_i:
+            return
+
+        counter_label_i = self.classes_i.index(track.label_i)
+        acc_dict[counter.label]['counts'][counter_label_i] += 1
         acc_dict[counter.label]['sum_speed_kmph'].value += speed_kmph
         acc_dict[counter.label]['sum_time_headway_s'].value += time_headway_s
         acc_dict[counter.label]['sum_space_headway_m'].value += space_headway_m
@@ -154,4 +159,4 @@ class Sensor:
         '''
         counter.prev_vehicle_label_text = label_text
         counter.prev_vehicle_frame_i = frame_i
-        counter.type_counts[track.label_i] += 1
+        counter.type_counts[counter_label_i] += 1

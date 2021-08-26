@@ -48,7 +48,7 @@ print(f"Email:{email}, Result:{r.text}. Not verified yet")
 2. Verify Session ID
 '''
 verify_result = ''
-while verify_result != "OK":
+while verify_result != "VERIFIED":
   sid = input("\n\n2. Input sid from email: ")
   r = requests.post(f"http://{PUBLIC_IP_PORT}/api/v1/verify_sid/{sid}")
   verify_result = r.text
