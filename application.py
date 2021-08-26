@@ -22,7 +22,7 @@ from algorithm.session import Session, Session_Status
 from algorithm.streamers import get_stream_info
 from algorithm.stream import Stream, Stream_Config
 import logging
-logging.basicConfig(filename='/opt/python/log/my.log', level=logging.DEBUG)
+logging.basicConfig(filename='/var/log/my.log', level=logging.DEBUG)
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2020"
