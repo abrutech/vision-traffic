@@ -5,6 +5,7 @@ import matplotlib.pyplot as plt
 from glob import glob
 from time import time
 import os
+import numpy as np
 
 if __package__ == 'cnn':
     from cnn.bbox_utils import BoundBox, draw_boxes, non_max_suppression
@@ -27,6 +28,7 @@ class CNN:
         self.dtype = torch.float if self.device == 'cpu' else torch.half # half is supported only on cuda
         self.norm_tensor = torch.tensor([config.CNN_W_IN,config.CNN_H_IN,config.CNN_W_IN,config.CNN_H_IN,1], device=self.device, dtype=self.dtype)
         self.norm_tensor = torch.cat([self.norm_tensor, torch.ones([len(self.config.LABELS)], device=self.device, dtype=self.dtype)],0)
+        self.norm_tensor = self.norm_tensor.reshape((1,-1))
 
         '''
         Download weights from Google Drive
@@ -84,18 +86,26 @@ class CNN:
         self.scripted_transforms = torch.jit.script(tf)
 
     def predict_bboxes(self, frame):
-        '''
-        Custom predict function
-            input : torch.Tensor - (1,3,H,W)
-            output: list[BoundBox()] 
-        '''
         
         tensor = self.scripted_transforms(torch.tensor(frame,dtype=self.dtype,device=self.device))
 
         pred = self.model.forward(tensor)
         pred = non_max_suppression(pred[0], self.config.CNN_CONF_THRES, self.config.CNN_IOU_THRES, classes=None, agnostic=self.config.CNN_AGNOSTIC_NMS, multi_label=True, dtype=self.dtype)
+        norm = pred/self.norm_tensor
+        print(norm.shape)
+
+        return [BoundBox(tensor) for tensor in norm]
+
+    def predict_server(self, frame_bytes):
+        frame = np.frombuffer(frame_bytes, dtype=np.uint8).reshape(self.config.CNN_H_IN, self.config.CNN_W_IN,3)
         
-        return [BoundBox(tensor/self.norm_tensor) for tensor in pred[0]]
+        tensor = self.scripted_transforms(torch.tensor(frame, dtype=self.dtype, device=self.device))
+        pred = self.model.forward(tensor)
+        pred = non_max_suppression(pred[0], self.config.CNN_CONF_THRES, self.config.CNN_IOU_THRES, classes=None, agnostic=self.config.CNN_AGNOSTIC_NMS, multi_label=True, dtype=self.dtype)
+        norm = pred/self.norm_tensor
+
+        return norm.detach().numpy().tobytes()
+
 
     def show_on_image(self, image):
         plt.imshow(image[:, :, ::-1])
