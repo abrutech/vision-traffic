@@ -10,8 +10,8 @@ config_dict = yaml.safe_load(open('config.yaml','r'))
 Config = namedtuple('Config', config_dict.keys())
 config = Config(**config_dict)
 
-PUBLIC_IP_PORT = "127.0.0.1:8000" # config.EC2_IP_DEV
-# PUBLIC_IP_PORT = "myenv2.eba-j3cqn4et.us-east-1.elasticbeanstalk.com"
+# PUBLIC_IP_PORT = "vision-traffic.eba-buvmbpxn.us-east-1.elasticbeanstalk.com" # config.EC2_IP_DEV
+PUBLIC_IP_PORT = "127.0.0.1:8000"
 FILE_NAME = 'side_tiny.mp4'
 JSON_PATH = "./data/side_tiny.json"
 
