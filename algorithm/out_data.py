@@ -146,9 +146,9 @@ class Data_Dict:
         '''
         with self.lock:
             for c in self._d:
-                sum_count = np.sum(np.frombuffer(self._d[c]['counts'],np.int))
+                sum_count = np.sum(self._d[c]['counts'])
                 if sum_count:
-                    self._avg[c]['counts'] = np.frombuffer(self._d[c]['counts'],np.int).tolist()
+                    self._avg[c]['counts'] = np.array(self._d[c]['counts']).tolist()
                     self._avg[c]['avg_speed_kmph'] = round(self._d[c]['sum_speed_kmph'].value / sum_count,1)
                     self._avg[c]['avg_time_headway_s'] = round(self._d[c]['sum_time_headway_s'].value / sum_count,2)
                     self._avg[c]['avg_space_headway_m'] = round(self._d[c]['sum_space_headway_m'].value / sum_count,2)
@@ -165,7 +165,7 @@ class Data_Dict:
             for c in self._d:
                 dc = {}
                 for key in self._d[c]:
-                    dc['counts'] = np.frombuffer(self._d[c]['counts'],np.int)
+                    dc['counts'] = self._d[c]['counts'][:]
                     if key != 'counts':
                         if self._d[c][key].value != 0:
                             dc[key] = self._d[c][key].value
