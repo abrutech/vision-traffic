@@ -21,7 +21,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from algorithm.session import Session, Session_Status
 from algorithm.streamers import get_stream_info
 from algorithm.stream import Stream, Stream_Config
-logging.basicConfig(filename='/var/log/web.stdout.log', level=logging.DEBUG)
+# logging.basicConfig(filename='/var/log/web.stdout.log', level=logging.DEBUG)
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2020"
