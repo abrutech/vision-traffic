@@ -37,7 +37,7 @@ class Drawing:
                                 config=config)
 
         if config.SAVE_TRACKING_FRAMES:
-            out_name = f"{config.LOG_PATH}debug_frames/{stream_label}_{save_count}.jpg"
+            out_name = f"{config.LOG_DIR_WINDOWS}debug_frames/{stream_label}_{save_count}.jpg"
             cv2.imwrite(out_name, frame)
 
         if config.SAVE_TRACKING_VIDEO:

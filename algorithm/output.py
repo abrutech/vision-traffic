@@ -60,7 +60,7 @@ class Output:
     self.vehicle_rows = []
 
     self.video_writer = None
-    self.OUT_VIDEO_PATH = config.LOG_PATH + 'out_' + self.stream_label + '.avi'
+    self.OUT_VIDEO_PATH = config.LOG_DIR_WINDOWS + 'out_' + self.stream_label + '.avi'
     self.OUT_VIDEO_SIZE = config.WH_SHOW
 
   def setup(self):

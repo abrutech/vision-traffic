@@ -12,11 +12,10 @@ USER_UPLOAD_PATH_S3: "uploads/"
 USER_UPLOAD_PATH_LOCAL: "data/video_input/user/"
 
 # CONFIG VISUAL DEBUGGING
-LOG_PATH: "data/log/"
-LOG_IP_PORT: ec2-54-175-187-198.compute-1.amazonaws.com:5000
-# LOG_IP_PORT: 127.0.0.1:5000
+LOG_DIR_WINDOWS: "data/log/"
+LOG_PATH_WEB: "/var/log/web.stdout.log"
 WH_SHOW: [640,384]
-LINE_THICKNESS: 2
+LINE_THICKNESS: 1
 BACK_STREAM_QUALITY: 
   webp: 8
   jpeg: 80

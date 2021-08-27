@@ -11,6 +11,7 @@ import traceback
 from functools import wraps
 from collections import namedtuple
 from typing import Dict
+import platform
 
 import uvicorn
 from fastapi import FastAPI, Request, Response
@@ -391,24 +392,6 @@ async def get_tracking_frame(sid: str, stream_label: str, filetype: str):
 
 if __name__ == "__main__":
     '''
-    Configure Logging
-    '''
-    log_level_str = "DEBUG" if __debug__ else "INFO"
-    log_level_num = getattr(logging, log_level_str.upper())
-    log_dir = f"{config.LOG_PATH}logs"
-    if not os.path.exists(log_dir):
-        os.makedirs(log_dir)
-    time_str = time.strftime('%Y-%m-%d--%H-%M', time.localtime(time.time()))
-    logging.basicConfig(filename=f"{log_dir}/{time_str}_{log_level_str}.log",
-                        level=log_level_num)
-    # logger = logging.getLogger()
-    logger = logging.getLogger()
-    logger.addHandler(logging.StreamHandler())
-
-    http_handler = logging.handlers.HTTPHandler(f'{config.LOG_IP_PORT}', '/log', method='POST')
-    logger.addHandler(http_handler)
-    
-    '''
     If incorrect, these settings (from yaml) can crash the server / cause incorrect behavior
     '''
     LOCAL_ONLY_CONFIG = [
@@ -421,12 +404,36 @@ if __name__ == "__main__":
         logging.critical(f'Critical error: one of local_only_config is true: {LOCAL_ONLY_CONFIG}')
         exit()
 
+
+    '''
+    Configure Logging
+    '''
+    time_str = time.strftime('%Y-%m-%d--%H-%M', time.localtime(time.time()))
+
+    if platform.system() == 'Windows':
+        log_dir = f"{config.LOG_DIR_WINDOWS}logs"
+        if not os.path.exists(log_dir):
+            os.makedirs(log_dir)
+        LOG_FILE_PATH = f"{config.LOG_DIR_WINDOWS}logs/{time_str}.log"
+    else:
+        LOG_FILE_PATH = config.LOG_PATH_WEB
+
+    log_level = logging.DEBUG if __debug__ else logging.INFO
+    logging.basicConfig(filename=LOG_FILE_PATH, level=log_level)
+
+    logger = logging.getLogger()
+    handler = logging.StreamHandler()
+    formatter = logging.Formatter('%(levelname)s - %(asctime)s - %(name)s - %(message)s')
+    handler.setFormatter(formatter)
+    logger.addHandler(handler)
+    
+
     '''
     Cleans up sessions every few hours
     '''
     Session.start_clean_temp()
 
-    logging.info("\n\nStarting as a server\n\n")
+    logging.info(f"\n\nStarting server. Logging to {LOG_FILE_PATH}\n\n")
     
     if __debug__:
         '''
