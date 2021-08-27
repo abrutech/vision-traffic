@@ -21,6 +21,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from algorithm.session import Session, Session_Status
 from algorithm.streamers import get_stream_info
 from algorithm.stream import Stream, Stream_Config
+logging.basicConfig(filename='/var/log/web.stdout.log', level=logging.DEBUG)
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2020"
@@ -86,6 +87,7 @@ def validate(lock: bool = False, check_sid: bool = False):
     - Allows thread-safe access to global variables with lock
     - Checks validity of sid
     '''
+
     def decorate_f(func):
         @wraps(func)
         async def wrap_f(*args, **kwargs):
@@ -419,13 +421,13 @@ if __name__ == "__main__":
         LOG_FILE_PATH = config.LOG_PATH_WEB
 
     # log_level = logging.DEBUG if __debug__ else logging.INFO
-    logging.basicConfig(filename="/var/log/web.stdout.log", level=logging.DEBUG)
 
     # logger = logging.getLogger()
     # handler = logging.StreamHandler()
     # formatter = logging.Formatter('%(levelname)s - %(asctime)s - %(name)s - %(message)s')
     # handler.setFormatter(formatter)
     # logger.addHandler(handler)
+    
 
     '''
     Cleans up sessions every few hours
