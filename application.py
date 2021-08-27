@@ -23,7 +23,7 @@ from algorithm.streamers import get_stream_info
 from algorithm.stream import Stream, Stream_Config
 
 import logging as fastapi_logger
-fastapi_logger.basicConfig(filename='/opt/python/log/my.log', level=logging.DEBUG)
+fastapi_logger.basicConfig(filename='/var/log/my.log', level=logging.DEBUG)
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2020"
 __credits__ = ["Abarajithan G"]
