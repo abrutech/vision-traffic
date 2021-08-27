@@ -22,6 +22,8 @@ from algorithm.session import Session, Session_Status
 from algorithm.streamers import get_stream_info
 from algorithm.stream import Stream, Stream_Config
 
+import logging as fastapi_logger
+fastapi_logger.basicConfig(filename='/var/log/web.stdout.log', level=logging.DEBUG)
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2020"
 __credits__ = ["Abarajithan G"]
@@ -86,6 +88,7 @@ def validate(lock: bool = False, check_sid: bool = False):
     - Allows thread-safe access to global variables with lock
     - Checks validity of sid
     '''
+
     def decorate_f(func):
         @wraps(func)
         async def wrap_f(*args, **kwargs):
