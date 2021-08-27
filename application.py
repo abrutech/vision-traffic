@@ -23,7 +23,7 @@ from algorithm.streamers import get_stream_info
 from algorithm.stream import Stream, Stream_Config
 
 import logging as fastapi_logger
-fastapi_logger.basicConfig(filename='/var/log/nginx/error.log', level=logging.DEBUG)
+fastapi_logger.basicConfig(filename='/var/log/web.stdout.log', level=logging.DEBUG)
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2020"
 __credits__ = ["Abarajithan G"]
@@ -88,7 +88,7 @@ def validate(lock: bool = False, check_sid: bool = False):
     - Allows thread-safe access to global variables with lock
     - Checks validity of sid
     '''
-    fastapi_logger.info('vvalidate')
+
     def decorate_f(func):
         @wraps(func)
         async def wrap_f(*args, **kwargs):
@@ -141,7 +141,6 @@ async def home():
 @app.get('/api/v1/get_classes/{sid}/{stream_label}')
 @validate(lock=True)
 async def get_classes(sid: str, stream_label: str):
-    fastapi_logger.info('get class')
 
     if sid == 'all':
         return {'classes': config.LABELS}
