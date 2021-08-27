@@ -88,7 +88,7 @@ def validate(lock: bool = False, check_sid: bool = False):
     - Allows thread-safe access to global variables with lock
     - Checks validity of sid
     '''
-    fastapi_logger.log('vvalidate')
+    fastapi_logger.info('vvalidate')
     def decorate_f(func):
         @wraps(func)
         async def wrap_f(*args, **kwargs):
@@ -141,7 +141,7 @@ async def home():
 @app.get('/api/v1/get_classes/{sid}/{stream_label}')
 @validate(lock=True)
 async def get_classes(sid: str, stream_label: str):
-    fastapi_logger.log('get class')
+    fastapi_logger.info('get class')
 
     if sid == 'all':
         return {'classes': config.LABELS}
