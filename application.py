@@ -422,13 +422,13 @@ if __name__ == "__main__":
         LOG_FILE_PATH = config.LOG_PATH_WEB
 
     log_level = logging.DEBUG if __debug__ else logging.INFO
-    logging.basicConfig(filename=LOG_FILE_PATH, level=log_level)
+    logging.basicConfig(filename="/var/log/web.stdout.log", level=log_level)
 
-    logger = logging.getLogger()
-    handler = logging.StreamHandler()
-    formatter = logging.Formatter('%(levelname)s - %(asctime)s - %(name)s - %(message)s')
-    handler.setFormatter(formatter)
-    logger.addHandler(handler)
+    # logger = logging.getLogger()
+    # handler = logging.StreamHandler()
+    # formatter = logging.Formatter('%(levelname)s - %(asctime)s - %(name)s - %(message)s')
+    # handler.setFormatter(formatter)
+    # logger.addHandler(handler)
     
 
     '''
