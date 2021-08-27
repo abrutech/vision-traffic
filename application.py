@@ -421,8 +421,8 @@ if __name__ == "__main__":
     else:
         LOG_FILE_PATH = config.LOG_PATH_WEB
 
-    log_level = logging.DEBUG if __debug__ else logging.INFO
-    logging.basicConfig(filename="/var/log/web.stdout.log", level=log_level)
+    # log_level = logging.DEBUG if __debug__ else logging.INFO
+    logging.basicConfig(filename="/var/log/web.stdout.log", level=logging.DEBUG)
 
     # logger = logging.getLogger()
     # handler = logging.StreamHandler()
