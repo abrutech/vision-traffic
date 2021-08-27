@@ -98,7 +98,7 @@ def stream_predict(stream_info, config, in_bboxes, back_stream):
         'i': 0,
         'frame': np.empty(shape=(stream_info['HEIGHT'],stream_info['WIDTH'],3), dtype=np.uint8),
         'frame_cnn': np.empty(shape=(config.CNN_H_IN,config.CNN_W_IN,3), dtype=np.uint8),
-        'visual_wh': config.WH_SHOW
+        'visual_wh': tuple(config.WH_SHOW)
         }
     Thread(target=stream,args=(cap,frame_info,frame_valid,frame_consumed,back_stream,stream_info['TRACKING_FPS_FACTOR_INT'])).start()
 
