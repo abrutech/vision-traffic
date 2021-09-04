@@ -74,17 +74,17 @@ package:
     - .vscode/**
     - .ipynb_checkpoints/**
 
-functions:
-  echo:
-    handler: lambda.infer
-    memorySize: 512
-    timeout: 30
-    events:
-      - http:
-          path: infer
-          method: post
-          cors: true
-    warmup: true
+# functions:
+  # echo:
+  #   handler: lambda.infer
+  #   memorySize: 512
+  #   timeout: 30
+  #   events:
+  #     - http:
+  #         path: infer
+  #         method: post
+  #         cors: true
+  #   warmup: true
 
 plugins:
   - serverless-python-requirements

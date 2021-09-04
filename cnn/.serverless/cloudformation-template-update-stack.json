@@ -175,7 +175,7 @@
           "S3Bucket": {
             "Ref": "ServerlessDeploymentBucket"
           },
-          "S3Key": "serverless/abrutech/dev/1630760682238-2021-09-04T13:04:42.238Z/abrutech.zip"
+          "S3Key": "serverless/abrutech/dev/1630761475740-2021-09-04T13:17:55.740Z/abrutech.zip"
         },
         "Handler": "lambda.infer",
         "Runtime": "python3.7",
@@ -193,14 +193,14 @@
         "EchoLogGroup"
       ]
     },
-    "EchoLambdaVersion6eMhw2Binwd68xnhcZTXmsR4QCVw5kTeAbukYQkaqc": {
+    "EchoLambdaVersionwUjkjjui4Lz3USL5MuO7aV5qNJB4RZRqy86dIfgG4": {
       "Type": "AWS::Lambda::Version",
       "DeletionPolicy": "Retain",
       "Properties": {
         "FunctionName": {
           "Ref": "EchoLambdaFunction"
         },
-        "CodeSha256": "mC+Lj1qzNRSGZdx1/wAJ8SBfNCgFQQbUhNqZ+g/9PSE="
+        "CodeSha256": "mzzaguxlTkscBX/fZBcVFdPSY1vBdiP7Gej4IbU/N5E="
       }
     },
     "ApiGatewayRestApi": {
@@ -321,7 +321,7 @@
         "EchoLambdaPermissionApiGateway"
       ]
     },
-    "ApiGatewayDeployment1630760568659": {
+    "ApiGatewayDeployment1630761312588": {
       "Type": "AWS::ApiGateway::Deployment",
       "Properties": {
         "RestApiId": {
@@ -384,7 +384,7 @@
     "EchoLambdaFunctionQualifiedArn": {
       "Description": "Current Lambda function version",
       "Value": {
-        "Ref": "EchoLambdaVersion6eMhw2Binwd68xnhcZTXmsR4QCVw5kTeAbukYQkaqc"
+        "Ref": "EchoLambdaVersionwUjkjjui4Lz3USL5MuO7aV5qNJB4RZRqy86dIfgG4"
       },
       "Export": {
         "Name": "sls-abrutech-dev-EchoLambdaFunctionQualifiedArn"

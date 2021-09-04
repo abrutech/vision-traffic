@@ -43,3 +43,7 @@ cnn/cache**
 !.ebextensions/**
 .elasticbeanstalk/config.yml
 !Procfile
+
+# serverless stacks
+cnn/.serverless/cloudformation-template-update-stack.json
+cnn/.serverless/serverless-state.json
