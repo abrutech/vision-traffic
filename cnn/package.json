@@ -1,0 +1,11 @@
+{
+  "name": "abrutech",
+  "description": "",
+  "version": "0.1.0",
+  "dependencies": {
+    "serverless": "^2.56.0"
+  },
+  "devDependencies": {
+    "serverless-python-requirements": "^5.1.1"
+  }
+}
