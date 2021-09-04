@@ -20,7 +20,7 @@ def echoServer(event, context):
     lambda handler to execute the image transformation
     """
     data = json.loads(event["body"])
-    print('This is my data', data)
+    print('This is my test data', data)
 
     return {
         "statusCode": 200,
