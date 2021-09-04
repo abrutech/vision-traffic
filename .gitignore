@@ -21,6 +21,9 @@
 cnn/yolov5/**
 data/**
 notebooks/**
+aws/node_modules**
+aws/cache**
+aws/.serverless**
 
 # in subfolders also
 !*/

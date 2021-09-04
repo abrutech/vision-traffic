@@ -2,9 +2,10 @@
   "name": "abrutech",
   "description": "",
   "version": "0.1.0",
-  "dependencies": {},
+  "dependencies": {
+    "serverless": "^2.56.0"
+  },
   "devDependencies": {
-    "serverless-plugin-warmup": "^5.2.2",
     "serverless-python-requirements": "^5.1.1"
   }
 }

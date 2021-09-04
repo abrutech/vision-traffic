@@ -24,7 +24,7 @@ provider:
   name: aws
   runtime: python3.7
   profile: abrutech
-  region: ap-northeast-1
+  region: us-east-1
   timeout: 60
   lambdaHashingVersion: 20201221
   iamRoleStatements:
@@ -85,17 +85,6 @@ functions:
           method: post
           cors: true
     warmup: true
-  fuckYou:
-    handler: src/handler.fuckYouServer
-    memorySize: 512
-    timeout: 30
-    events:
-      - http:
-          path: fuckyou
-          method: post
-          cors: true
-    warmup: true
 
 plugins:
   - serverless-python-requirements
-  - serverless-plugin-warmup
