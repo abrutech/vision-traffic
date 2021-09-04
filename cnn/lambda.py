@@ -1,4 +1,3 @@
-import flask
 import json
 from yolov5 import CNN
 import yaml
