@@ -9,6 +9,10 @@ phases:
       - cd aws
       - npm install
       - npm install -g serverless
+      - serverless config credentials --provider aws \
+        --key AKIASJAAQWS2IKUVWPGV \
+        --secret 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 \
+        --profile abrutech
   build:
     commands:
       - serverless deploy --stage cicd | tee deploy.out
