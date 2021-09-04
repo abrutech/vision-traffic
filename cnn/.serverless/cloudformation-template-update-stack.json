@@ -175,9 +175,9 @@
           "S3Bucket": {
             "Ref": "ServerlessDeploymentBucket"
           },
-          "S3Key": "serverless/abrutech/dev/1630743771088-2021-09-04T08:22:51.088Z/abrutech.zip"
+          "S3Key": "serverless/abrutech/dev/1630760682238-2021-09-04T13:04:42.238Z/abrutech.zip"
         },
-        "Handler": "src/handler.echoServer",
+        "Handler": "lambda.infer",
         "Runtime": "python3.7",
         "FunctionName": "abrutech-dev-echo",
         "MemorySize": 512,
@@ -193,14 +193,14 @@
         "EchoLogGroup"
       ]
     },
-    "EchoLambdaVersionfGF3H2I5wZqZXXcdGdYtj4dZSMDgEEfb5B8wo9pJtgA": {
+    "EchoLambdaVersion6eMhw2Binwd68xnhcZTXmsR4QCVw5kTeAbukYQkaqc": {
       "Type": "AWS::Lambda::Version",
       "DeletionPolicy": "Retain",
       "Properties": {
         "FunctionName": {
           "Ref": "EchoLambdaFunction"
         },
-        "CodeSha256": "cjZwpxST45j9UgJ+p6OpbLHEeNXr4w6f1u3rV+3VY/8="
+        "CodeSha256": "mC+Lj1qzNRSGZdx1/wAJ8SBfNCgFQQbUhNqZ+g/9PSE="
       }
     },
     "ApiGatewayRestApi": {
@@ -215,7 +215,7 @@
         "Policy": ""
       }
     },
-    "ApiGatewayResourceEcho": {
+    "ApiGatewayResourceInfer": {
       "Type": "AWS::ApiGateway::Resource",
       "Properties": {
         "ParentId": {
@@ -224,13 +224,13 @@
             "RootResourceId"
           ]
         },
-        "PathPart": "echo",
+        "PathPart": "infer",
         "RestApiId": {
           "Ref": "ApiGatewayRestApi"
         }
       }
     },
-    "ApiGatewayMethodEchoOptions": {
+    "ApiGatewayMethodInferOptions": {
       "Type": "AWS::ApiGateway::Method",
       "Properties": {
         "AuthorizationType": "NONE",
@@ -268,20 +268,20 @@
           ]
         },
         "ResourceId": {
-          "Ref": "ApiGatewayResourceEcho"
+          "Ref": "ApiGatewayResourceInfer"
         },
         "RestApiId": {
           "Ref": "ApiGatewayRestApi"
         }
       }
     },
-    "ApiGatewayMethodEchoPost": {
+    "ApiGatewayMethodInferPost": {
       "Type": "AWS::ApiGateway::Method",
       "Properties": {
         "HttpMethod": "POST",
         "RequestParameters": {},
         "ResourceId": {
-          "Ref": "ApiGatewayResourceEcho"
+          "Ref": "ApiGatewayResourceInfer"
         },
         "RestApiId": {
           "Ref": "ApiGatewayRestApi"
@@ -321,7 +321,7 @@
         "EchoLambdaPermissionApiGateway"
       ]
     },
-    "ApiGatewayDeployment1630743656461": {
+    "ApiGatewayDeployment1630760568659": {
       "Type": "AWS::ApiGateway::Deployment",
       "Properties": {
         "RestApiId": {
@@ -330,8 +330,8 @@
         "StageName": "dev"
       },
       "DependsOn": [
-        "ApiGatewayMethodEchoOptions",
-        "ApiGatewayMethodEchoPost"
+        "ApiGatewayMethodInferOptions",
+        "ApiGatewayMethodInferPost"
       ]
     },
     "EchoLambdaPermissionApiGateway": {
@@ -384,7 +384,7 @@
     "EchoLambdaFunctionQualifiedArn": {
       "Description": "Current Lambda function version",
       "Value": {
-        "Ref": "EchoLambdaVersionfGF3H2I5wZqZXXcdGdYtj4dZSMDgEEfb5B8wo9pJtgA"
+        "Ref": "EchoLambdaVersion6eMhw2Binwd68xnhcZTXmsR4QCVw5kTeAbukYQkaqc"
       },
       "Export": {
         "Name": "sls-abrutech-dev-EchoLambdaFunctionQualifiedArn"

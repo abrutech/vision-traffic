@@ -23,7 +23,8 @@ data/**
 notebooks/**
 aws/node_modules**
 aws/cache**
-aws/.serverless**
+cnn/node_modules**
+cnn/cache**
 
 # in subfolders also
 !*/
