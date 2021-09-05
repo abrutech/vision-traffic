@@ -11,6 +11,10 @@ cnn/yolov5/
 cnn/yolov5/**
 data/**
 notebooks/**
+aws/node_modules**
+aws/cache**
+cnn/node_modules**
+cnn/cache**
 
 # generated python files
 
@@ -22,3 +26,8 @@ notebooks/**
 **test**
 
 .elasticbeanstalk/config.yml
+
+# serverless stacks
+cnn/.serverless/cloudformation-template-update-stack.json
+cnn/.serverless/serverless-state.json
+

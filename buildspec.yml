@@ -5,18 +5,11 @@ phases:
     runtime-versions:
       python: 3.7
     commands:
-      - pip3 install pytest
       - pip3 install -r requirements.txt
-artifacts:
-  files:
-    - '**/*'
-  # build:
-  #   commands:
-  #     - python -m pytest --junitxml=test/pytest.xml
-
-# reports:
-#   pytest_reports:
-#     files:
-#       - pytest.xml
-#     base-directory: test
-#     file-format: JUNITXML
+      - cd cnn
+      - npm install
+      - npm install -g serverless
+      - serverless config credentials --provider aws --key AKIASJAAQWS2IKUVWPGV --secret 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 --profile abrutech
+  build:
+    commands:
+      - serverless deploy --stage cicd | tee deploy.out
