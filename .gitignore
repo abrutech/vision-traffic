@@ -1,22 +1,12 @@
-*
-
-# Allow
-
-!*.gitignore
-!*.py
-!*.c
-!*.cpp
-!*.md
-!*.json
-!*.yml
-!requirements.txt
-!.elasticbeanstalk/**
-!.ebextensions/**
-
+*.png
+*.pt
+frontend/back_stream.html
 
 #ignore folders
-**.ipynb**
+
+cnn/yolov5/
 .vscode/**
+.vs/
 .idea/**
 cnn/yolov5/**
 data/**
@@ -26,24 +16,18 @@ aws/cache**
 cnn/node_modules**
 cnn/cache**
 
-# in subfolders also
-!*/
-
-# requirements file
-!backend/requirements.txt
-
 # generated python files
+
+**__pycache__**
+**.ipynb**
 **backend/cache**
 **backend/node_modules**
 **backend/.serverless**
 **test**
 
-
-# Beanstalk files
-!.ebextensions/**
 .elasticbeanstalk/config.yml
-!Procfile
 
 # serverless stacks
 cnn/.serverless/cloudformation-template-update-stack.json
 cnn/.serverless/serverless-state.json
+
