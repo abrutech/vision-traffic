@@ -1,9 +1,5 @@
-import cv2
 import torch
-import time
 import matplotlib.pyplot as plt
-from glob import glob
-from time import time
 import os
 import numpy as np
 
@@ -115,6 +111,10 @@ if __name__ == '__main__':
 
     import yaml
     from collections import namedtuple
+    import cv2
+    from time import time
+    from glob import glob
+
     config_dict = yaml.safe_load(open('config.yaml','r'))
     config = namedtuple('Config', config_dict.keys())(**config_dict)
 
