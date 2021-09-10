@@ -25,6 +25,7 @@ from algorithm.stream import Stream, Stream_Config
 import watchtower
 logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger(__name__)
+os.environ['AWS_DEFAULT_REGION'] = 'us-east-1'
 logger.addHandler(watchtower.CloudWatchLogHandler())
 
 __author__ = "Abarajithan G"
