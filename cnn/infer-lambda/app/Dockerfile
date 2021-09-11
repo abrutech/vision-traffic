@@ -8,6 +8,7 @@ RUN python3.8 -m pip install -r requirements.txt
 
 # Copy the earlier created app.py file to the container
 COPY app.py ./
+COPY yolov5.py ./
 
 # Set the CMD to your handler
 CMD ["app.lambda_handler"]
