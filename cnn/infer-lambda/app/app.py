@@ -1,12 +1,4 @@
-import torch
-import torchvision
-import base64
 import json
-import numpy as np
-
-from PIL import Image
-from io import BytesIO
-
 from yolov5 import CNN
 import yaml
 from collections import namedtuple

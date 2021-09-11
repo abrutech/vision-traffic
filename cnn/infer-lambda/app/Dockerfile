@@ -12,4 +12,4 @@ COPY app.py ./
 COPY yolov5.py ./
 
 # Set the CMD to your handler
-CMD ["app.lambda_handler"]
+CMD ["app.infer"]
