@@ -96,6 +96,14 @@ def validate(lock: bool = False, check_sid: bool = False):
     def decorate_f(func):
         @wraps(func)
         async def wrap_f(*args, **kwargs):
+
+            log_txt = 'Without lock: ' + func.__name__ + str(Session.sessions_d.keys())
+
+            logging.critical(log_txt)
+            with Session.lock:
+                log_txt = 'With lock: ' + func.__name__ + str(Session.sessions_d.keys())
+                logging.critical(log_txt)
+
             try:
                 '''
                 Validate sid
