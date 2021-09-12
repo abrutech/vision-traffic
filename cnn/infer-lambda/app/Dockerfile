@@ -14,7 +14,7 @@ COPY bbox_utils.py ./
 COPY config.yaml ./
 
 # Download weights
-RUN gdown https://drive.google.com/uc?id=18rvPhT_WqcWiG7zc2bUkkHJff-ScXwEr
+RUN gdown https://drive.google.com/uc?id=18rvPhT_WqcWiG7zc2bUkkHJff-ScXwEr ./yolov5s_scripted_cpu.pt
 COPY yolov5s_scripted_cpu.pt ./cnn/
 
 # Set the CMD to your handler
