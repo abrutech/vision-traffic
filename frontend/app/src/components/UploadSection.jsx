@@ -9,7 +9,7 @@ import StageTracker from "./StageTracker";
 const UploadSection = ({ setStage }) => {
   return (
     <React.Fragment>
-      <StageTracker currentStage={1} />
+      <StageTracker currentStage={0} />
       <Container className={classNames(css(styles.container), "mt-5")}>
         <h3 className="mb-3">Upload the video files</h3>
         <UppyComponent setStage={setStage} />

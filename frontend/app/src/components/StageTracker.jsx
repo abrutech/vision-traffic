@@ -1,39 +1,25 @@
 import React from "react";
 
 import { Container, Row } from "react-bootstrap";
-import { css, StyleSheet } from "aphrodite";
-import Stepper from "react-stepper-horizontal";
+import Step from "@material-ui/core/Step";
+import StepLabel from "@material-ui/core/StepLabel";
+import Stepper from "@material-ui/core/Stepper";
 
 const StageTracker = ({ currentStage }) => {
+  const steps = ["Uploads", "Configure", "Running", "Finish"];
   return (
     <Container>
       <Row className="justify-content-center">
-        <div id="stepper" className={css(styles.stepper)}>
-          <Stepper
-            className="m-0"
-            circleFontSize={18}
-            activeColor="#D2FF28"
-            completeColor="#D2FF28"
-            circleFontColor="#000"
-            completeBarColor="#8D9112"
-            steps={[
-              { title: "Upload" },
-              { title: "Configure" },
-              { title: "Running" },
-              { title: "Finish" },
-            ]}
-            activeStep={currentStage - 1}
-          />
-        </div>
+        <Stepper className="w-50" activeStep={currentStage} alternativeLabel>
+          {steps.map((label) => (
+            <Step key={label}>
+              <StepLabel>{label}</StepLabel>
+            </Step>
+          ))}
+        </Stepper>
       </Row>
     </Container>
   );
 };
-
-const styles = StyleSheet.create({
-  stepper: {
-    maxWidth: "60%",
-  },
-});
 
 export default StageTracker;

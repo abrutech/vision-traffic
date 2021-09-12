@@ -57,7 +57,7 @@ const RunningSection = ({ setStage }) => {
 
   return (
     <React.Fragment>
-      <StageTracker currentStage={3} />
+      <StageTracker currentStage={2} />
       <Row className="mx-2 px-2 mt-3">
         <h3>Tracking Section</h3>
         <Col>

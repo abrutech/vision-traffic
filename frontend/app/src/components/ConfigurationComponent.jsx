@@ -78,7 +78,7 @@ const ConfigurationComponent = ({ setStage }) => {
 
   return (
     <React.Fragment>
-      <StageTracker currentStage={2} />
+      <StageTracker currentStage={1} />
       <Card className="mt-3 mx-4">
         <Card.Header>
           <Row>
