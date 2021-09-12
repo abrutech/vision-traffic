@@ -4,7 +4,7 @@ import {
   getThumbnails,
   getValidStreamNames,
 } from "../services/apiCalls";
-import { Button, Col, Row, Tab, Tabs } from "react-bootstrap";
+import { Button, Card, Col, Row, Tab, Tabs } from "react-bootstrap";
 
 import Swal from "sweetalert2";
 
@@ -79,52 +79,59 @@ const ConfigurationComponent = ({ setStage }) => {
   return (
     <React.Fragment>
       <StageTracker currentStage={2} />
-      <Row className="mx-2 px-2 mt-3">
-        <h3>Configuration section</h3>
-        <Col>
-          <Tabs
-            id="controlled-tabs"
-            activeKey={activeStream}
-            className="mb-3"
-            onSelect={(k) => setActiveStream(k)}
-          >
-            {streamNames.map((streamName) => (
-              <Tab
-                key={streamName}
-                eventKey={streamName}
-                title={streamName.replace(/\.[^/.]+$/, "")}
-              />
-            ))}
-          </Tabs>
+      <Card className="mt-3 mx-4">
+        <Card.Header>
+          <Row>
+            <Col sm={10}>
+              <Tabs
+                id="controlled-tabs"
+                activeKey={activeStream}
+                onSelect={(k) => setActiveStream(k)}
+              >
+                {streamNames.map((streamName) => (
+                  <Tab
+                    key={streamName}
+                    eventKey={streamName}
+                    title={streamName.replace(/\.[^/.]+$/, "")}
+                  />
+                ))}
+              </Tabs>
+            </Col>
+            <Col sm={2} className="d-flex justify-content-end">
+              <Button
+                disabled={!submitReady}
+                className={classNames(css(styles.button), "w-100")}
+                variant="success"
+                size="sm"
+                onClick={() => {
+                  handleSubmit(sid, streams).then(
+                    (result) => result === "OK" && setStage(FLOW_STAGES.RUNNING)
+                  );
+                }}
+              >
+                Submit
+              </Button>
+            </Col>
+          </Row>
+        </Card.Header>
+        <Card.Body>
           <StreamConfigurationView
             stream={streams[activeStream]}
             setStream={(stream) =>
               setStreams({ ...streams, [activeStream]: stream })
             }
           />
-        </Col>
-      </Row>
-      <Row className="justify-content-end">
-        <Button
-          disabled={!submitReady}
-          className={classNames(css(styles.button), "my-2 mx-5")}
-          variant="success"
-          onClick={() => {
-            handleSubmit(sid, streams).then(
-              (result) => result === "OK" && setStage(FLOW_STAGES.RUNNING)
-            );
-          }}
-        >
-          Submit
-        </Button>
-      </Row>
+        </Card.Body>
+      </Card>
     </React.Fragment>
   );
 };
 
 const styles = StyleSheet.create({
   button: {
-    width: 300,
+    maxWidth: 300,
+    backgroundColor: "#33A64C",
+    border: 0,
   },
 });
 
