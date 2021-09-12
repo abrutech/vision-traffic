@@ -11,6 +11,7 @@ RUN yum install mesa-libGL -y
 COPY app.py ./
 COPY yolov5.py ./
 COPY bbox_utils.py ./
+COPY ../../config.yaml ./
 
 # Set the CMD to your handler
 CMD ["app.infer"]
