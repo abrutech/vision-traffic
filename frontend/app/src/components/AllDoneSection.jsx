@@ -23,7 +23,7 @@ const AllDoneSection = () => {
 
   return (
     <React.Fragment>
-      <StageTracker currentStage={5} />
+      <StageTracker currentStage={4} />
       <Container className="pt-5">
         <h4 className="pb-3">
           We are done processing the video feeds for SID:{" "}

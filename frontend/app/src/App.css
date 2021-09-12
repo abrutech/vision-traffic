@@ -36,3 +36,9 @@
     transform: rotate(360deg);
   }
 }
+
+#stepper div div div div {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+}
