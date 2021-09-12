@@ -11,11 +11,10 @@ def infer(event, context):
     binary_output = cnn.predict_server(binary_input)
     return binary_output
 
-if __name__ == '__main__':
-    ''' 
-    Warmup (Load config.yaml, download model, setup) 
-    '''
-    global cnn
-    config_dict = yaml.safe_load(open('config.yaml','r'))
-    config = namedtuple('Config', config_dict.keys())(**config_dict)
-    cnn = CNN(config=config)
+''' 
+Warmup (Load config.yaml, download model, setup) 
+'''
+global cnn
+config_dict = yaml.safe_load(open('config.yaml','r'))
+config = namedtuple('Config', config_dict.keys())(**config_dict)
+cnn = CNN(config=config)
