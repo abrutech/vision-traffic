@@ -1,8 +1,10 @@
 import React from "react";
 
-import { Button, Card, Form, Row, Spinner } from "react-bootstrap";
+import { Button, Card, Col, Row, Spinner } from "react-bootstrap";
+import Checkbox from "@material-ui/core/Checkbox";
 import classNames from "classnames";
 import { css, StyleSheet } from "aphrodite";
+import FormControlLabel from "@material-ui/core/FormControlLabel";
 
 function changeAll(obj, value) {
   const newObj = { ...obj };
@@ -22,24 +24,35 @@ const CheckBoxGroup = ({
       <Spinner animation="border" />
     </Row>
   ) : (
-    Object.entries(activeVehicleClasses).map(([vehicleClass, isActive]) => (
-      <Form.Group key={vehicleClass} controlId={vehicleClass}>
-        <Form.Check
-          type="checkbox"
-          checked={isActive}
-          disabled={disableAll}
-          onChange={(e) => {
-            const { checked } = e.target;
-            const newClasses = {
-              ...activeVehicleClasses,
-              [vehicleClass]: checked,
-            };
-            onChange(newClasses);
-          }}
-          label={vehicleClass}
-        />
-      </Form.Group>
-    ))
+    <Row>
+      {Object.entries(activeVehicleClasses).map(([vehicleClass, isActive]) => (
+        <Col
+          key={vehicleClass}
+          sm={6}
+          className="d-flex justify-content-center"
+        >
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={isActive}
+                disabled={disableAll}
+                onChange={(e) => {
+                  const { checked } = e.target;
+                  const newClasses = {
+                    ...activeVehicleClasses,
+                    [vehicleClass]: checked,
+                  };
+                  onChange(newClasses);
+                }}
+                name={vehicleClass}
+                color="primary"
+              />
+            }
+            label={vehicleClass}
+          />
+        </Col>
+      ))}
+    </Row>
   );
 
   return (
