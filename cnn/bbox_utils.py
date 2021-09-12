@@ -1,7 +1,5 @@
 import numpy as np
-import cv2
 import torch
-import time
 import torchvision
 
 class BoundBox:
@@ -53,6 +51,7 @@ class BoundBox:
         return float(intersect) / union
 
 def draw_boxes(image, boxes, labels):
+    import cv2
     wh = np.array([image.shape[1],image.shape[0]])
     # print('boxes = ', boxes)
     for box in boxes:
@@ -95,7 +94,6 @@ def non_max_suppression(prediction, conf_thres=0.25, iou_thres=0.45, classes=Non
     redundant = True  # require redundant detections
     multi_label &= nc > 1  # multiple labels per box (adds 0.5ms/img)
 
-    t = time.time()
     output = [torch.empty((0, 5+nc), device=prediction.device)] * prediction.shape[0]
     for xi, x in enumerate(prediction):  # image index, image inference
         # Apply constraints
@@ -141,11 +139,6 @@ def non_max_suppression(prediction, conf_thres=0.25, iou_thres=0.45, classes=Non
         c = x[:, 5:6] * (0 if agnostic else max_wh)  # classes
         boxes, scores = x[:, :4] + c, x[:, 4]  # boxes (offset by class), scores
         i = torchvision.ops.nms(boxes, scores, iou_thres)  # NMS
-
-
         output += [x[i]]
-        if (time.time() - t) > time_limit:
-            print(f'WARNING: NMS time limit {time_limit}s exceeded')
-            break  # time limit exceeded
 
     return torch.cat(output)
