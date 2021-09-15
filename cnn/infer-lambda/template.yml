@@ -26,4 +26,4 @@ Resources:
 Outputs:
   InferenceApi:
     Description: "API Gateway endpoint URL for Prod stage for inference function"
-    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/inference"
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/infer"
