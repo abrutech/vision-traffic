@@ -10,14 +10,13 @@ import torch
 import yaml
 import matplotlib.pyplot as plt
 
-IP_PORT = '127.0.0.1:5000'
+IP_PORT = '18sw4k3a8k.execute-api.us-east-1.amazonaws.com'
 
-input_path = 'cnn/test_data/input/*'
-output_dir = 'cnn/test_data/output/'
+input_path = 'test_data/input/*'
+output_dir = 'test_data/output/'
 
 config_dict = yaml.safe_load(open('config.yaml','r'))
 config = namedtuple('Config', config_dict.keys())(**config_dict)
-
 
 for image_path in glob(input_path):
 
@@ -29,7 +28,7 @@ for image_path in glob(input_path):
     
     '''Request'''
     binary_out = requests.post(
-        url=f'http://{IP_PORT}/infer', 
+        url=f'https://{IP_PORT}/inference', 
         data=image_cnn.tobytes(), 
         headers={'Content-Type': 'application/octet-stream'}
         )
