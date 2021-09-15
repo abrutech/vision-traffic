@@ -3,6 +3,7 @@ import json
 from yolov5 import CNN
 import yaml
 from collections import namedtuple
+import base64
 
 app = flask.Flask(__name__)
 
@@ -17,9 +18,14 @@ def infer():
             - binary data
     '''
     global cnn
-    binary_input = flask.request.get_data()
-    binary_output = cnn.predict_server(binary_input)
-    return binary_output
+    json_input = json.loads(flask.request.data)
+    img_enc = json_input['image']
+    img_bin = base64.b64decode(img_enc)
+
+    out_bin = cnn.predict_server(img_bin)
+
+    out_str = base64.b64encode(out_bin).decode()
+    return {'out': out_str}
 
 if __name__ == '__main__':
     ''' 

@@ -9,6 +9,7 @@ import numpy as np
 import torch
 import yaml
 import matplotlib.pyplot as plt
+import base64
 
 IP_PORT = '18sw4k3a8k.execute-api.us-east-1.amazonaws.com'
 
@@ -23,21 +24,23 @@ for image_path in glob(input_path):
     image = cv2.imread(image_path)
     image = cv2.resize(image,(config.CNN_W_IN,config.CNN_H_IN))
     image_cnn = cv2.cvtColor(image,cv2.COLOR_BGR2RGB)
+    im_bytes = image_cnn.tobytes()
+    img_str = base64.b64encode(im_bytes).decode()
+    req = {'image': img_str}
 
     time_start = time()
-    
-    '''Request'''
-    binary_out = requests.post(
-        url=f'https://{IP_PORT}/inference', 
-        data=image_cnn.tobytes(), 
-        headers={'Content-Type': 'application/octet-stream'}
-        )
+
+    resp = requests.post(
+        url=f'http://{IP_PORT}/infer', 
+        json=req)
 
     time_prediction = time()-time_start
     print(f'time for request: {time_prediction*1000:.0f} ms\n')
     
     '''Decode'''
-    pred = np.frombuffer(binary_out.content, dtype=np.float32).reshape((-1,len(config.LABELS)+5))
+    out_enc = resp.json()['out']
+    out_bin = base64.b64decode(out_enc)
+    pred = np.frombuffer(out_bin, dtype=np.float32).reshape((-1,len(config.LABELS)+5))
     bboxes = [BoundBox(torch.from_numpy(arr)) for arr in pred]
 
     ''' Show and save'''
