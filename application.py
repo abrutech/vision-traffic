@@ -92,12 +92,18 @@ def validate(lock: bool = False, check_sid: bool = False):
         @wraps(func)
         async def wrap_f(*args, **kwargs):
 
-            log_txt = 'Without lock: ' + func.__name__ + str(Session.sessions_d.keys())
+            log_txt = '------------------------Callback:' + func.__name__
+            logging.critical(log_txt)
+            log_txt = 'Process id: ' + str(os.getpid())
+            logging.critical(log_txt)
+
+            log_txt = 'Without lock: ' + str(Session.sessions_d.keys())
 
             logging.critical(log_txt)
             with Session.lock:
-                log_txt = 'With lock: ' + func.__name__ + str(Session.sessions_d.keys())
+                log_txt = 'With lock: ' + str(Session.sessions_d.keys())
                 logging.critical(log_txt)
+            
 
             try:
                 '''
