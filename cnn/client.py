@@ -11,7 +11,10 @@ import yaml
 import matplotlib.pyplot as plt
 import base64
 
-IP_PORT = '127.0.0.1:5000'
+# ENDPOINT = 'http://127.0.0.1:5000/infer'
+
+IP_LAMBDA = '18sw4k3a8k.execute-api.us-east-1.amazonaws.com'
+ENDPOINT = f'https://{IP_LAMBDA}/inference'
 
 input_path = 'cnn/test_data/input/*'
 output_dir = 'cnn/test_data/output/'
@@ -31,9 +34,7 @@ for image_path in glob(input_path):
 
     time_start = time()
 
-    resp = requests.post(
-        url=f'http://{IP_PORT}/infer', 
-        json=req)
+    resp = requests.post(url=ENDPOINT, json=req)
 
     time_prediction = time()-time_start
     print(f'time for request: {time_prediction*1000:.0f} ms\n')
