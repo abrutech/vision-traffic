@@ -5,8 +5,6 @@ import logging,os
 Flask App
 '''
 application = app = Flask(__name__)
-app.config["DEBUG"] = __debug__
-
 
 @app.route("/api/v1/echo1", methods=["POST"])
 def echo1():
@@ -23,4 +21,4 @@ def echo2():
             
     return request.data.decode("UTF-8")
 
-application.run()
+application.run(debug=True)
