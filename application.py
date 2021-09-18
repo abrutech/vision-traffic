@@ -21,4 +21,5 @@ def echo2():
             
     return request.data.decode("UTF-8")
 
-application.run(debug=True)
+if __name__ == "__main__":
+    application.run(debug=True)
