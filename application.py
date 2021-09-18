@@ -4,8 +4,8 @@ import logging,os
 '''
 Flask App
 '''
-app = Flask(__name__)
-application = app.config["DEBUG"] = __debug__
+application = app = Flask(__name__)
+app.config["DEBUG"] = __debug__
 
 
 @app.route("/api/v1/echo1", methods=["POST"])
