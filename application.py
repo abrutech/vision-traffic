@@ -21,4 +21,4 @@ def echo2():
             
     return request.data.decode("UTF-8")
 
-application.run(debug=True)
+application.run(debug=True, port=3000)
