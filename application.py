@@ -22,3 +22,5 @@ def echo2():
     logging.critical(log_txt)
             
     return request.data.decode("UTF-8")
+
+application.run()
