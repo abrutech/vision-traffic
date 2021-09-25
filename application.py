@@ -172,7 +172,7 @@ async def echo():
         image = cv2.resize(image,(config.CNN_W_IN,config.CNN_H_IN))
         image_cnn = cv2.cvtColor(image,cv2.COLOR_BGR2RGB)
         im_bytes = image_cnn.tobytes()
-        img_str = base64.b85encode(im_bytes).decode()
+        img_str = base64.b64encode(im_bytes).decode()
         req = {'image': img_str}
         time_start = time.time()
 
