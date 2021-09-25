@@ -181,6 +181,7 @@ async def echo():
             json=req)
 
         time_prediction = time.time()-time_start
+        total_time += time_prediction
         output += f'time for request: {time_prediction*1000:.0f} ms\n'
 
     output += f'average time for request: {total_time/len(paths) if len(paths) > 0 else 1:.0f} ms\n' 
