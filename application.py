@@ -167,6 +167,8 @@ async def echo():
 
     for image_path in paths:
 
+        time_start = time.time()
+
         image = cv2.imread(image_path)
         print(f'read time: {(time.time()-time_start)*1000:.0f} ms\n')
         image = cv2.resize(image,(config.CNN_W_IN,config.CNN_H_IN))
@@ -178,8 +180,6 @@ async def echo():
         img_str = base64.b64encode(im_bytes).decode()
         print(f'stringify time: {(time.time()-time_start)*1000:.0f} ms\n')
         req = {'image': img_str}
-
-        time_start = time.time()
 
         resp = requests.post(
             url=f'https://{IP_PORT}/inference', 
