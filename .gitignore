@@ -30,4 +30,4 @@ cnn/cache**
 # serverless stacks
 cnn/.serverless/cloudformation-template-update-stack.json
 cnn/.serverless/serverless-state.json
-
+cnn/infer-lambda/.aws-sam/**
