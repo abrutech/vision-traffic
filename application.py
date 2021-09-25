@@ -170,15 +170,15 @@ async def echo():
         time_start = time.time()
 
         image = cv2.imread(image_path)
-        print(f'read time: {(time.time()-time_start)*1000:.0f} ms\n')
+        logging.info(f'read time: {(time.time()-time_start)*1000:.0f} ms\n')
         image = cv2.resize(image,(config.CNN_W_IN,config.CNN_H_IN))
-        print(f'resize time: {(time.time()-time_start)*1000:.0f} ms\n')
+        logging.info(f'resize time: {(time.time()-time_start)*1000:.0f} ms\n')
         image_cnn = cv2.cvtColor(image,cv2.COLOR_BGR2RGB)
-        print(f'color time: {(time.time()-time_start)*1000:.0f} ms\n')
+        logging.info(f'color time: {(time.time()-time_start)*1000:.0f} ms\n')
         im_bytes = image_cnn.tobytes()
-        print(f'encode time: {(time.time()-time_start)*1000:.0f} ms\n')
+        logging.info(f'encode time: {(time.time()-time_start)*1000:.0f} ms\n')
         img_str = base64.b64encode(im_bytes).decode()
-        print(f'stringify time: {(time.time()-time_start)*1000:.0f} ms\n')
+        logging.info(f'stringify time: {(time.time()-time_start)*1000:.0f} ms\n')
         req = {'image': img_str}
 
         resp = requests.post(
