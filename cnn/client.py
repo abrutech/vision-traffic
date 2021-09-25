@@ -2,13 +2,8 @@ import requests
 from glob import glob
 import cv2
 from collections import namedtuple
-from bbox_utils import draw_boxes, BoundBox
-import os
 from time import time
-import numpy as np
-import torch
 import yaml
-import matplotlib.pyplot as plt
 import base64
 
 IP_PORT = '18sw4k3a8k.execute-api.us-east-1.amazonaws.com'
@@ -31,27 +26,8 @@ for image_path in glob(input_path):
     time_start = time()
 
     resp = requests.post(
-        url=f'http://{IP_PORT}/infer', 
+        url=f'https://{IP_PORT}/inference', 
         json=req)
 
     time_prediction = time()-time_start
     print(f'time for request: {time_prediction*1000:.0f} ms\n')
-    
-    '''Decode'''
-    out_enc = resp.json()['out']
-    out_bin = base64.b64decode(out_enc)
-    pred = np.frombuffer(out_bin, dtype=np.float32).reshape((-1,len(config.LABELS)+5))
-    bboxes = [BoundBox(torch.from_numpy(arr)) for arr in pred]
-
-    ''' Show and save'''
-    image = draw_boxes(image, bboxes, labels=config.LABELS)
-
-    plt.imshow(image[:,:,::-1])
-    plt.show()
-
-    base_name = os.path.splitext(os.path.basename(image_path))[0]
-    out_path = output_dir + base_name + "_det.png"
-    cv2.imwrite(out_path, image)
-
-    print('in_path: ', image_path)
-    print('out_path: ', out_path)

@@ -23,6 +23,11 @@ from algorithm.streamers import get_stream_info
 from algorithm.stream import Stream, Stream_Config
 # logging.basicConfig(filename='/var/log/web.stdout.log', level=logging.DEBUG)
 
+from glob import glob
+import cv2
+import requests
+import base64
+
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2020"
 __credits__ = ["Abarajithan G"]
@@ -144,6 +149,43 @@ def validate(lock: bool = False, check_sid: bool = False):
 async def echo(request: Request):
     body = await request.body()
     return Response(body)
+
+@app.post("/api/v1/lambda_time/")
+@validate()
+async def echo():
+    IP_PORT = '18sw4k3a8k.execute-api.us-east-1.amazonaws.com'
+
+    input_path = 'test_data/input/*'
+    output_dir = 'test_data/output/'
+
+    config_dict = yaml.safe_load(open('config.yaml','r'))
+    config = namedtuple('Config', config_dict.keys())(**config_dict)
+
+    output = ''
+    total_time = 0
+    paths = glob(input_path)
+
+    for image_path in paths:
+
+        image = cv2.imread(image_path)
+        image = cv2.resize(image,(config.CNN_W_IN,config.CNN_H_IN))
+        image_cnn = cv2.cvtColor(image,cv2.COLOR_BGR2RGB)
+        im_bytes = image_cnn.tobytes()
+        img_str = base64.b64encode(im_bytes).decode()
+        req = {'image': img_str}
+
+        time_start = time()
+
+        resp = requests.post(
+            url=f'https://{IP_PORT}/inference', 
+            json=req)
+
+        time_prediction = time()-time_start
+        output += f'time for request: {time_prediction*1000:.0f} ms\n'
+
+    output += f'average time for request: {total_time/len(paths):.0f} ms\n' 
+
+    return output
 
 @app.post("/")
 @validate()
