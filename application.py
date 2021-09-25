@@ -164,6 +164,7 @@ async def echo():
     output = ''
     total_time = 0
     paths = glob(input_path)
+    post_session = requests.session()
 
     for image_path in paths:
 
@@ -175,7 +176,7 @@ async def echo():
         req = {'image': img_str}
         time_start = time.time()
 
-        resp = requests.post(
+        resp = post_session.post(
             url=f'https://{IP_PORT}/inference', 
             json=req)
 
