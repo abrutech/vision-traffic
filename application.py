@@ -1,8 +1,7 @@
 import os
 import shutil
 import logging
-# import time
-from time import time
+import time
 import json
 import threading
 import yaml
@@ -175,13 +174,13 @@ async def echo():
         img_str = base64.b64encode(im_bytes).decode()
         req = {'image': img_str}
 
-        time_start = time()
+        time_start = time.time()
 
         resp = requests.post(
             url=f'https://{IP_PORT}/inference', 
             json=req)
 
-        time_prediction = time()-time_start
+        time_prediction = time.time()-time_start
         output += f'time for request: {time_prediction*1000:.0f} ms\n'
 
     output += f'average time for request: {total_time/len(paths) if len(paths) > 0 else 1:.0f} ms\n' 
