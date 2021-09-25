@@ -155,8 +155,8 @@ async def echo(request: Request):
 async def echo():
     IP_PORT = '18sw4k3a8k.execute-api.us-east-1.amazonaws.com'
 
-    input_path = 'test_data/input/*'
-    output_dir = 'test_data/output/'
+    input_path = 'cnn/test_data/input/*'
+    output_dir = 'cnn/test_data/output/'
 
     config_dict = yaml.safe_load(open('config.yaml','r'))
     config = namedtuple('Config', config_dict.keys())(**config_dict)
@@ -183,7 +183,7 @@ async def echo():
         time_prediction = time()-time_start
         output += f'time for request: {time_prediction*1000:.0f} ms\n'
 
-    output += f'average time for request: {total_time/len(paths):.0f} ms\n' 
+    output += f'average time for request: {total_time/len(paths) if len(paths) > 0 else 1:.0f} ms\n' 
 
     return output
 
