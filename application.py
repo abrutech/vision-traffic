@@ -173,7 +173,6 @@ async def echo():
         im_bytes = image_cnn.tobytes()
         img_str = base64.b64encode(im_bytes).decode()
         req = {'image': img_str}
-
         time_start = time.time()
 
         resp = requests.post(
@@ -184,7 +183,7 @@ async def echo():
         total_time += time_prediction
         output += f'time for request: {time_prediction*1000:.0f} ms\n'
 
-    output += f'average time for request: {total_time/len(paths) if len(paths) > 0 else 1:.0f} ms\n' 
+    output += f'average time for request: {total_time/(len(paths) if len(paths) > 0 else 1):.0f} ms\n' 
 
     return output
 
