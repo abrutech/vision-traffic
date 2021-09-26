@@ -6,10 +6,7 @@ phases:
       python: 3.7
     commands:
       - pip3 install -r requirements.txt
-      - cd cnn
-      - npm install
-      - npm install -g serverless
-      - serverless config credentials --provider aws --key AKIASJAAQWS2IKUVWPGV --secret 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 --profile abrutech
-  build:
-    commands:
-      - serverless deploy --stage cicd | tee deploy.out
+
+artifacts:
+  files:
+    - '**/*'
