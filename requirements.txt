@@ -18,6 +18,7 @@ requests==2.26.0
 tqdm==4.61.2
 uvicorn==0.15.0
 uvloop==0.16.0
+watchtower==1.0.6
 websocket-client==0.59.0
 websockets==9.1
 wsproto==1.0.0

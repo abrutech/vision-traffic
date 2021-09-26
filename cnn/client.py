@@ -2,27 +2,21 @@ import requests
 from glob import glob
 import cv2
 from collections import namedtuple
-from bbox_utils import draw_boxes, BoundBox
-import os
 from time import time
 import numpy as np
 import yaml
-import matplotlib.pyplot as plt
 import base64
 from collections import namedtuple
 config_dict = yaml.safe_load(open('config.yaml','r'))
 config = namedtuple('Config', config_dict.keys())(**config_dict)
 
-# IP_LAMBDA = '18sw4k3a8k.execute-api.us-east-1.amazonaws.com'
-# ENDPOINT = f'https://{IP_LAMBDA}/inference'
 ENDPOINT = config.LAMBDA_ENDPOINT
 
-input_path = 'cnn/test_data/input/*'
-output_dir = 'cnn/test_data/output/'
+input_path = 'test_data/input/*'
+output_dir = 'test_data/output/'
 
 config_dict = yaml.safe_load(open('config.yaml','r'))
 config = namedtuple('Config', config_dict.keys())(**config_dict)
-
 
 for image_path in glob(input_path):
 
@@ -34,7 +28,7 @@ for image_path in glob(input_path):
     req = {'image': img_str}
 
     time_start = time()
-
+    
     resp = requests.post(url=ENDPOINT, json=req)
 
     time_prediction = time()-time_start
