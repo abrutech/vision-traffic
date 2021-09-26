@@ -91,20 +91,6 @@ def validate(lock: bool = False, check_sid: bool = False):
     def decorate_f(func):
         @wraps(func)
         async def wrap_f(*args, **kwargs):
-
-            log_txt = '------------------------Callback:' + func.__name__
-            logging.critical(log_txt)
-            log_txt = 'Process id: ' + str(os.getpid())
-            logging.critical(log_txt)
-
-            log_txt = 'Without lock: ' + str(Session.sessions_d.keys())
-
-            logging.critical(log_txt)
-            with Session.lock:
-                log_txt = 'With lock: ' + str(Session.sessions_d.keys())
-                logging.critical(log_txt)
-            
-
             try:
                 '''
                 Validate sid
@@ -206,7 +192,7 @@ async def new_session(request: Request):
             raise CustomException("invalid_email")
 
         session = Session(user_email=email, is_server=is_server, config=config)
-        logging.info(f"\n\nNew session started with sid: {session.sid}\n\n")
+        logging.critical(f"\n\nNew session started with sid: {session.sid}\n\n")
         return Response("OK")
 
 

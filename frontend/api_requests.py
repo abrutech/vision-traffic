@@ -11,6 +11,7 @@ Config = namedtuple('Config', config_dict.keys())
 config = Config(**config_dict)
 
 # PUBLIC_IP_PORT = "vision-traffic.eba-buvmbpxn.us-east-1.elasticbeanstalk.com" # config.EC2_IP_DEV
+# PUBLIC_IP_PORT = "vision-traffic.eba-gwvr3p8m.us-east-1.elasticbeanstalk.com"
 PUBLIC_IP_PORT = "127.0.0.1:8000"
 FILE_NAME = 'side_tiny.mp4'
 JSON_PATH = "./data/side_tiny.json"

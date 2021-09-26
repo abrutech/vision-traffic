@@ -8,6 +8,7 @@ AWS_REGION: "ap-northeast-1"
 S3_BUCKET_NAME: "abrutechtest"
 EC2_IP_DEV: "18.181.208.121"
 EC2_IP_PROD: "18.181.208.121"
+LAMBDA_ENDPOINT: http://127.0.0.1:5000/infer
 USER_UPLOAD_PATH_S3: "uploads/"
 USER_UPLOAD_PATH_LOCAL: "data/video_input/user/"
 

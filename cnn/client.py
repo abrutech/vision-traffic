@@ -6,15 +6,16 @@ from bbox_utils import draw_boxes, BoundBox
 import os
 from time import time
 import numpy as np
-import torch
 import yaml
 import matplotlib.pyplot as plt
 import base64
+from collections import namedtuple
+config_dict = yaml.safe_load(open('config.yaml','r'))
+config = namedtuple('Config', config_dict.keys())(**config_dict)
 
-# ENDPOINT = 'http://127.0.0.1:5000/infer'
-
-IP_LAMBDA = '18sw4k3a8k.execute-api.us-east-1.amazonaws.com'
-ENDPOINT = f'https://{IP_LAMBDA}/inference'
+# IP_LAMBDA = '18sw4k3a8k.execute-api.us-east-1.amazonaws.com'
+# ENDPOINT = f'https://{IP_LAMBDA}/inference'
+ENDPOINT = config.LAMBDA_ENDPOINT
 
 input_path = 'cnn/test_data/input/*'
 output_dir = 'cnn/test_data/output/'
@@ -40,10 +41,11 @@ for image_path in glob(input_path):
     print(f'time for request: {time_prediction*1000:.0f} ms\n')
     
     '''Decode'''
+    print(resp.json().keys())
     out_enc = resp.json()['out']
     out_bin = base64.b64decode(out_enc)
     pred = np.frombuffer(out_bin, dtype=np.float32).reshape((-1,len(config.LABELS)+5))
-    bboxes = [BoundBox(torch.from_numpy(arr)) for arr in pred]
+    bboxes = [BoundBox(arr) for arr in pred]
 
     ''' Show and save'''
     image = draw_boxes(image, bboxes, labels=config.LABELS)
