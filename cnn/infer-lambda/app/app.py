@@ -8,7 +8,7 @@ from time import time
 
 def infer(event, context):
 
-    time_start = time()
+    # time_start = time()
     global cnn
     json_input = json.loads(event["body"])
     img_enc = json_input['image']
