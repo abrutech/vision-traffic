@@ -66,9 +66,6 @@ const ConfigurationComponent = ({ setStage }) => {
       Swal.close();
     })();
   }, [sid]);
-  // console.log("streamNames", streamNames);
-  // console.log("streams", streams);
-  // console.log("activeStream", activeStream);
 
   if (loading) return null;
 
@@ -79,7 +76,7 @@ const ConfigurationComponent = ({ setStage }) => {
   return (
     <React.Fragment>
       <StageTracker currentStage={1} />
-      <Card className="mt-3 mx-4">
+      <Card className="my-3 mx-4">
         <Card.Header>
           <Row>
             <Col sm={10}>
