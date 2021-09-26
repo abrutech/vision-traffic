@@ -3,7 +3,6 @@ import React from "react";
 import AddIcon from "@material-ui/icons/Add";
 import Button from "@material-ui/core/Button";
 import { Card, Col, Row, Spinner } from "react-bootstrap";
-import { css, StyleSheet } from "aphrodite";
 import DeleteIcon from "@material-ui/icons/Delete";
 import FormControl from "@material-ui/core/FormControl";
 import FormHelperText from "@material-ui/core/FormHelperText";
@@ -12,8 +11,8 @@ import Input from "@material-ui/core/Input";
 import Slider from "@material-ui/core/Slider";
 
 import CheckBoxGroup from "./CheckBoxGroup";
-import ControlFlowComponent from "./ControlFlowComponent";
 import { Counter } from "./../tools/Counter";
+import CounterConfigurationPanel from "./CounterConfigurationPanel";
 import DrawArea from "./DrawArea";
 import SelectCounterComponent from "./SelectCounterComponent";
 import { THUMBNAILS_BASE_URL } from "../services/apiCalls";
@@ -99,17 +98,12 @@ const StreamConfigurationView = ({
                   setStream({ ...stream, selectedCounter: counter })
                 }
               />
-              <hr />
-              <ControlFlowComponent
+              <CounterConfigurationPanel
                 selectedCounter={selectedCounter}
+                counters={counters}
                 reRender={(counters) =>
                   setStream({ ...stream, counters: [...counters] })
                 }
-                counters={counters}
-                onDeleteCounter={(counter) => {
-                  const newCounters = DeleteCounter(counter, counters);
-                  setStream({ ...stream, ...newCounters });
-                }}
                 handleLabelChange={(counter, newLabel) => {
                   counter.label = newLabel;
                   setStream({ ...stream });
@@ -194,7 +188,7 @@ const StreamConfigurationView = ({
                     </FormHelperText>
                   </Col>
                   <Col className="d-flex justify-content-cener">
-                    <FormControl className={css(styles.interval)}>
+                    <FormControl>
                       <Input
                         id="interval"
                         value={intervalMins}
@@ -244,11 +238,5 @@ const StreamConfigurationView = ({
     </div>
   );
 };
-
-const styles = StyleSheet.create({
-  interval: {
-    // maxWidth: 120,
-  },
-});
 
 export default StreamConfigurationView;
