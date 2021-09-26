@@ -7,13 +7,16 @@ import numpy as np
 import yaml
 import base64
 from collections import namedtuple
+from bbox_utils import BoundBox, draw_boxes
+from matplotlib import pyplot as plt
+
 config_dict = yaml.safe_load(open('config.yaml','r'))
 config = namedtuple('Config', config_dict.keys())(**config_dict)
 
 ENDPOINT = config.LAMBDA_ENDPOINT
 
-input_path = 'test_data/input/*'
-output_dir = 'test_data/output/'
+input_path = 'cnn/test_data/input/*'
+output_dir = 'cnn/test_data/output/'
 
 config_dict = yaml.safe_load(open('config.yaml','r'))
 config = namedtuple('Config', config_dict.keys())(**config_dict)
@@ -35,8 +38,12 @@ for image_path in glob(input_path):
     print(f'time for request: {time_prediction*1000:.0f} ms\n')
     
     '''Decode'''
-    print(resp.json().keys())
-    out_enc = resp.json()['out']
+    try:
+        out_enc = resp.json()['out']
+    except KeyError:
+        print(resp.json())
+        exit()
+
     out_bin = base64.b64decode(out_enc)
     pred = np.frombuffer(out_bin, dtype=np.float32).reshape((-1,len(config.LABELS)+5))
     bboxes = [BoundBox(arr) for arr in pred]

@@ -11,11 +11,12 @@ RUN yum install mesa-libGL -y
 COPY app.py ./
 COPY yolov5.py ./
 COPY bbox_utils.py ./
+COPY cnn_utils.py ./
 COPY config.yaml ./
 
 # Download weights
 RUN mkdir cnn
-RUN gdown https://drive.google.com/uc?id=18rvPhT_WqcWiG7zc2bUkkHJff-ScXwEr -O ./cnn/yolov5s_scripted_cpu.pt
+RUN gdown https://drive.google.com/uc?id=1BNF_M8BJAJtSm1aiVBkMnoPYutcueCjV -O ./cnn/yolov5s_scripted_cpu.pt
 
 # Set the CMD to your handler
 CMD ["app.infer"]
