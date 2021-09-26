@@ -1,6 +1,6 @@
 # Server locations
-LAMBDA_ENDPOINT: http://127.0.0.1:5000/infer
-PUBLIC_IP_PORT: http://127.0.0.1:8000
+LAMBDA_ENDPOINT: https://18sw4k3a8k.execute-api.us-east-1.amazonaws.com/inference
+PUBLIC_IP_PORT: http://vision-traffic.eba-gwvr3p8m.us-east-1.elasticbeanstalk.com
 
 DEV_EMAIL: 'abrutech.drive.2@gmail.com' # used to RECEIVE emails when testing. should be an authorized one
 
