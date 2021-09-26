@@ -1,8 +1,14 @@
 import React from "react";
 
-import { Button, Card, Col, Row, Spinner } from "react-bootstrap";
+import AddIcon from "@material-ui/icons/Add";
+import Button from "@material-ui/core/Button";
+import { Card, Col, Row, Spinner } from "react-bootstrap";
 import { css, StyleSheet } from "aphrodite";
+import DeleteIcon from "@material-ui/icons/Delete";
+import FormControl from "@material-ui/core/FormControl";
+import FormHelperText from "@material-ui/core/FormHelperText";
 import InputAdornment from "@material-ui/core/InputAdornment";
+import Input from "@material-ui/core/Input";
 import Slider from "@material-ui/core/Slider";
 
 import CheckBoxGroup from "./CheckBoxGroup";
@@ -11,9 +17,6 @@ import { Counter } from "./../tools/Counter";
 import DrawArea from "./DrawArea";
 import SelectCounterComponent from "./SelectCounterComponent";
 import { THUMBNAILS_BASE_URL } from "../services/apiCalls";
-import FormControl from "@material-ui/core/FormControl";
-import FormHelperText from "@material-ui/core/FormHelperText";
-import Input from "@material-ui/core/Input";
 
 function CreateNewCounter(counterName) {
   if (!counterName) return;
@@ -22,7 +25,9 @@ function CreateNewCounter(counterName) {
 function DeleteCounter(counter, counters) {
   if (!counter) return;
   const newCounters = counters.filter((c) => c !== counter);
-  const selectedCounter = newCounters.length ? newCounters[0] : null;
+  const selectedCounter = newCounters.length
+    ? newCounters[newCounters.length - 1]
+    : null;
   return {
     counters: newCounters,
     selectedCounter,
@@ -60,7 +65,7 @@ const StreamConfigurationView = ({
   const canvasWidth = (window.innerWidth * 3) / 5;
   const canvasHeight = (canvasWidth * 350) / 640;
 
-  const changeDetected = false;
+  // const changeDetected = false;
   return (
     <div>
       <Row>
@@ -69,28 +74,32 @@ const StreamConfigurationView = ({
             <Card.Header className="text-center">
               Counter Configuration
             </Card.Header>
-            <Card.Body className="d-flex flex-column ">
-              <div className="mb-3">
-                <SelectCounterComponent
-                  counters={counters}
-                  selectedCounter={selectedCounter}
-                  handleAddNewCounter={(name) => {
-                    const newCounter = CreateNewCounter(name);
-                    const counters = [...stream.counters, newCounter];
-                    setStream({
-                      ...stream,
-                      counters,
-                      selectedCounter: newCounter,
-                    });
-                  }}
-                  handleChangeSelect={(counter) =>
-                    setStream({ ...stream, selectedCounter: counter })
-                  }
-                />
-                <p className="m-1 text-muted">
-                  Number of Counters : {numberOfCounters}
-                </p>
-              </div>
+            <Card.Body className="d-flex flex-column">
+              <Button
+                variant="contained"
+                color="primary"
+                startIcon={<AddIcon />}
+                onClick={() => {
+                  const name = `Counter ${numberOfCounters + 1}`;
+                  const newCounter = CreateNewCounter(name);
+                  const counters = [...stream.counters, newCounter];
+                  setStream({
+                    ...stream,
+                    counters,
+                    selectedCounter: newCounter,
+                  });
+                }}
+              >
+                Add New Counter
+              </Button>
+              <SelectCounterComponent
+                counters={counters}
+                selectedCounter={selectedCounter}
+                handleChangeSelect={(counter) =>
+                  setStream({ ...stream, selectedCounter: counter })
+                }
+              />
+              <hr />
               <ControlFlowComponent
                 selectedCounter={selectedCounter}
                 reRender={(counters) =>
@@ -108,19 +117,26 @@ const StreamConfigurationView = ({
               />
             </Card.Body>
             <Card.Footer className="d-flex justify-content-around">
-              <Button
+              {/* <Button
                 className="px-1"
                 disabled={!changeDetected}
-                variant="success"
-                size="sm"
+                variant="contained"
+                color="primary"
+                size="small"
               >
                 Save Changes
-              </Button>
+              </Button> */}
               <Button
                 className="px-1"
                 disabled={!selectedCounter}
-                variant="danger"
-                size="sm"
+                onClick={() => {
+                  const newCounters = DeleteCounter(selectedCounter, counters);
+                  setStream({ ...stream, ...newCounters });
+                }}
+                variant="contained"
+                color="secondary"
+                size="small"
+                startIcon={<DeleteIcon />}
               >
                 Delete Counter
               </Button>
