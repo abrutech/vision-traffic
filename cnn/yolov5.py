@@ -4,9 +4,11 @@ import os
 import numpy as np
 
 if __package__ == 'cnn':
-    from cnn.bbox_utils import BoundBox, draw_boxes, non_max_suppression
+    from cnn.bbox_utils import BoundBox, draw_boxes
+    from cnn.cnn_utils import non_max_suppression
 else:
-    from bbox_utils import BoundBox, draw_boxes, non_max_suppression
+    from bbox_utils import BoundBox, draw_boxes
+    from cnn_utils import non_max_suppression
 
 class CNN:
     def __init__(self, config):

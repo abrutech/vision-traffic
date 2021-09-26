@@ -1,5 +1,9 @@
+# Server locations
+LAMBDA_ENDPOINT: https://18sw4k3a8k.execute-api.us-east-1.amazonaws.com/inference
+PUBLIC_IP_PORT: http://vision-traffic.eba-gwvr3p8m.us-east-1.elasticbeanstalk.com
 
 DEV_EMAIL: 'abrutech.drive.2@gmail.com' # used to RECEIVE emails when testing. should be an authorized one
+
 
 # AWS
 AWS_ACCESS_KEY_ID: "AKIASJAAQWS2GQQNXQH6"
@@ -14,6 +18,7 @@ USER_UPLOAD_PATH_LOCAL: "data/video_input/user/"
 # CONFIG VISUAL DEBUGGING
 LOG_DIR_WINDOWS: "data/log/"
 LOG_PATH_WEB: "/var/log/web.stdout.log"
+NUM_BATCHES: 1
 WH_SHOW: [640,384]
 LINE_THICKNESS: 1
 BACK_STREAM_QUALITY: 
@@ -49,9 +54,9 @@ FRAME_STREAM_SAVE_PREFIX: "data/log/tracked_frames/"
 
 # CONFIG DETECTION
 CNN_DEVICE: "cpu"
-CNN_WEIGHTS_CUDA_GDRIVE_ID: "1YLJWz_FneUfuK441E7thyF7fAKpkax9Q"
-CNN_WEIGHTS_CPU_GDRIVE_ID: "18rvPhT_WqcWiG7zc2bUkkHJff-ScXwEr"
-CNN_WEIGHTS_CPU_EIA_GDRIVE_ID: "1x8GkCbrp6YNR7MrlZkYtWfKh8F5wAtw-"
+CNN_WEIGHTS_CUDA_GDRIVE_ID: ""
+CNN_WEIGHTS_CPU_GDRIVE_ID: "1BNF_M8BJAJtSm1aiVBkMnoPYutcueCjV"
+CNN_WEIGHTS_CPU_EIA_GDRIVE_ID: ""
 CNN_WEIGHTS_CUDA_PATH: "./cnn/yolov5s_scripted_half.pt"
 CNN_WEIGHTS_CPU_PATH: "./cnn/yolov5s_scripted_cpu.pt"
 CNN_TEST_INPUT_DIR: "./cnn/test_data/input/"
@@ -62,7 +67,9 @@ CNN_CONF_THRES: 0.2
 CNN_IOU_THRES: 0.4
 CNN_AGNOSTIC_NMS: True
 CNN_STRIDE: 32
-LABELS: ["MCL", "TWL", "CAR", "VAN", "MBU", "LBU", "LGV", "MG1", "MG2", "HG3", "AG3", "AG4", "AG5", "AG6", "FVH", "PER", "BCL", "TRN"]
+LABELS: ["MCL", "TWL", "CAR", "VAN", "MBU", "LBU", "LGV", "MG1", "MG2", "FVH", "PER", "BCL", "TRN", "WHL"]
+LABELS_DESCRIPTION: ['Motorcycle', 'Three-wheeler', 'Car, Jeep, Cab', 'Van', 'Medium / rosa bus', 'Large (layland) bus', 'Crew cab, Large cab, Small lorry', 'Medium lorry, Cantor', 'Large Lorry',
+        'Farm vehicle', 'Person', 'Bicycle', 'Train', 'Wheel']
 
 # CONFIG TRACKING
 TRACKING_FPS_APPROX: 24 # must be a multiple of detection_fps
