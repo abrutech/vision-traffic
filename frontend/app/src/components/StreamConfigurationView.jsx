@@ -1,14 +1,19 @@
 import React from "react";
-import { THUMBNAILS_BASE_URL } from "../services/apiCalls";
-import RangeSlider from "react-bootstrap-range-slider";
-import { Col, Form, Row } from "react-bootstrap";
+
+import { Button, Card, Col, Row, Spinner } from "react-bootstrap";
 import { css, StyleSheet } from "aphrodite";
-import classNames from "classnames";
-import DrawArea from "./DrawArea";
+import InputAdornment from "@material-ui/core/InputAdornment";
+import Slider from "@material-ui/core/Slider";
+
 import CheckBoxGroup from "./CheckBoxGroup";
-import SelectCounterComponent from "./SelectCounterComponent";
-import { Counter } from "./../tools/Counter";
 import ControlFlowComponent from "./ControlFlowComponent";
+import { Counter } from "./../tools/Counter";
+import DrawArea from "./DrawArea";
+import SelectCounterComponent from "./SelectCounterComponent";
+import { THUMBNAILS_BASE_URL } from "../services/apiCalls";
+import FormControl from "@material-ui/core/FormControl";
+import FormHelperText from "@material-ui/core/FormHelperText";
+import Input from "@material-ui/core/Input";
 
 function CreateNewCounter(counterName) {
   if (!counterName) return;
@@ -55,131 +60,160 @@ const StreamConfigurationView = ({
   const canvasWidth = (window.innerWidth * 3) / 5;
   const canvasHeight = (canvasWidth * 350) / 640;
 
+  const changeDetected = false;
   return (
     <div>
       <Row>
-        <Col sm={3} className={classNames("", css(styles.canvasStyles))}>
-          <div className="mt-4 mb-3">
-            <SelectCounterComponent
-              counters={counters}
-              selectedCounter={selectedCounter}
-              handleAddNewCounter={(name) => {
-                const newCounter = CreateNewCounter(name);
-                const counters = [...stream.counters, newCounter];
-                setStream({ ...stream, counters, selectedCounter: newCounter });
-              }}
-              handleChangeSelect={(counter) =>
-                setStream({ ...stream, selectedCounter: counter })
-              }
-            />
-            <p className="m-1 text-muted">
-              Number of Counters : {numberOfCounters}
-            </p>
-          </div>
-          <ControlFlowComponent
-            selectedCounter={selectedCounter}
-            reRender={(counters) =>
-              setStream({ ...stream, counters: [...counters] })
-            }
-            counters={counters}
-            onDeleteCounter={(counter) => {
-              const newCounters = DeleteCounter(counter, counters);
-              setStream({ ...stream, ...newCounters });
-            }}
-            handleLabelChange={(counter, newLabel) => {
-              counter.label = newLabel;
-              setStream({ ...stream });
-            }}
-          />
+        <Col sm={2}>
+          <Card className="h-100">
+            <Card.Header className="text-center">
+              Counter Configuration
+            </Card.Header>
+            <Card.Body className="d-flex flex-column ">
+              <div className="mb-3">
+                <SelectCounterComponent
+                  counters={counters}
+                  selectedCounter={selectedCounter}
+                  handleAddNewCounter={(name) => {
+                    const newCounter = CreateNewCounter(name);
+                    const counters = [...stream.counters, newCounter];
+                    setStream({
+                      ...stream,
+                      counters,
+                      selectedCounter: newCounter,
+                    });
+                  }}
+                  handleChangeSelect={(counter) =>
+                    setStream({ ...stream, selectedCounter: counter })
+                  }
+                />
+                <p className="m-1 text-muted">
+                  Number of Counters : {numberOfCounters}
+                </p>
+              </div>
+              <ControlFlowComponent
+                selectedCounter={selectedCounter}
+                reRender={(counters) =>
+                  setStream({ ...stream, counters: [...counters] })
+                }
+                counters={counters}
+                onDeleteCounter={(counter) => {
+                  const newCounters = DeleteCounter(counter, counters);
+                  setStream({ ...stream, ...newCounters });
+                }}
+                handleLabelChange={(counter, newLabel) => {
+                  counter.label = newLabel;
+                  setStream({ ...stream });
+                }}
+              />
+            </Card.Body>
+            <Card.Footer className="d-flex justify-content-around">
+              <Button
+                className="px-1"
+                disabled={!changeDetected}
+                variant="success"
+                size="sm"
+              >
+                Save Changes
+              </Button>
+              <Button
+                className="px-1"
+                disabled={!selectedCounter}
+                variant="danger"
+                size="sm"
+              >
+                Delete Counter
+              </Button>
+            </Card.Footer>
+          </Card>
         </Col>
-        <Col sm={8}>
+        <Col sm={8} className="px-0">
           {numberOfThumbnails ? (
-            <React.Fragment>
-              <Row>
-                <div className="mb-5">
-                  <RangeSlider
-                    value={selectedThumbnail}
-                    min={1}
-                    max={numberOfThumbnails}
-                    tooltip="on"
-                    tooltipLabel={() =>
-                      `${selectedThumbnail}/${numberOfThumbnails}`
+            <Card className="h-100">
+              <Card.Header className="text-center">Drawing Area</Card.Header>
+              <Card.Body className="d-flex justify-content-center align-items-center">
+                <div id="canvas-div" className="text-center">
+                  <DrawArea
+                    // canvasClassNames="w-100"
+                    canvasRef="canvas"
+                    imageURL={imageURL}
+                    reRender={(counters) =>
+                      setStream({ ...stream, counters: [...counters] })
                     }
-                    onChange={(event) =>
-                      setStream({
-                        ...stream,
-                        selectedThumbnail: event.target.value,
-                      })
-                    }
-                  />
+                    counters={counters}
+                    selectedCounter={selectedCounter}
+                    // drawToolStatus={CANVAS_STAGES.DRAWING}
+                    // width={640 * 1.37}
+                    // height={350 * 1.37}
+                    width={canvasWidth}
+                    height={canvasHeight}
+                    // width={drawAreaWidth}
+                    // height={drawAreaHeight}
+                  ></DrawArea>
                 </div>
-                <Col sm={12} className="">
-                  <div id="canvas-div" className="text-center">
-                    <DrawArea
-                      // canvasClassNames="w-100"
-                      canvasRef="canvas"
-                      imageURL={imageURL}
-                      reRender={(counters) =>
-                        setStream({ ...stream, counters: [...counters] })
-                      }
-                      counters={counters}
-                      selectedCounter={selectedCounter}
-                      // drawToolStatus={CANVAS_STAGES.DRAWING}
-                      // width={640 * 1.37}
-                      // height={350 * 1.37}
-                      width={canvasWidth}
-                      height={canvasHeight}
-                      // width={drawAreaWidth}
-                      // height={drawAreaHeight}
-                    ></DrawArea>
-                  </div>
-                </Col>
-              </Row>
-              <Row>
-                <Form.Group controlId="interval">
-                  <Form.Text>Enter the time interval for stats</Form.Text>
-                  <Form.Control
-                    style={{ maxWidth: 100 }}
-                    type="input"
-                    disabled={!stream}
-                    onChange={(e) =>
-                      setStream({
-                        ...stream,
-                        intervalMins: parseInt(e.target.value) || 0,
-                      })
-                    }
-                    value={intervalMins}
-                    placeholder="Eg: 15"
-                  />
-                  <Form.Text className="text-muted">mins</Form.Text>
-                </Form.Group>
-              </Row>
-              {/* <Row className="mt-2">
-                  <Col sm={10}>
-                    <InfoSection />
-                    </Col>
-                  <Col className="d-flex justify-content-end">
-                    <Button
-                      className="float-right"
-                      variant="success"
-                      disabled={!numberOfCounters}
-                      onClick={() => {
-                        const canvas = document.getElementById("canvas");
-                        const config = getCounterConfig(
-                          "side_tiny",
-                          counters,
-                          canvas
-                        );
-                        console.log([config]);
-                        // sendCounterConfig(temp_sid, [config]);
+              </Card.Body>
+              <Card.Footer>
+                <Row>
+                  <Col className="px-4" sm={8} lg={9} xl={10}>
+                    <Slider
+                      value={selectedThumbnail}
+                      aria-labelledby="discrete-slider"
+                      valueLabelDisplay="auto"
+                      marks
+                      step={1}
+                      min={1}
+                      max={numberOfThumbnails}
+                      valueLabelFormat={(x) => `${x}/${numberOfThumbnails}`}
+                      onChange={(e, newValue) => {
+                        if (newValue !== selectedThumbnail) {
+                          setStream({
+                            ...stream,
+                            selectedThumbnail: newValue,
+                          });
+                        }
                       }}
-                    >
-                      Submit
-                    </Button>
+                    />
+                    <FormHelperText>
+                      Slide to change the background frames
+                    </FormHelperText>
                   </Col>
-                </Row> */}
-            </React.Fragment>
-          ) : null}
+                  <Col className="d-flex justify-content-cener">
+                    <FormControl className={css(styles.interval)}>
+                      <Input
+                        id="interval"
+                        value={intervalMins}
+                        type="number"
+                        disabled={!stream}
+                        onChange={(e) => {
+                          const newValue =
+                            parseInt(e.target.value) > 0
+                              ? parseInt(e.target.value)
+                              : 1;
+                          setStream({
+                            ...stream,
+                            intervalMins: newValue,
+                          });
+                        }}
+                        endAdornment={
+                          <InputAdornment position="end">
+                            minutes
+                          </InputAdornment>
+                        }
+                        aria-describedby="standard-weight-helper-text"
+                      />
+                      <FormHelperText id="standard-weight-helper-text">
+                        Enter the time interval for stats
+                      </FormHelperText>
+                    </FormControl>
+                  </Col>
+                </Row>
+              </Card.Footer>
+            </Card>
+          ) : (
+            <Row className="h-100 justify-content-center align-items-center">
+              <Spinner animation="border" />
+            </Row>
+          )}
         </Col>
         <Col>
           <CheckBoxGroup
@@ -196,9 +230,8 @@ const StreamConfigurationView = ({
 };
 
 const styles = StyleSheet.create({
-  canvasStyles: {
-    borderRadius: 10,
-    border: "3px solid #ababab",
+  interval: {
+    // maxWidth: 120,
   },
 });
 
