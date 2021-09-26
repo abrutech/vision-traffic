@@ -24,8 +24,6 @@ import base64
 import requests
 from cnn.bbox_utils import BoundBox
 
-from cnn.yolov5 import CNN
-
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2019, Final Year Project"
 __credits__ = ["Abarajithan G"]
