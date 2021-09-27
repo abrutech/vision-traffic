@@ -1,13 +1,11 @@
 import axios from "axios";
 
 const isProd = true;
+const LOCAL_BASE = "http://127.0.0.1:8000/api/v1";
+const PROD_BASE = "https://vision-traffic.eba-gwvr3p8m.us-east-1.elasticbeanstalk.com/api/v1";
 
-const PUBLIC_IP = "127.0.0.1";
-const PORT = 8000;
-const PROD_BASE = "vision-traffic.eba-gwvr3p8m.us-east-1.elasticbeanstalk.com";
-const BASE_ENDPOINT_URL = isProd
-  ? `http://${PROD_BASE}/api/v1`
-  : `http://${PUBLIC_IP}:${PORT}/api/v1`;
+
+const BASE_ENDPOINT_URL = isProd ? `${PROD_BASE}` : `${LOCAL_BASE}`
 const ECHO_ENDPOINT = `${BASE_ENDPOINT_URL}/echo`;
 const CLASSES_ENDPOINT = `${BASE_ENDPOINT_URL}/get_classes`;
 const CREATE_SESSION_ENDPOINT = `${BASE_ENDPOINT_URL}/new_session`;
