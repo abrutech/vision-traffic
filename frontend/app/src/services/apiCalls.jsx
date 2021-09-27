@@ -1,11 +1,10 @@
 import axios from "axios";
 
-const isProd = false;
+const isProd = true;
 
 const PUBLIC_IP = "127.0.0.1";
 const PORT = 8000;
-const PROD_BASE =
-  "visiontraffic-env.eba-cxipfejc.us-east-1.elasticbeanstalk.com";
+const PROD_BASE = "vision-traffic.eba-gwvr3p8m.us-east-1.elasticbeanstalk.com";
 const BASE_ENDPOINT_URL = isProd
   ? `http://${PROD_BASE}/api/v1`
   : `http://${PUBLIC_IP}:${PORT}/api/v1`;
