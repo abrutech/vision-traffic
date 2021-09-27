@@ -1,6 +1,9 @@
 import React from "react";
 
-import { Button, Form, Row, Spinner } from "react-bootstrap";
+import Button from "@material-ui/core/Button";
+import { Card, Col, Row, Spinner } from "react-bootstrap";
+import Checkbox from "@material-ui/core/Checkbox";
+import FormControlLabel from "@material-ui/core/FormControlLabel";
 
 function changeAll(obj, value) {
   const newObj = { ...obj };
@@ -13,55 +16,69 @@ const CheckBoxGroup = ({
   disableAll = false,
   onChange = () => {},
 }) => {
-  if (!activeVehicleClasses)
-    return (
-      <Row className="justify-content-center">
-        <Spinner className="text-center" animation="border" />;
-      </Row>
-    );
+  const loading = !activeVehicleClasses;
+
+  const bodySection = loading ? (
+    <Row className="h-100 justify-content-center align-items-center">
+      <Spinner animation="border" />
+    </Row>
+  ) : (
+    <Row>
+      {Object.entries(activeVehicleClasses).map(([vehicleClass, isActive]) => (
+        <Col
+          key={vehicleClass}
+          sm={6}
+          className="d-flex justify-content-center"
+        >
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={isActive}
+                disabled={disableAll}
+                onChange={(e) => {
+                  const { checked } = e.target;
+                  const newClasses = {
+                    ...activeVehicleClasses,
+                    [vehicleClass]: checked,
+                  };
+                  onChange(newClasses);
+                }}
+                name={vehicleClass}
+                color="primary"
+              />
+            }
+            label={vehicleClass}
+          />
+        </Col>
+      ))}
+    </Row>
+  );
 
   return (
-    <>
-      <h5 className="mb-3">Select the Vehicle Classes</h5>
-      <div className="my-2">
+    <Card className="h-100">
+      <Card.Header className="text-center">Vehicle Classes</Card.Header>
+      <Card.Body>{bodySection}</Card.Body>
+      <Card.Footer className="d-flex justify-content-around">
         <Button
-          disabled={disableAll}
-          className="my-1 mr-2"
-          variant="outline-primary"
-          size="sm"
+          disabled={loading || disableAll}
+          size="small"
+          variant="outlined"
+          color="primary"
           onClick={() => onChange(changeAll(activeVehicleClasses, true))}
         >
           Select all
         </Button>
         <Button
-          disabled={disableAll}
-          className="my-1"
-          variant="outline-primary"
-          size="sm"
+          disabled={loading || disableAll}
+          size="small"
+          variant="outlined"
+          color="secondary"
           onClick={() => onChange(changeAll(activeVehicleClasses, false))}
         >
           Clear all
         </Button>
-      </div>
-      {Object.entries(activeVehicleClasses).map(([vehicleClass, isActive]) => (
-        <Form.Group key={vehicleClass} controlId={vehicleClass}>
-          <Form.Check
-            type="checkbox"
-            checked={isActive}
-            disabled={disableAll}
-            onChange={(e) => {
-              const { checked } = e.target;
-              const newClasses = {
-                ...activeVehicleClasses,
-                [vehicleClass]: checked,
-              };
-              onChange(newClasses);
-            }}
-            label={vehicleClass}
-          />
-        </Form.Group>
-      ))}
-    </>
+      </Card.Footer>
+    </Card>
   );
 };
 

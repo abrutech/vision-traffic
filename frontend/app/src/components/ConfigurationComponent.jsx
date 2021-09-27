@@ -1,21 +1,22 @@
 import React, { useContext, useEffect, useState } from "react";
+
+import Button from "@material-ui/core/Button";
+import { Card, Col, Row, Tab, Tabs } from "react-bootstrap";
+import classNames from "classnames";
+import { css, StyleSheet } from "aphrodite";
+import Swal from "sweetalert2";
+
+import fireLoadingModal from "./../utilities/fireLoadingModal";
+import { FLOW_STAGES } from "../services/constants";
 import {
   getAllClasses,
   getThumbnails,
   getValidStreamNames,
 } from "../services/apiCalls";
-import { Button, Col, Row, Tab, Tabs } from "react-bootstrap";
-
-import Swal from "sweetalert2";
-
-import fireLoadingModal from "./../utilities/fireLoadingModal";
+import { handleSubmit } from "./../services/supportFunctions";
 import { SidContext } from "../App";
 import StreamConfigurationView from "./StreamConfigurationView";
 import StageTracker from "./StageTracker";
-import { css, StyleSheet } from "aphrodite";
-import classNames from "classnames";
-import { handleSubmit } from "./../services/supportFunctions";
-import { FLOW_STAGES } from "../services/constants";
 
 const NUMBER_OF_THUMBNAILS = 5;
 const FRAMES_BETWEEN_THUMBNAILS = 20;
@@ -66,9 +67,6 @@ const ConfigurationComponent = ({ setStage }) => {
       Swal.close();
     })();
   }, [sid]);
-  // console.log("streamNames", streamNames);
-  // console.log("streams", streams);
-  // console.log("activeStream", activeStream);
 
   if (loading) return null;
 
@@ -78,53 +76,59 @@ const ConfigurationComponent = ({ setStage }) => {
 
   return (
     <React.Fragment>
-      <StageTracker currentStage={2} />
-      <Row className="mx-2 px-2 mt-3">
-        <h3>Configuration section</h3>
-        <Col>
-          <Tabs
-            id="controlled-tabs"
-            activeKey={activeStream}
-            className="mb-3"
-            onSelect={(k) => setActiveStream(k)}
-          >
-            {streamNames.map((streamName) => (
-              <Tab
-                key={streamName}
-                eventKey={streamName}
-                title={streamName.replace(/\.[^/.]+$/, "")}
-              />
-            ))}
-          </Tabs>
+      <StageTracker currentStage={1} />
+      <Card className="my-3 mx-4">
+        <Card.Header>
+          <Row>
+            <Col sm={10}>
+              <Tabs
+                id="controlled-tabs"
+                activeKey={activeStream}
+                onSelect={(k) => setActiveStream(k)}
+              >
+                {streamNames.map((streamName) => (
+                  <Tab
+                    key={streamName}
+                    eventKey={streamName}
+                    title={streamName.replace(/\.[^/.]+$/, "")}
+                  />
+                ))}
+              </Tabs>
+            </Col>
+            <Col sm={2} className="d-flex justify-content-end">
+              <Button
+                disabled={!submitReady}
+                className={classNames(css(styles.button), "w-100")}
+                variant="contained"
+                color="primary"
+                size="small"
+                onClick={() => {
+                  handleSubmit(sid, streams).then(
+                    (result) => result === "OK" && setStage(FLOW_STAGES.RUNNING)
+                  );
+                }}
+              >
+                Submit
+              </Button>
+            </Col>
+          </Row>
+        </Card.Header>
+        <Card.Body>
           <StreamConfigurationView
             stream={streams[activeStream]}
             setStream={(stream) =>
               setStreams({ ...streams, [activeStream]: stream })
             }
           />
-        </Col>
-      </Row>
-      <Row className="justify-content-end">
-        <Button
-          disabled={!submitReady}
-          className={classNames(css(styles.button), "my-2 mx-5")}
-          variant="success"
-          onClick={() => {
-            handleSubmit(sid, streams).then(
-              (result) => result === "OK" && setStage(FLOW_STAGES.RUNNING)
-            );
-          }}
-        >
-          Submit
-        </Button>
-      </Row>
+        </Card.Body>
+      </Card>
     </React.Fragment>
   );
 };
 
 const styles = StyleSheet.create({
   button: {
-    width: 300,
+    maxWidth: 300,
   },
 });
 

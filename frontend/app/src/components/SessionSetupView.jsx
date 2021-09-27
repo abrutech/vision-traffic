@@ -1,7 +1,11 @@
 import React, { useState } from "react";
 
-import { Button, Col, Row, Form } from "react-bootstrap";
+import Button from "@material-ui/core/Button";
+import { Card, Row, Form } from "react-bootstrap";
+import { css, StyleSheet } from "aphrodite";
 import Swal from "sweetalert2";
+import TextField from "@material-ui/core/TextField";
+
 import {
   copyFromS3,
   createNewSession,
@@ -9,8 +13,6 @@ import {
   verifySid,
 } from "../services/apiCalls";
 import { FLOW_STAGES, SESSION_STATUS } from "../services/constants";
-import { css, StyleSheet } from "aphrodite";
-import classNames from "classnames";
 import fireLoadingModal from "./../utilities/fireLoadingModal";
 
 const SessionSetupView = ({ setStage, setSidContext }) => {
@@ -129,52 +131,58 @@ const SessionSetupView = ({ setStage, setSidContext }) => {
   };
 
   return (
-    <Row className="m-5 px-5 justify-content-center">
-      <Col className={classNames(css(styles.container), "p-3")}>
-        <Form onSubmit={handleCreateSession}>
-          <Form.Group controlId="emailAddress">
-            <Form.Label>Email Address</Form.Label>
-            <Form.Control
+    <Row className="mt-5 justify-content-center">
+      <Card className={css(styles.container)}>
+        <Card.Body>
+          <Form onSubmit={handleCreateSession}>
+            <TextField
+              className="w-100"
               required
-              type="email"
-              placeholder="Enter email.."
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-            ></Form.Control>
-            <Form.Control.Feedback>Looks good!</Form.Control.Feedback>
-            <Form.Control.Feedback type="invalid">
-              Not a valid Email!
-            </Form.Control.Feedback>
-          </Form.Group>
-          <Button className="my-2" variant="outline-primary" type="submit">
-            Create New Session
-          </Button>
-        </Form>
-        <hr />
-        <Form onSubmit={handleVerifySid}>
-          <Form.Group>
-            <Form.Label>Session ID (SID)</Form.Label>
-            <Form.Control
-              type="text"
-              placeholder="Enter Session ID.."
+              id="email"
+              label="Enter the email address"
+              placeholder="example@google.com"
+              helperText="Don't have an SID? Create one here."
+            />
+            <Button
+              className="my-2"
+              type="submit"
+              variant="contained"
+              color="primary"
+            >
+              Create New Session
+            </Button>
+          </Form>
+          <hr />
+          <Form onSubmit={handleVerifySid}>
+            <TextField
+              required
+              className="w-100"
               value={sid}
               onChange={(e) => setSid(e.target.value)}
-            ></Form.Control>
-          </Form.Group>
-          <Button className="my-2" variant="outline-primary" type="submit">
-            Verify SID
-          </Button>
-        </Form>
-      </Col>
+              id="sid"
+              label="Session ID (SID)"
+              placeholder="Eg: KTSG-T35F"
+              helperText="Already have an SID? Verify it here"
+            />
+            <Button
+              className="my-2"
+              type="submit"
+              variant="contained"
+              color="primary"
+            >
+              Verify SID
+            </Button>
+          </Form>
+        </Card.Body>
+      </Card>
     </Row>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
-    border: "1px solid grey",
-    borderRadius: 10,
-    boxShadow: "0 0 20px -10px #000",
     maxWidth: 315,
   },
 });
