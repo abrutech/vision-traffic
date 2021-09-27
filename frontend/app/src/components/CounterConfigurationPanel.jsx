@@ -139,8 +139,12 @@ const CounterConfigurationPanel = ({
                       ""
                     }
                     onChange={(e) => {
+                      const newValue =
+                        parseInt(e.target.value) > 0
+                          ? parseInt(e.target.value)
+                          : 1;
                       selectedCounter.speedLine.setPerpendicularDistance(
-                        e.target.value
+                        newValue
                       );
                       reRender(counters);
                     }}
