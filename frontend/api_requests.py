@@ -10,8 +10,6 @@ config_dict = yaml.safe_load(open('config.yaml','r'))
 Config = namedtuple('Config', config_dict.keys())
 config = Config(**config_dict)
 
-# PUBLIC_IP_PORT = "vision-traffic.eba-buvmbpxn.us-east-1.elasticbeanstalk.com" # config.EC2_IP_DEV
-PUBLIC_IP_PORT = "127.0.0.1:8000"
 FILE_NAME = 'side_tiny.mp4'
 JSON_PATH = "./data/side_tiny.json"
 
@@ -19,7 +17,7 @@ JSON_PATH = "./data/side_tiny.json"
 Test echo
 '''
 print("\n\nPress any key to TEST ECHO")
-r = requests.post(f"http://{PUBLIC_IP_PORT}/api/v1/echo/", data="Echo back!")
+r = requests.post(f"{config.PUBLIC_IP_PORT}/api/v1/echo/", data="Echo back!")
 print(r.text)
 
 
@@ -27,7 +25,7 @@ print(r.text)
 Get ALL CLASSES
 '''
 print("\n\nPress any key to GET ALL CLASSES")
-r = requests.get(f"http://{PUBLIC_IP_PORT}/api/v1/get_classes/all/all")
+r = requests.get(f"{config.PUBLIC_IP_PORT}/api/v1/get_classes/all/all")
 try:
   print("Received: ", r.json())
 except:
@@ -40,7 +38,7 @@ except:
 print("\n\n1. Wait to CREATE SESSION")
 email = config.DEV_EMAIL
 print(f"Your email (from config.yaml): {email} will be used")
-r = requests.post(f"http://{PUBLIC_IP_PORT}/api/v1/new_session", data=email)
+r = requests.post(f"{config.PUBLIC_IP_PORT}/api/v1/new_session", data=email)
 print(f"Email:{email}, Result:{r.text}. Not verified yet")
 
 
@@ -50,14 +48,14 @@ print(f"Email:{email}, Result:{r.text}. Not verified yet")
 verify_result = ''
 while verify_result != "VERIFIED":
   sid = input("\n\n2. Input sid from email: ")
-  r = requests.post(f"http://{PUBLIC_IP_PORT}/api/v1/verify_sid/{sid}")
+  r = requests.post(f"{config.PUBLIC_IP_PORT}/api/v1/verify_sid/{sid}")
   verify_result = r.text
 
 '''
 Get pre-signed url for uppy upload
 '''
 print(f"\n\n Wait to get presigned url for: {sid}, {FILE_NAME}")
-r = requests.get(f"http://{PUBLIC_IP_PORT}/api/v1/get_signed_upload_url/{sid}/{FILE_NAME}")
+r = requests.get(f"{config.PUBLIC_IP_PORT}/api/v1/get_signed_upload_url/{sid}/{FILE_NAME}")
 print('Received: ', r.json())
 
 
@@ -80,7 +78,7 @@ print(f"Uploaded to S3: {FILE_PATH_LOCAL} -> {FILE_PATH_S3}")
 Get paths of all files in s3 (of this user)
 '''
 print(f"\n\n Wait to get all s3 file paths of {sid}")
-r = requests.get(f"http://{PUBLIC_IP_PORT}/api/v1/get_s3_file_paths/{sid}")
+r = requests.get(f"{config.PUBLIC_IP_PORT}/api/v1/get_s3_file_paths/{sid}")
 print(r.text)
 
 
@@ -90,7 +88,7 @@ print(r.text)
 print("\n\n4. Wait to COPY FILES FROM S3->EC2")
 send_dict = {'side_tiny':FILE_PATH_S3}
 print("Sending: ", send_dict)
-r = requests.post(f"http://{PUBLIC_IP_PORT}/api/v1/copy_from_s3/{sid}", json=send_dict)
+r = requests.post(f"{config.PUBLIC_IP_PORT}/api/v1/copy_from_s3/{sid}", json=send_dict)
 try:
   print("Received: ", r.json())
 except:
@@ -103,7 +101,7 @@ except:
 print("\n\n5. Wait to GET THUMBNAILS")
 
 print("Sending: ", send_dict)
-r = requests.get(f"http://{PUBLIC_IP_PORT}/api/v1/get_thumbnail_paths/{sid}?height={384}&width={640}&num_thumbnails={10}&frames_between={10}&")
+r = requests.get(f"{config.PUBLIC_IP_PORT}/api/v1/get_thumbnail_paths/{sid}?height={384}&width={640}&num_thumbnails={10}&frames_between={10}&")
 try:
   print("Received: ", r.json())
 except:
@@ -117,7 +115,7 @@ print("\n\n7. Wait to SET STREAMS CONFIG")
 streams_dict = json.load(open(JSON_PATH, "r"))
 d = streams_dict
 print("Sending: ", d)
-r = requests.post(f"http://{PUBLIC_IP_PORT}/api/v1/set_streams_config/{sid}", json=d)
+r = requests.post(f"{config.PUBLIC_IP_PORT}/api/v1/set_streams_config/{sid}", json=d)
 print("Received: ", r.text)
 
 
@@ -125,7 +123,7 @@ print("Received: ", r.text)
 8. Start Algorithm
 '''
 print("\n\n8. Wait to START ALGORITHM")
-r = requests.post(f"http://{PUBLIC_IP_PORT}/api/v1/start/{sid}")
+r = requests.post(f"{config.PUBLIC_IP_PORT}/api/v1/start/{sid}")
 print(r.text)
 
 
@@ -135,7 +133,7 @@ Wait for session to start running
 print("\n\nWaiting for session to start running")
 while True:
   time.sleep(1)
-  r = requests.get(f"http://{PUBLIC_IP_PORT}/api/v1/get_session_status/{sid}")
+  r = requests.get(f"{config.PUBLIC_IP_PORT}/api/v1/get_session_status/{sid}")
   if r.text == 'RUNNING':
     print("Session is running")
     break
@@ -145,7 +143,7 @@ while True:
 Get Back Stream (anytime)
 '''
 stream_label = 'side_tiny'
-html = f'<html><body><img src="http://{PUBLIC_IP_PORT}/api/v1/get_tracking_frame/{sid}/{stream_label}?filetype=webp"></body></html>'
+html = f'<html><body><img src="{config.PUBLIC_IP_PORT}/api/v1/get_tracking_frame/{sid}/{stream_label}?filetype=webp"></body></html>'
 with open("frontend/back_stream.html", "w") as f:
   f.write(html)
 print("\n\nOpen frontend/back_stream.html to see the stream")
@@ -156,7 +154,7 @@ os.system(f"start chrome {os.getcwd()}/frontend/back_stream.html")
 Get Counting Classes of All streams (Anytime after starting)
 '''
 print("\n\nPress any key to GET CLASSES of all streams")
-r = requests.get(f"http://{PUBLIC_IP_PORT}/api/v1/get_classes/{sid}/all")
+r = requests.get(f"{config.PUBLIC_IP_PORT}/api/v1/get_classes/{sid}/all")
 try:
   print("Received: ", r.json())
 except:
@@ -168,7 +166,7 @@ Get Counting Classes of one streams (Anytime)
 '''
 print("\n\nPress any key to GET CLASSES of one stream")
 stream_label = 'side_tiny'
-r = requests.get(f"http://{PUBLIC_IP_PORT}/api/v1/get_classes/{sid}/{stream_label}")
+r = requests.get(f"{config.PUBLIC_IP_PORT}/api/v1/get_classes/{sid}/{stream_label}")
 try:
   print("Received: ", r.json())
 except:
@@ -178,7 +176,7 @@ except:
 Get Counters_dict of All streams (Anytime after starting)
 '''
 print("\n\nPress any key to GET COUNTERS_DICT of all streams")
-r = requests.get(f"http://{PUBLIC_IP_PORT}/api/v1/get_counters_dict/{sid}/all")
+r = requests.get(f"{config.PUBLIC_IP_PORT}/api/v1/get_counters_dict/{sid}/all")
 try:
   print("Received: ", r.json())
 except:
@@ -190,7 +188,7 @@ Get Counters_dict of one stream (Anytime)
 '''
 print("\n\nPress any key to GET COUNTERS_DICT of one stream")
 stream_label = 'side_tiny'
-r = requests.get(f"http://{PUBLIC_IP_PORT}/api/v1/get_counters_dict/{sid}/{stream_label}")
+r = requests.get(f"{config.PUBLIC_IP_PORT}/api/v1/get_counters_dict/{sid}/{stream_label}")
 try:
   print("Received: ", r.json())
 except:
@@ -201,7 +199,7 @@ except:
 Get SHEETS URL (Anytime)
 '''
 print("\n\n9. Wait to GET SHEETS URL")
-r = requests.get(f"http://{PUBLIC_IP_PORT}/api/v1/get_sheet_url/{sid}/{stream_label}")
+r = requests.get(f"{config.PUBLIC_IP_PORT}/api/v1/get_sheet_url/{sid}/{stream_label}")
 print(r.text)
 
 
@@ -209,14 +207,14 @@ print(r.text)
 Get ALL STREAMS STATUS (Anytime)
 '''
 print("\n\n9. Wait to GET ALL STREAMS STATUS")
-r = requests.get(f"http://{PUBLIC_IP_PORT}/api/v1/get_stream_status/{sid}/all")
+r = requests.get(f"{config.PUBLIC_IP_PORT}/api/v1/get_stream_status/{sid}/all")
 print(r.text)
 
 '''
 Get STREAM STATUS (Anytime)
 '''
 print("\n\n9. Wait to GET ONE STREAM STATUS")
-r = requests.get(f"http://{PUBLIC_IP_PORT}/api/v1/get_stream_status/{sid}/{stream_label}")
+r = requests.get(f"{config.PUBLIC_IP_PORT}/api/v1/get_stream_status/{sid}/{stream_label}")
 print(r.text)
 
 
@@ -229,7 +227,7 @@ while r.text != 'DONE':
 
   stream_label = 'side_tiny'
   for text in ["all_time", "interval"]:
-    r = requests.get(f"http://{PUBLIC_IP_PORT}/api/v1/get_data_dict/{sid}/{stream_label}/{text}")
+    r = requests.get(f"{config.PUBLIC_IP_PORT}/api/v1/get_data_dict/{sid}/{stream_label}/{text}")
     try:
       print(text, r.json())
     except:
@@ -242,7 +240,7 @@ time.sleep(5)
 Inspect status of finished session (or anytime) 
 '''
 input("\n\nPress any key to CHECK STATUS")
-r = requests.get(f"http://{PUBLIC_IP_PORT}/api/v1/get_session_status/{sid}")
+r = requests.get(f"{config.PUBLIC_IP_PORT}/api/v1/get_session_status/{sid}")
 print(r.text)
 
 
@@ -250,5 +248,5 @@ print(r.text)
 Get SHEETS URL of finished session
 '''
 input("\n\nPress any key to GET SHEET URL")
-r = requests.get(f"http://{PUBLIC_IP_PORT}/api/v1/get_sheet_url/{sid}/{stream_label}")
+r = requests.get(f"{config.PUBLIC_IP_PORT}/api/v1/get_sheet_url/{sid}/{stream_label}")
 print(r.text)

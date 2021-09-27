@@ -16,13 +16,13 @@ import cv2
 import sys
 import logging
 
-from torch import dtype
 from algorithm.profiling import profile
 import numpy as np
 from threading import Thread, Event
 import copy
-
-from cnn.yolov5 import CNN
+import base64
+import requests
+from cnn.bbox_utils import BoundBox
 
 __author__ = "Abarajithan G"
 __copyright__ = "Copyright 2019, Final Year Project"
@@ -83,7 +83,6 @@ def stream_predict_wrapper(*args, **kwargs):
 
 @profile
 def stream_predict(stream_info, config, in_bboxes, back_stream):
-    cnn = CNN(config)
 
     logging.info(f"Starting new stream from: {stream_info['PATH']}")
 
@@ -112,7 +111,20 @@ def stream_predict(stream_info, config, in_bboxes, back_stream):
         frame_i_recv = frame_info['i']
         frame_cnn = np.copy(frame_info['frame_cnn'])
 
-        bboxes = cnn.predict_bboxes(frame_cnn)
+        im_bytes = frame_cnn.tobytes()
+        img_str = base64.b64encode(im_bytes).decode()
+        req = {'image': img_str}
+        resp = requests.post(url=config.LAMBDA_ENDPOINT, json=req)
+
+        try:
+            out_enc = resp.json()['out']
+        except:
+            logging.critical("stream_predict: out_enc does not have key 'out'")
+            continue
+        out_bin = base64.b64decode(out_enc)
+        pred = np.frombuffer(out_bin, dtype=np.float32).reshape((-1,len(config.LABELS)+5))
+        bboxes = [BoundBox(arr) for arr in pred]
+
         in_bboxes.send((frame_i_recv, bboxes))
 
         frame_valid.clear()

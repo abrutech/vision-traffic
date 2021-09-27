@@ -1,0 +1,101 @@
+# Server locations
+LAMBDA_ENDPOINT: https://18sw4k3a8k.execute-api.us-east-1.amazonaws.com/inference
+# LAMBDA_ENDPOINT: http://127.0.0.1:5000/infer
+# PUBLIC_IP_PORT: http://vision-traffic.eba-gwvr3p8m.us-east-1.elasticbeanstalk.com
+PUBLIC_IP_PORT: http://127.0.0.1:8000
+
+DEV_EMAIL: 'abrutech.drive.2@gmail.com' # used to RECEIVE emails when testing. should be an authorized one
+
+# AWS
+AWS_ACCESS_KEY_ID: "AKIASJAAQWS2GQQNXQH6"
+AWS_SECRET_ACCESS_KEY: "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"
+AWS_REGION: "ap-northeast-1"
+S3_BUCKET_NAME: "abrutechtest"
+EC2_IP_DEV: "18.181.208.121"
+EC2_IP_PROD: "18.181.208.121"
+USER_UPLOAD_PATH_S3: "uploads/"
+USER_UPLOAD_PATH_LOCAL: "data/video_input/user/"
+
+# CONFIG VISUAL DEBUGGING
+LOG_DIR_WINDOWS: "data/log/"
+LOG_PATH_WEB: "/var/log/web.stdout.log"
+NUM_BATCHES: 1
+WH_SHOW: [640,384]
+LINE_THICKNESS: 1
+BACK_STREAM_QUALITY: 
+  webp: 8
+  jpeg: 80
+
+START_FRAME_I: 0
+SHOW_TRACKING: False
+SAVE_TRACKING_VIDEO: False
+SAVE_TRACKING_FRAMES: False
+SHOW_TRACK: True
+SHOW_BBOX_PREDICTED: False
+SHOW_DETECTIONS: False
+
+COLOR_BBOX_DETECTED:  [42,181,0]
+COLOR_BBOX_PREDICTED: [186,0,137]
+COLOR_BBOX_COUNTED:  [5,0,161]
+COLOR_TRACK:  [0,179,214]
+COLOR_TRACK_BROKEN: [20, 20, 20]
+
+COLOR_COUNT_LINE: [255,102,0]
+COLOR_EXIT_LINE: [0,0,204]
+COLOR_SPEED_LINE: [0,204,255]
+COLOR_COUNT_LINE_COUNTED: [255,204,51]
+COLOR_EXIT_LINE_COUNTED: [0,51,255]
+COLOR_SPEED_LINE_COUNTED: [0,255,255]
+
+# CONFIG FRAME BY FRAME DEBUGGING
+FRAME_STREAM_PREFIX: "data/frames_input/debug_"
+FRAME_STREAM_POSTFIX: ".jpg"
+FRAME_STREAM_i: 1
+FRAME_STREAM_SAVE_PREFIX: "data/log/tracked_frames/"
+
+# CONFIG DETECTION
+CNN_DEVICE: "cpu"
+CNN_WEIGHTS_CUDA_GDRIVE_ID: ""
+CNN_WEIGHTS_CPU_GDRIVE_ID: "1BNF_M8BJAJtSm1aiVBkMnoPYutcueCjV"
+CNN_WEIGHTS_CPU_EIA_GDRIVE_ID: ""
+CNN_WEIGHTS_CUDA_PATH: "./cnn/yolov5s_scripted_half.pt"
+CNN_WEIGHTS_CPU_PATH: "./cnn/yolov5s_scripted_cpu.pt"
+CNN_TEST_INPUT_DIR: "./cnn/test_data/input/"
+CNN_TEST_OUTPUT_DIR: "./cnn/test_data/output/"
+CNN_W_IN: 640
+CNN_H_IN: 384
+CNN_CONF_THRES: 0.2
+CNN_IOU_THRES: 0.4
+CNN_AGNOSTIC_NMS: True
+CNN_STRIDE: 32
+LABELS: ["MCL", "TWL", "CAR", "VAN", "MBU", "LBU", "LGV", "MG1", "MG2", "FVH", "PER", "BCL", "TRN", "WHL"]
+LABELS_DESCRIPTION: ['Motorcycle', 'Three-wheeler', 'Car, Jeep, Cab', 'Van', 'Medium / rosa bus', 'Large (layland) bus', 'Crew cab, Large cab, Small lorry', 'Medium lorry, Cantor', 'Large Lorry',
+        'Farm vehicle', 'Person', 'Bicycle', 'Train', 'Wheel']
+
+# CONFIG TRACKING
+TRACKING_FPS_APPROX: 24 # must be a multiple of detection_fps
+START_TRACK_OFFSET: 0.05
+IOU_TRACKING_THRESHOLD: 0.2
+START_TRACK_THRESHOLD: 0.3
+MOVE_RATIO_THRESHOLD: 0.005
+REMOVE_AFTER_FRAMES: 3
+TRACKING_REGION: [[0,0],[1,1]]
+TRACK_ALPHA: 0.01 # smaller the smoother
+
+# CONFIG GREEN TIME GENERATION
+PCUs: [0.6, 0.9, 1.1, 2.3]
+AVG_CYCLES: 1
+GREEN_MAX: 27
+GREEN_MIN: 7
+GREEN_DELTA: 50  # 20
+MIN_TOTAL_MEASURE: 5  # vehicles per minute
+
+# CONFIG OUT BOOK
+SHEETS_FOLDER_ID: "1kNwsLTlujtjTQpXpLu_vnW0O29LbE9un"
+SHEETS_CREDS_PATH: "data/config/google_sheets.json"
+VEHICLE_ROW_BUFFER: 2
+
+# CONFIG EMAIL
+EMAIL_ID: "info@abrutech.com"
+PASSWORD: "@bRuT3ChNC"
+AUTH_EMAILS_PATH: "data/config/auth_emails.json"

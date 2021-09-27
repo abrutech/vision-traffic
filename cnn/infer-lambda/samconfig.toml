@@ -1,0 +1,11 @@
+version = 0.1
+[default]
+[default.deploy]
+[default.deploy.parameters]
+stack_name = "vision-traffic"
+s3_bucket = "aws-sam-cli-managed-default-samclisourcebucket-urm25twnytjd"
+s3_prefix = "vision-traffic"
+region = "us-east-1"
+confirm_changeset = true
+capabilities = "CAPABILITY_IAM"
+image_repositories = ["pytorchEndpoint=156767401140.dkr.ecr.us-east-1.amazonaws.com/visiontrafficbcff37d4/pytorchendpointa8d9554arepo"]

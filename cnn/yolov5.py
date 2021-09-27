@@ -2,11 +2,14 @@ import torch
 import matplotlib.pyplot as plt
 import os
 import numpy as np
+import gdown
 
 if __package__ == 'cnn':
-    from cnn.bbox_utils import BoundBox, draw_boxes, non_max_suppression
+    from cnn.bbox_utils import BoundBox, draw_boxes
+    from cnn.cnn_utils import non_max_suppression
 else:
-    from bbox_utils import BoundBox, draw_boxes, non_max_suppression
+    from bbox_utils import BoundBox, draw_boxes
+    from cnn_utils import non_max_suppression
 
 class CNN:
     def __init__(self, config):
@@ -29,39 +32,17 @@ class CNN:
         '''
         Download weights from Google Drive
         '''
-        try:
-            import torcheia
-            weights_path = self.config.CNN_WEIGHTS_CPU_EIA_PATH
-            gdrive_id = self.config.CNN_WEIGHTS_CPU_EIA_GDRIVE_ID
-        except ImportError:
-            if self.device == 'cuda':
-                weights_path = self.config.CNN_WEIGHTS_CUDA_PATH
-                gdrive_id = self.config.CNN_WEIGHTS_CUDA_GDRIVE_ID
-            else: 
-                weights_path = self.config.CNN_WEIGHTS_CPU_PATH
-                gdrive_id = self.config.CNN_WEIGHTS_CPU_GDRIVE_ID
+        weights_path = self.config.CNN_WEIGHTS_CPU_PATH
+        gdrive_id = self.config.CNN_WEIGHTS_CPU_GDRIVE_ID
 
         if not os.path.exists(weights_path):
-            os.system('pip install gdown')
-            import gdown
             url = f'https://drive.google.com/uc?id={gdrive_id}'
             gdown.download(url, weights_path, quiet=False)
 
         '''
         Load Model
         '''
-        try:
-            import torcheia
-            print("---------USING EIA-------")
-            self.model = torch.jit.load(weights_path, map_location=torch.device('cpu'))
-            torch._C._jit_set_profiling_executor(False)
-            self.model = torcheia.jit.attach_eia(self.model, 0)
-        except ImportError:
-            print("--------EIA NOT FOUND-------")
-            if self.device == 'cuda':
-                self.model = torch.jit.load(weights_path).to('cuda').half()
-            else:
-                self.model = torch.jit.load(weights_path).to('cpu')
+        self.model = torch.jit.load(weights_path).to('cpu')
         torch.set_grad_enabled(False)
         torch.jit.optimized_execution(True).__enter__()
 

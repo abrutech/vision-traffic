@@ -195,8 +195,8 @@ def analyze(
                 sensor.output.video_writer.write(frame)
                 sensor.output.save_count += 1
 
-        if __debug__:
-            pprint.pprint(data.all_time.zeroless)
+        # if __debug__:
+        #     pprint.pprint(data.all_time.zeroless)
     
     '''
     Cleanup
