@@ -1,9 +1,8 @@
 import React from "react";
 
-import { Button, Card, Col, Row, Spinner } from "react-bootstrap";
+import Button from "@material-ui/core/Button";
+import { Card, Col, Row, Spinner } from "react-bootstrap";
 import Checkbox from "@material-ui/core/Checkbox";
-import classNames from "classnames";
-import { css, StyleSheet } from "aphrodite";
 import FormControlLabel from "@material-ui/core/FormControlLabel";
 
 function changeAll(obj, value) {
@@ -62,16 +61,18 @@ const CheckBoxGroup = ({
       <Card.Footer className="d-flex justify-content-around">
         <Button
           disabled={loading || disableAll}
-          className={classNames(css(styles.selectAllBtn))}
-          size="sm"
+          size="small"
+          variant="outlined"
+          color="primary"
           onClick={() => onChange(changeAll(activeVehicleClasses, true))}
         >
           Select all
         </Button>
         <Button
           disabled={loading || disableAll}
-          className={classNames(css(styles.clearAllBtn))}
-          size="sm"
+          size="small"
+          variant="outlined"
+          color="secondary"
           onClick={() => onChange(changeAll(activeVehicleClasses, false))}
         >
           Clear all
@@ -80,16 +81,5 @@ const CheckBoxGroup = ({
     </Card>
   );
 };
-
-const styles = StyleSheet.create({
-  selectAllBtn: {
-    backgroundColor: "#33A64C",
-    border: 0,
-  },
-  clearAllBtn: {
-    backgroundColor: "#DB2843",
-    border: 0,
-  },
-});
 
 export default CheckBoxGroup;
