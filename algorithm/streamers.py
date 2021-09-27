@@ -114,21 +114,22 @@ def stream_predict(stream_info, config, in_bboxes, back_stream):
         im_bytes = frame_cnn.tobytes()
         img_str = base64.b64encode(im_bytes).decode()
         req = {'image': img_str}
-        resp = requests.post(url=config.LAMBDA_ENDPOINT, json=req)
 
-        try:
-            out_enc = resp.json()['out']
-        except:
-            logging.critical("stream_predict: out_enc does not have key 'out'")
-            continue
-        out_bin = base64.b64decode(out_enc)
-        pred = np.frombuffer(out_bin, dtype=np.float32).reshape((-1,len(config.LABELS)+5))
-        bboxes = [BoundBox(arr) for arr in pred]
+        for _ in range(10):
+            try:
+                out_enc = resp.json()['out']
+                resp = requests.post(url=config.LAMBDA_ENDPOINT, json=req)
+                out_bin = base64.b64decode(out_enc)
+                pred = np.frombuffer(out_bin, dtype=np.float32).reshape((-1,len(config.LABELS)+5))
+                bboxes = [BoundBox(arr) for arr in pred]
 
-        in_bboxes.send((frame_i_recv, bboxes))
+                in_bboxes.send((frame_i_recv, bboxes))
 
-        frame_valid.clear()
-        frame_consumed.set()
+                frame_valid.clear()
+                frame_consumed.set()
+                break
+            except KeyError:
+                logging.critical("stream_predict: out_enc does not have key 'out'")
     
     cap.release()
 
