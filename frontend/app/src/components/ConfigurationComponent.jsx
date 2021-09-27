@@ -1,21 +1,22 @@
 import React, { useContext, useEffect, useState } from "react";
+
+import Button from "@material-ui/core/Button";
+import { Card, Col, Row, Tab, Tabs } from "react-bootstrap";
+import classNames from "classnames";
+import { css, StyleSheet } from "aphrodite";
+import Swal from "sweetalert2";
+
+import fireLoadingModal from "./../utilities/fireLoadingModal";
+import { FLOW_STAGES } from "../services/constants";
 import {
   getAllClasses,
   getThumbnails,
   getValidStreamNames,
 } from "../services/apiCalls";
-import { Button, Card, Col, Row, Tab, Tabs } from "react-bootstrap";
-
-import Swal from "sweetalert2";
-
-import fireLoadingModal from "./../utilities/fireLoadingModal";
+import { handleSubmit } from "./../services/supportFunctions";
 import { SidContext } from "../App";
 import StreamConfigurationView from "./StreamConfigurationView";
 import StageTracker from "./StageTracker";
-import { css, StyleSheet } from "aphrodite";
-import classNames from "classnames";
-import { handleSubmit } from "./../services/supportFunctions";
-import { FLOW_STAGES } from "../services/constants";
 
 const NUMBER_OF_THUMBNAILS = 5;
 const FRAMES_BETWEEN_THUMBNAILS = 20;
@@ -98,8 +99,9 @@ const ConfigurationComponent = ({ setStage }) => {
               <Button
                 disabled={!submitReady}
                 className={classNames(css(styles.button), "w-100")}
-                variant="success"
-                size="sm"
+                variant="contained"
+                color="primary"
+                size="small"
                 onClick={() => {
                   handleSubmit(sid, streams).then(
                     (result) => result === "OK" && setStage(FLOW_STAGES.RUNNING)
@@ -127,8 +129,6 @@ const ConfigurationComponent = ({ setStage }) => {
 const styles = StyleSheet.create({
   button: {
     maxWidth: 300,
-    backgroundColor: "#33A64C",
-    border: 0,
   },
 });
 
