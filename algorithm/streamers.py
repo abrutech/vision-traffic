@@ -115,10 +115,10 @@ def stream_predict(stream_info, config, in_bboxes, back_stream):
         img_str = base64.b64encode(im_bytes).decode()
         req = {'image': img_str}
 
-        for _ in range(10):
+        for i in range(10):
             try:
-                out_enc = resp.json()['out']
                 resp = requests.post(url=config.LAMBDA_ENDPOINT, json=req)
+                out_enc = resp.json()['out']
                 out_bin = base64.b64decode(out_enc)
                 pred = np.frombuffer(out_bin, dtype=np.float32).reshape((-1,len(config.LABELS)+5))
                 bboxes = [BoundBox(arr) for arr in pred]
