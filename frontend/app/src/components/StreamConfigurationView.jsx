@@ -61,7 +61,7 @@ const StreamConfigurationView = ({
   //   });
   // }, [stream]);
 
-  const canvasWidth = (window.innerWidth * 3) / 5;
+  const canvasWidth = window.innerWidth / 2;
   const canvasHeight = (canvasWidth * 350) / 640;
 
   // const changeDetected = false;
