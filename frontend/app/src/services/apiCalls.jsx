@@ -3,13 +3,13 @@ import axios from "axios";
 const isProd = true;
 const LOCAL_BASE = "http://127.0.0.1:8000/api/v1";
 const PROD_BASE =
-  "http://vision-traffic.eba-gwvr3p8m.us-east-1.elasticbeanstalk.com/api/v1";
+  "https://cors-everywhere.herokuapp.com/http://vision-traffic.eba-gwvr3p8m.us-east-1.elasticbeanstalk.com/api/v1";
 // const PROD_BASE = "https://abrutech.com/api/v1";
 
 const BASE_ENDPOINT_URL = isProd ? `${PROD_BASE}` : `${LOCAL_BASE}`;
 const ECHO_ENDPOINT = `${BASE_ENDPOINT_URL}/echo`;
 const CLASSES_ENDPOINT = `${BASE_ENDPOINT_URL}/get_classes`;
-const CREATE_SESSION_ENDPOINT = `${BASE_ENDPOINT_URL}/new_session/`;
+const CREATE_SESSION_ENDPOINT = `${BASE_ENDPOINT_URL}/new_session`;
 const VERIFY_SID_ENDPOINT = `${BASE_ENDPOINT_URL}/verify_sid`;
 const SESSION_STATUS_ENDPOINT = `${BASE_ENDPOINT_URL}/get_session_status`;
 const STREAM_STATUS_ENDPOINT = `${BASE_ENDPOINT_URL}/get_stream_status`;
