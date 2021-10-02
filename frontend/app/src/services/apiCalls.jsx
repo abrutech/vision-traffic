@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const isProd = false;
+const isProd = true;
 const LOCAL_BASE = "http://127.0.0.1:8000/api/v1";
 const PROD_BASE =
   "http://vision-traffic.eba-gwvr3p8m.us-east-1.elasticbeanstalk.com/api/v1";
