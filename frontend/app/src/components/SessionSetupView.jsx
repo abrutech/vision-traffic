@@ -109,17 +109,23 @@ const SessionSetupView = ({ setStage, setSidContext }) => {
       createNewSession(email)
         .then((e) => {
           Swal.close();
-          if (e !== "invalid_email") {
+          if (e === "OK") {
             Swal.fire({
               icon: "success",
               title: "Check your email for an SID",
               text: `We have sent an email to ${email}. Please copy the Session ID and enter in the SID field to proceed`,
             });
-          } else {
+          } else if (e === "invalid_email") {
             Swal.fire({
               icon: "error",
               title: "Your email is not in the whitelist",
               text: `Unfortunately the email you entered (${email}) is not allowed to use our service!`,
+            });
+          } else {
+            Swal.fire({
+              icon: "error",
+              title: "Server Down!",
+              html: 'Contact us via <a href="mailto: info@abrutech.com">info@abrutech.com</a>',
             });
           }
         })
