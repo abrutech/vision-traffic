@@ -3,12 +3,12 @@ import axios from "axios";
 import Swal from "sweetalert2";
 import Uppy from "@uppy/core";
 
-import { ALLOWED_FILE_TYPES, FILE_LIMIT } from "./constants";
 import {
   copyFromS3,
   setSessionStatusUploaded,
   UPPY_S3_UPLOAD_ENDPOINT,
 } from "./apiCalls";
+import { FILE_LIMIT } from "./constants";
 import fireLoadingModal from "./../utilities/fireLoadingModal";
 
 export function configureUppy(sid, onUploadComplete) {
@@ -16,7 +16,7 @@ export function configureUppy(sid, onUploadComplete) {
     meta: { type: "uploader" },
     restrictions: {
       maxNumberOfFiles: FILE_LIMIT,
-      allowedFileTypes: ALLOWED_FILE_TYPES,
+      // allowedFileTypes: ALLOWED_FILE_TYPES,
     },
     autoProceed: false,
     allowMultipleUploads: false,
@@ -59,7 +59,20 @@ export function configureUppy(sid, onUploadComplete) {
           copyFromS3(sid, successfulFileNames)
             .then((result) => {
               Swal.close();
-              onUploadComplete();
+              const filesUploadedStatus = Object.values(result);
+              const failedCount = filesUploadedStatus.filter(
+                (status) => !status
+              ).length;
+              const uploadedFileCount = filesUploadedStatus.length;
+              if (failedCount) {
+                Swal.fire({
+                  icon: "warning",
+                  title: "Invalid files found!",
+                  text: `${failedCount} of ${uploadedFileCount} are invalid. Proceeding with only valid files`,
+                }).then((e) => onUploadComplete());
+              } else {
+                onUploadComplete();
+              }
             })
             .catch((result) => console.log(result));
         }

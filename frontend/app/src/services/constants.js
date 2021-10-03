@@ -66,4 +66,4 @@ export const INFO_MESSAGES = {
 
 // Upload related
 export const ALLOWED_FILE_TYPES = [".mp4", ".m4v", "MOV", ".mov"];
-export const FILE_LIMIT = 3;
+export const FILE_LIMIT = 5;
