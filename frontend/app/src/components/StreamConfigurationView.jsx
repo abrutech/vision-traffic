@@ -68,7 +68,7 @@ const StreamConfigurationView = ({
   return (
     <div>
       <Row>
-        <Col sm={2}>
+        <Col sm={3}>
           <Card className="h-100">
             <Card.Header className="text-center">
               Counter Configuration
@@ -137,7 +137,7 @@ const StreamConfigurationView = ({
             </Card.Footer>
           </Card>
         </Col>
-        <Col sm={8} className="px-0">
+        <Col sm={7} className="px-0">
           {numberOfThumbnails ? (
             <Card className="h-100">
               <Card.Header className="text-center">Drawing Area</Card.Header>
