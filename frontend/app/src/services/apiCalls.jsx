@@ -29,6 +29,7 @@ export const UPPY_S3_UPLOAD_ENDPOINT = `${BASE_ENDPOINT_URL}/get_signed_upload_u
 export const THUMBNAILS_BASE_URL =
   "https://abrutechtest.s3-ap-northeast-1.amazonaws.com";
 export const BACK_STREAM_BASE_URL = `${BASE_ENDPOINT_URL}/get_tracking_frame`;
+export const FEEDBACK_FORM_URL = "http://bit.ly/abrutech-feedback";
 // export const STREAM_URL = `http://ec2-${PUBLIC_IP.replace(
 //   /\./g,
 //   "-"

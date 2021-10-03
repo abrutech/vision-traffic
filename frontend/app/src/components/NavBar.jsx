@@ -1,5 +1,10 @@
 import React, { useContext } from "react";
-import { Nav, Navbar, NavDropdown } from "react-bootstrap";
+
+import Button from "@material-ui/core/Button";
+import { Nav, Navbar } from "react-bootstrap";
+// import { Nav, Navbar, NavDropdown } from "react-bootstrap";
+
+import { FEEDBACK_FORM_URL } from "../services/apiCalls";
 import { SidContext } from "./../App";
 
 const NavBar = ({ setSidContext }) => {
@@ -16,7 +21,7 @@ const NavBar = ({ setSidContext }) => {
       <Navbar.Toggle aria-controls="responsive-navbar-nav" />
       <Navbar.Collapse id="responsive-navbar-nav">
         <Nav className="me-auto">
-          <Nav.Link href="#features">Features</Nav.Link>
+          {/* <Nav.Link href="#features">Features</Nav.Link>
           <Nav.Link href="#pricing">Pricing</Nav.Link>
           <NavDropdown title="More" id="collasible-nav-dropdown">
             <NavDropdown.Item href="#action/3.1">Action</NavDropdown.Item>
@@ -25,20 +30,30 @@ const NavBar = ({ setSidContext }) => {
             <NavDropdown.Item href="#action/3.4">
               Separated link
             </NavDropdown.Item>
-          </NavDropdown>
+          </NavDropdown> */}
         </Nav>
-        {sid ? (
-          <Nav>
-            <Nav.Link>Session ID: {sid}</Nav.Link>
-            <Nav.Link
-              className="btn btn-danger mr-2"
-              href="\"
-              onClick={() => setSidContext("")}
-            >
-              Sign Out
-            </Nav.Link>
-          </Nav>
-        ) : null}
+        <Nav>
+          {sid ? (
+            <>
+              <Nav.Link className="my-auto">Session ID: {sid}</Nav.Link>
+              <Nav.Link href="\">
+                <Button
+                  variant="contained"
+                  color="secondary"
+                  size="small"
+                  onClick={() => setSidContext("")}
+                >
+                  Sign Out
+                </Button>
+              </Nav.Link>
+            </>
+          ) : null}
+          <Nav.Link href={FEEDBACK_FORM_URL} target="_blank" rel="noreferrer">
+            <Button variant="contained" color="primary" size="small">
+              Feedback
+            </Button>
+          </Nav.Link>
+        </Nav>
       </Navbar.Collapse>
     </Navbar>
   );
