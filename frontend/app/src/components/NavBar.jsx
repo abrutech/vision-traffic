@@ -35,7 +35,9 @@ const NavBar = ({ setSidContext }) => {
         <Nav>
           {sid ? (
             <>
-              <Nav.Link className="my-auto">Session ID: {sid}</Nav.Link>
+              <Nav.Item style={{ color: "white" }} className="my-auto">
+                Session ID: {sid}
+              </Nav.Item>
               <Nav.Link href="\">
                 <Button
                   variant="contained"
