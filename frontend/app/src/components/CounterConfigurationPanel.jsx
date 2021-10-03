@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { LINE_TYPES_OBJECT } from "./../services/constants";
 
 import Button from "@material-ui/core/Button";
 import Checkbox from "@material-ui/core/Checkbox";
@@ -18,7 +17,13 @@ import Stepper from "@material-ui/core/Stepper";
 import TextField from "@material-ui/core/TextField";
 import Typography from "@material-ui/core/Typography";
 
-const steps = ["Counting line", "Turning Movements", "Speed Measurements"];
+import { LINE_TYPES_OBJECT } from "./../services/constants";
+
+const stepLabel = {
+  [LINE_TYPES_OBJECT.COUNT_LINE]: "Counting Line",
+  [LINE_TYPES_OBJECT.EXIT_LINE]: "Turning Movements",
+  [LINE_TYPES_OBJECT.SPEED_LINE]: "Speed Measurements",
+};
 
 const CounterConfigurationPanel = ({
   selectedCounter,
@@ -33,38 +38,49 @@ const CounterConfigurationPanel = ({
   const hasTurningMovement = !!selectedCounter?.hasTurningMovement;
   const measureSpeed = !!selectedCounter?.measureSpeed;
 
-  const completed = [
-    !noCounterSelected && !!countLine,
-    !noCounterSelected && hasTurningMovement && !!exitLine,
-    !noCounterSelected && measureSpeed && !!speedLine,
-  ];
-  const stepDisabled = [
-    noCounterSelected,
-    noCounterSelected || !hasTurningMovement,
-    noCounterSelected || !measureSpeed,
-  ];
+  const enabledStepsObject = {
+    [LINE_TYPES_OBJECT.COUNT_LINE]: true,
+    [LINE_TYPES_OBJECT.EXIT_LINE]: hasTurningMovement,
+    [LINE_TYPES_OBJECT.SPEED_LINE]: measureSpeed,
+  };
 
-  const stepText = [
-    completed[0]
+  const enabledStepsKeys = Object.keys(enabledStepsObject).filter(
+    (k) => enabledStepsObject[k]
+  );
+
+  const completed = {
+    [LINE_TYPES_OBJECT.COUNT_LINE]: !noCounterSelected && !!countLine,
+    [LINE_TYPES_OBJECT.EXIT_LINE]:
+      !noCounterSelected && hasTurningMovement && !!exitLine,
+    [LINE_TYPES_OBJECT.SPEED_LINE]:
+      !noCounterSelected && measureSpeed && !!speedLine,
+  };
+  const stepDisabled = {
+    [LINE_TYPES_OBJECT.COUNT_LINE]: noCounterSelected,
+    [LINE_TYPES_OBJECT.EXIT_LINE]: noCounterSelected || !hasTurningMovement,
+    [LINE_TYPES_OBJECT.SPEED_LINE]: noCounterSelected || !measureSpeed,
+  };
+
+  const stepText = {
+    [LINE_TYPES_OBJECT.COUNT_LINE]: completed[LINE_TYPES_OBJECT.COUNT_LINE]
       ? "Adjust the line or go to next step."
       : "Draw the counting line in the canvas.",
-    completed[1]
+    [LINE_TYPES_OBJECT.EXIT_LINE]: completed[LINE_TYPES_OBJECT.EXIT_LINE]
       ? "Adjust the line or go to next step."
       : "Draw the exit line in the canvas.",
-    completed[2]
+    [LINE_TYPES_OBJECT.SPEED_LINE]: completed[LINE_TYPES_OBJECT.SPEED_LINE]
       ? "Input the physical perpendicular distance from speed line to counting line."
       : "Draw the speed line in the canvas.",
-  ];
+  };
 
-  const handleErase = (index) => {
-    selectedCounter.deleteLine(Object.values(LINE_TYPES_OBJECT)[index]);
+  const handleErase = (lineType) => {
+    selectedCounter.deleteLine(lineType);
     reRender(counters);
   };
 
-  useEffect(
-    () => setActiveStep(noCounterSelected ? -1 : 0),
-    [noCounterSelected, setActiveStep]
-  );
+  useEffect(() => {
+    setActiveStep(noCounterSelected ? -1 : 0);
+  }, [noCounterSelected, setActiveStep, enabledStepsKeys.length]);
 
   return (
     <>
@@ -117,19 +133,19 @@ const CounterConfigurationPanel = ({
         activeStep={activeStep}
         orientation="vertical"
       >
-        {steps.map((label, index) => (
+        {enabledStepsKeys.map((stepKey, index) => (
           <Step
-            key={label}
-            completed={completed[index]}
-            disabled={stepDisabled[index]}
+            key={stepKey}
+            completed={completed[stepKey]}
+            disabled={stepDisabled[stepKey]}
           >
             <StepButton onClick={() => setActiveStep(index)}>
-              {label}
+              {stepLabel[stepKey]}
             </StepButton>
             <StepContent>
-              <Typography>{stepText[index]}</Typography>
+              <Typography>{stepText[stepKey]}</Typography>
 
-              {index === 2 && !!speedLine ? (
+              {stepKey === LINE_TYPES_OBJECT.SPEED_LINE && !!speedLine ? (
                 <FormControl className="my-1">
                   <Input
                     id="perpendicular-distance-m"
@@ -165,9 +181,9 @@ const CounterConfigurationPanel = ({
                 variant="contained"
                 color="secondary"
                 size="small"
-                disabled={!completed[index]}
+                disabled={!completed[stepKey]}
                 startIcon={<RemoveCircleOutlineIcon />}
-                onClick={() => handleErase(index)}
+                onClick={() => handleErase(stepKey)}
               >
                 Erase
               </Button>
