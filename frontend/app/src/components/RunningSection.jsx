@@ -1,5 +1,6 @@
 import React, { useContext, useEffect, useState } from "react";
 
+import Button from "@material-ui/core/Button";
 import {
   getClasses,
   getAllSheetUrl,
@@ -110,13 +111,14 @@ const RunningSection = ({ setStage }) => {
             />
           )}
         </Card.Body>
-        <Card.Footer>
-          <h6 className="pb-2 text-center">
-            {`Live stats for the stream [${streamLabel}] can be viewed from the following URL:`}
-          </h6>
-          <a href={sheetUrl} target="_blank" rel="noreferrer">
-            {sheetUrl}
-          </a>
+        <Card.Footer className="d-flex justify-content-center">
+          <Button
+            variant="contained"
+            color="primary"
+            onClick={() => window.open(sheetUrl, "_blank")}
+          >
+            View Live Stats
+          </Button>
         </Card.Footer>
       </Card>
     </React.Fragment>

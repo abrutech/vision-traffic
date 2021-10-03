@@ -6,7 +6,7 @@ import StepLabel from "@material-ui/core/StepLabel";
 import Stepper from "@material-ui/core/Stepper";
 
 const StageTracker = ({ currentStage }) => {
-  const steps = ["Uploads", "Configure", "Running", "Finish"];
+  const steps = ["Upload", "Configure", "Observe", "Finish"];
   return (
     <Container>
       <Row className="justify-content-center">
