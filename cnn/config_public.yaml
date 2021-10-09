@@ -1,0 +1,8 @@
+USER_UPLOAD_PATH_S3: "uploads/"
+
+WH_SHOW: [640,384]
+
+LABELS: ["MCL", "TWL", "CAR", "VAN", "MBU", "LBU", "LGV", "MG1", "MG2", "FVH", "PER", "BCL", "TRK", "WHL"]
+LABELS_DESCRIPTION: ['Motorcycle', 'Three-wheeler', 'Car, Jeep, Cab', 'Van', 'Medium / rosa bus', 'Large (layland) bus', 'Crew cab, Large cab, Small lorry', 'Medium lorry, Cantor', 'Large Lorry',
+        'Farm vehicle', 'Person', 'Bicycle', 'Truck', 'Wheel']
+LABELS_SKIP: ["WHL", "PER", "TRN", "FVH"]
