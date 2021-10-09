@@ -250,7 +250,7 @@ async def get_s3_file_paths(sid: str):
 
 @app.post("/api/v1/set_session_status_uploaded/{sid}")
 @validate(lock=True, check_sid=True)
-async def copy_from_s3(sid: str):
+async def set_session_status_uploaded(sid: str):
     Session.sessions_d[sid].status = Session_Status.S3_UPLOADED
     return Response("OK")
 

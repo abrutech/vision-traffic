@@ -36,7 +36,7 @@ class Stream:
     def __init__(self, label, info, user_email, sid, is_server, config):
 
         self.label = label
-        self.status = Stream_Status.WAITING
+        self.status_enum = Stream_Status.WAITING
         self.info = info
         self.user_email = user_email
         self.sid = sid
@@ -120,12 +120,19 @@ class Stream:
 
         self.e_done_output_setup.wait()
         self.p_predict.start()
-        self.status = Stream_Status.RUNNING
+        self.status_enum = Stream_Status.RUNNING
 
     def join(self):
         self.p_predict.join()
         self.p_analyze.join()
-        self.status = Stream_Status.DONE
+        self.status_enum = Stream_Status.DONE
+
+    @property
+    def status(self):
+        if self.status_enum == Stream_Status.RUNNING:
+            if self.p_analyze.exitcode is not None:
+                self.status_enum = Stream_Status.DONE
+        return self.status_enum
 
 
 def analyze_wrapper(*args, **kwargs):

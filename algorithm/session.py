@@ -15,6 +15,7 @@ import os
 from . import mail
 import logging
 import gc
+import re
 from threading import Lock, Event
 from enum import Enum, auto
 
@@ -88,6 +89,7 @@ class Session:
 
     def copy_from_s3(self, s3_paths_d, s3_client, local_dir):
         
+        stream_i = 1
         is_valid_d = {}
         for stream_label, s3_path in s3_paths_d.items():
                 '''
@@ -120,9 +122,10 @@ class Session:
                                                         sid=self.sid, 
                                                         is_server=self.is_server, 
                                                         config=self.config)
+                stream_i += 1
                 
-                self.status = Session_Status.S3_DOWNLOADED
 
+        self.status = Session_Status.S3_DOWNLOADED
         return is_valid_d
 
     def get_thumbnail_paths(self, frames_between, num_thumbnails, width, height, s3_client):
