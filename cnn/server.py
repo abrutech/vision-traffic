@@ -29,10 +29,11 @@ def infer():
 
 if __name__ == '__main__':
     ''' 
-    Warmup (Load config.yaml, download model, setup) 
+    Warmup (Load config.yamls, download model, setup) 
     '''
     global cnn
-    config_dict = yaml.safe_load(open('config.yaml','r'))
+    config_dict = yaml.safe_load(open('config_secrets.yaml','r'))
+    config_dict.update(yaml.safe_load(open('config_public.yaml','r')))
     config = namedtuple('Config', config_dict.keys())(**config_dict)
     cnn = CNN(config=config)
 

@@ -36,7 +36,9 @@ is_server = True
 '''
 Load config from yaml into a namedtuple instance
 '''
-config_dict = yaml.safe_load(open('config.yaml','r'))
+config_dict = yaml.safe_load(open('config_secrets.yaml','r'))
+config_dict.update(yaml.safe_load(open('config_public.yaml','r')))
+
 Config = namedtuple('Config', config_dict.keys())
 config = Config(**config_dict)
 

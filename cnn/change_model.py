@@ -11,7 +11,8 @@ from models.common import Conv
 
 print("\n\n TO RUN FROM NEW TORCH \n\n")
 
-config_dict = yaml.safe_load(open('config.yaml','r'))
+config_dict = yaml.safe_load(open('config_secrets.yaml','r'))
+config_dict.update(yaml.safe_load(open('config_public.yaml','r')))
 config = namedtuple('Config', config_dict.keys())(**config_dict)
 
 model = attempt_load('cnn/latest.pt').cpu()

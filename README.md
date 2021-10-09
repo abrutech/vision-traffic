@@ -1,7 +1,7 @@
 
 ## Run Profiling via API
 
-1. Update DEV_EMAIL to your email in config.yaml
+1. Update DEV_EMAIL to your email in config_secrets.yaml
 2. Run the server in __debug__ mode
 3. Send an empty post request to following endpoint to start the fake (and ready) session. At the end of the session (after a minute) you'll get an email with profiling results. Note down the configuration and 'percall' of 'predict_bboxes' in a sheet.
 

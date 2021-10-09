@@ -11,16 +11,14 @@ from collections import namedtuple
 from bbox_utils import BoundBox, draw_boxes
 from matplotlib import pyplot as plt
 
-config_dict = yaml.safe_load(open('config.yaml','r'))
+config_dict = yaml.safe_load(open('config_secrets.yaml','r'))
+config_dict.update(yaml.safe_load(open('config_public.yaml','r')))
 config = namedtuple('Config', config_dict.keys())(**config_dict)
 
 ENDPOINT = config.LAMBDA_ENDPOINT
 
 input_path = 'cnn/test_data/input/*'
 output_dir = 'cnn/test_data/output/'
-
-config_dict = yaml.safe_load(open('config.yaml','r'))
-config = namedtuple('Config', config_dict.keys())(**config_dict)
 
 for image_path in glob(input_path):
 
