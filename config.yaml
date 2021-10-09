@@ -1,8 +1,8 @@
 # Server locations
-# PUBLIC_IP_PORT: http://127.0.0.1:8000
-PUBLIC_IP_PORT: http://vision-traffic.eba-gwvr3p8m.us-east-1.elasticbeanstalk.com
-# LAMBDA_ENDPOINT: http://127.0.0.1:5000/infer
-LAMBDA_ENDPOINT: https://18sw4k3a8k.execute-api.us-east-1.amazonaws.com/inference
+PUBLIC_IP_PORT: http://127.0.0.1:8000
+# PUBLIC_IP_PORT: http://vision-traffic.eba-gwvr3p8m.us-east-1.elasticbeanstalk.com
+LAMBDA_ENDPOINT: http://127.0.0.1:5000/infer
+# LAMBDA_ENDPOINT: https://18sw4k3a8k.execute-api.us-east-1.amazonaws.com/inference
 
 DEV_EMAIL: 'abrutech.drive.2@gmail.com' # used to RECEIVE emails when testing. should be an authorized one
 
@@ -69,9 +69,10 @@ CNN_CONF_THRES: 0.2
 CNN_IOU_THRES: 0.4
 CNN_AGNOSTIC_NMS: True
 CNN_STRIDE: 32
-LABELS: ["MCL", "TWL", "CAR", "VAN", "MBU", "LBU", "LGV", "MG1", "MG2", "FVH", "PER", "BCL", "TRN", "WHL"]
+LABELS: ["MCL", "TWL", "CAR", "VAN", "MBU", "LBU", "LGV", "MG1", "MG2", "FVH", "PER", "BCL", "TRK", "WHL"]
 LABELS_DESCRIPTION: ['Motorcycle', 'Three-wheeler', 'Car, Jeep, Cab', 'Van', 'Medium / rosa bus', 'Large (layland) bus', 'Crew cab, Large cab, Small lorry', 'Medium lorry, Cantor', 'Large Lorry',
-        'Farm vehicle', 'Person', 'Bicycle', 'Train', 'Wheel']
+        'Farm vehicle', 'Person', 'Bicycle', 'Truck', 'Wheel']
+LABELS_SKIP: ["WHL", "PER", "TRN", "FVH"]
 
 # CONFIG TRACKING
 TRACKING_FPS_APPROX: 10

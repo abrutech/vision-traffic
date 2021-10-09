@@ -142,16 +142,25 @@ async def home():
 async def get_classes(sid: str, stream_label: str):
 
     if sid == 'all':
-        return {'classes': config.LABELS}
+        valid_dict = {}
+        for i, class_label in enumerate(config.LABELS):
+            if not class_label in config.LABELS_SKIP:
+                valid_dict[class_label] = config.LABELS_DESCRIPTION[i]
+        return valid_dict
     elif sid not in Session.sessions_d:
         raise CustomException("invalid_sid")
     
-    stream_classes_d = {label: stream.classes for label,stream in Session.sessions_d[sid].streams_d.items()}
+    stream_classes_d = {}
+    for stream_i_label, stream in Session.sessions_d[sid].streams_d.items():
+        stream_i_classes_d = {}
+        for class_label in stream.classes:
+            stream_i_classes_d[class_label] = config.LABELS_DESCRIPTION[config.LABELS.index(class_label)]
+        stream_classes_d[stream_i_label] = stream_i_classes_d
 
     if stream_label == 'all':
         return stream_classes_d
     elif stream_label in stream_classes_d:
-        return {'classes': stream_classes_d[stream_label]}
+        return stream_classes_d[stream_label]
     else:
         raise CustomException("invalid stream_id")
 
