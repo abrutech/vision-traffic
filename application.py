@@ -389,7 +389,9 @@ async def get_tracking_frame(sid: str, stream_label: str, filetype: str):
 
     return StreamingResponse(
         content= back_stream.yield_frame(quality=quality, filetype=filetype), 
-        media_type="multipart/x-mixed-replace;boundary=frame")
+        media_type="multipart/x-mixed-replace;boundary=frame",
+        headers={"X-Requested-With": "XMLHttpRequest"}    
+    )
 
 
 if __name__ == "__main__":
