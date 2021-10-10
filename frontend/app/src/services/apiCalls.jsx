@@ -60,7 +60,7 @@ export async function getAllClasses() {
   try {
     const response = await axios.get(`${CLASSES_ENDPOINT}/all/all`);
     console.log(response.data);
-    return response.data.classes; // might want to change as it can return a string
+    return response.data;
   } catch (error) {
     console.log(error);
   }

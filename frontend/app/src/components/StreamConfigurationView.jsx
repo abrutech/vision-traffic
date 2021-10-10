@@ -34,6 +34,7 @@ function DeleteCounter(counter, counters) {
 }
 
 const StreamConfigurationView = ({
+  vehicleClassTooltips,
   stream,
   setStream,
   // activeVehicleClasses,
@@ -227,6 +228,7 @@ const StreamConfigurationView = ({
         </Col>
         <Col>
           <CheckBoxGroup
+            vehicleClassTooltips={vehicleClassTooltips}
             activeVehicleClasses={activeVehicleClasses}
             disableAll={false} //conditionally change this according to requirement
             onChange={(activeClasses) =>

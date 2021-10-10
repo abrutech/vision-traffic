@@ -29,6 +29,7 @@ const ConfigurationComponent = ({ setStage }) => {
   const [streamNames, setStreamNames] = useState([]);
   const [streams, setStreams] = useState({});
   const [activeStream, setActiveStream] = useState();
+  const [vehicleClassTooltips, setVehicleClassTooltips] = useState();
 
   useEffect(() => {
     (async () => {
@@ -36,17 +37,20 @@ const ConfigurationComponent = ({ setStage }) => {
         title: "Please wait!",
       });
       const streamNames = await getValidStreamNames(sid);
-      const allVehicleClasses = await getAllClasses();
+      const allVehicleClassesTooltips = await getAllClasses();
       const thumbnails = await getThumbnails(
         sid,
         NUMBER_OF_THUMBNAILS,
         FRAMES_BETWEEN_THUMBNAILS
       );
 
-      const vehicleClasses = allVehicleClasses.reduce((obj, vehicleClass) => {
-        obj[vehicleClass] = true;
-        return obj;
-      }, {});
+      const vehicleClasses = Object.keys(allVehicleClassesTooltips).reduce(
+        (obj, vehicleClass) => {
+          obj[vehicleClass] = true;
+          return obj;
+        },
+        {}
+      );
 
       const streamsInit = {};
       streamNames.forEach((stream) => {
@@ -63,6 +67,7 @@ const ConfigurationComponent = ({ setStage }) => {
       setStreamNames(streamNames);
       setActiveStream(streamNames[0]);
       setStreams(streamsInit);
+      setVehicleClassTooltips(allVehicleClassesTooltips);
       setLoading(false);
       Swal.close();
     })();
@@ -115,6 +120,7 @@ const ConfigurationComponent = ({ setStage }) => {
         </Card.Header>
         <Card.Body>
           <StreamConfigurationView
+            vehicleClassTooltips={vehicleClassTooltips}
             stream={streams[activeStream]}
             setStream={(stream) =>
               setStreams({ ...streams, [activeStream]: stream })

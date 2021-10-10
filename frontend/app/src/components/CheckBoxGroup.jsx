@@ -4,6 +4,7 @@ import Button from "@material-ui/core/Button";
 import { Card, Col, Row, Spinner } from "react-bootstrap";
 import Checkbox from "@material-ui/core/Checkbox";
 import FormControlLabel from "@material-ui/core/FormControlLabel";
+import Tooltip from "@material-ui/core/Tooltip";
 
 function changeAll(obj, value) {
   const newObj = { ...obj };
@@ -12,6 +13,7 @@ function changeAll(obj, value) {
 }
 
 const CheckBoxGroup = ({
+  vehicleClassTooltips,
   activeVehicleClasses,
   disableAll = false,
   onChange = () => {},
@@ -30,25 +32,31 @@ const CheckBoxGroup = ({
           sm={6}
           className="d-flex justify-content-center"
         >
-          <FormControlLabel
-            control={
-              <Checkbox
-                checked={isActive}
-                disabled={disableAll}
-                onChange={(e) => {
-                  const { checked } = e.target;
-                  const newClasses = {
-                    ...activeVehicleClasses,
-                    [vehicleClass]: checked,
-                  };
-                  onChange(newClasses);
-                }}
-                name={vehicleClass}
-                color="primary"
-              />
-            }
-            label={vehicleClass}
-          />
+          <Tooltip
+            arrow
+            title={vehicleClassTooltips[vehicleClass]}
+            placement="right"
+          >
+            <FormControlLabel
+              control={
+                <Checkbox
+                  checked={isActive}
+                  disabled={disableAll}
+                  onChange={(e) => {
+                    const { checked } = e.target;
+                    const newClasses = {
+                      ...activeVehicleClasses,
+                      [vehicleClass]: checked,
+                    };
+                    onChange(newClasses);
+                  }}
+                  name={vehicleClass}
+                  color="primary"
+                />
+              }
+              label={vehicleClass}
+            />
+          </Tooltip>
         </Col>
       ))}
     </Row>
