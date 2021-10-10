@@ -86,10 +86,10 @@ class Session:
         self.urls_str = ""
 
         self.e_started = Event()
+        self.filenames_dict = {}
 
     def copy_from_s3(self, s3_paths_d, s3_client, local_dir):
         
-        stream_i = 1
         is_valid_d = {}
         for stream_label, s3_path in s3_paths_d.items():
                 '''
@@ -122,8 +122,8 @@ class Session:
                                                         sid=self.sid, 
                                                         is_server=self.is_server, 
                                                         config=self.config)
-                stream_i += 1
                 
+                self.filenames_dict[stream_label] = filename
 
         self.status = Session_Status.S3_DOWNLOADED
         return is_valid_d

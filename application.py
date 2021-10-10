@@ -306,6 +306,12 @@ async def set_streams_config(sid: str, streams_dict: Dict[str, Stream_Config]):
     return Response("OK")
 
 
+@app.get("/api/v1/get_filenames_dict/{sid}")
+@validate(lock=True, check_sid=True)
+async def get_filenames_dict(sid: str):
+    return Session.sessions_d[sid].filenames_dict
+
+
 @app.get("/api/v1/get_counters_dict/{sid}/{stream_label}")
 @validate(lock=True, check_sid=True)
 async def get_counters_dict(sid: str, stream_label: str):

@@ -121,6 +121,14 @@ print("Received: ", r.text)
 
 
 '''
+7.5 Get filenames
+'''
+print("\n\n7.5 Wait to Get filenames")
+r = requests.get(f"{config.PUBLIC_IP_PORT}/api/v1/get_filenames_dict/{sid}")
+print("Received: ", r.json())
+
+
+'''
 8. Start Algorithm
 '''
 print("\n\n8. Wait to START ALGORITHM")
