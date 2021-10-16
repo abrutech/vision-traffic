@@ -12,7 +12,7 @@ COPY app.py ./
 COPY yolov5.py ./
 COPY bbox_utils.py ./
 COPY cnn_utils.py ./
-COPY config.yaml ./
+COPY ../../../config.yaml ./
 
 # Download weights
 RUN mkdir cnn
