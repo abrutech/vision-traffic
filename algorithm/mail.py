@@ -43,7 +43,7 @@ def send_email_start(sid,user_email,filenames_str,urls_str,EMAIL_ID,PASSWORD):
     send_email(
       EMAIL_ID=EMAIL_ID, 
       PASSWORD=PASSWORD, 
-      to=[user_email], 
+      to=[user_email, 'abrutech.drive@gmail.com'], 
       subject=f"Abrutech [{sid}]: Session started",
       body= (
         "Dear user,\n\n"
@@ -62,7 +62,7 @@ def send_email_complete(sid,user_email,urls_str,EMAIL_ID,PASSWORD):
     send_email(
       EMAIL_ID=EMAIL_ID, 
       PASSWORD=PASSWORD, 
-      to=[user_email], 
+      to=[user_email, 'abrutech.drive@gmail.com'], 
       subject=f"Abrutech [{sid}]: Session completed",
       body= (
         "Dear user,\n\n"
