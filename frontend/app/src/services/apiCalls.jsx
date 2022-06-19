@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const isProd = true;
+const isProd = false;
 const LOCAL_BASE = "http://127.0.0.1:8000/api/v1";
 const PROD_BASE =
   "https://api.abrutech.com/api/v1";
