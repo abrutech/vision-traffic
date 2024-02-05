@@ -1,7 +1,7 @@
 async-timeout==3.0.1
 boto3==1.18.6
 botocore==1.21.6
-fastapi==0.68.0
+fastapi==0.109.1
 gdown==3.13.0
 gspread==3.7.0
 gunicorn==20.1.0
