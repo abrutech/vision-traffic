@@ -17,7 +17,7 @@
     "@uppy/react": "^1.12.1",
     "@uppy/status-bar": "^1.9.6",
     "aphrodite": "^2.4.0",
-    "axios": "^0.21.1",
+    "axios": "^1.15.0",
     "bootstrap": "^5.0.1",
     "classnames": "^2.3.1",
     "font-awesome": "^4.7.0",
